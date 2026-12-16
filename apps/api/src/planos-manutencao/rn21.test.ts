@@ -35,4 +35,32 @@ describe("RN21 desativada na API", () => {
     assert.doesNotThrow(() => rejeitarFechamentoQualquerOs({}));
     assert.doesNotThrow(() => rejeitarFechamentoQualquerOs({ usarFechamentoQualquerOs: false }));
   });
+
+  it("duplicar plano ZZTESTE com usarFechamentoQualquerOs true grava a cópia com false", async () => {
+    let gravado: { usarFechamentoQualquerOs?: boolean; descricao?: string } | null = null;
+    const prisma = {
+      planoManutencao: {
+        findFirst: async () => ({
+          id: "plano-zzteste",
+          estabelecimentoId: gestor.estabelecimentoId,
+          descricao: "ZZTESTE preventiva origem",
+          usarFechamentoQualquerOs: true,
+          rh: [],
+          materiais: [],
+          observadores: [],
+        }),
+        create: async ({ data }: { data: { usarFechamentoQualquerOs?: boolean; descricao?: string } }) => {
+          gravado = data;
+          return { id: "copia-zzteste", ...data };
+        },
+      },
+      contadorSequencia: { upsert: async () => ({ valor: 2 }) },
+      planoManutencaoLog: { create: async () => ({}) },
+    };
+    const svc = new PlanosManutencaoService(prisma as never);
+    const copia = await svc.duplicar(gestor, "plano-zzteste");
+    assert.equal(gravado?.usarFechamentoQualquerOs, false);
+    assert.equal(copia.usarFechamentoQualquerOs, false);
+    assert.match(String(copia.descricao), /ZZTESTE/);
+  });
 });

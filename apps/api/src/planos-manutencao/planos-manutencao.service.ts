@@ -484,7 +484,8 @@ export class PlanosManutencaoService {
         regraSabado: plano.regraSabado,
         regraDomingo: plano.regraDomingo,
         regraFeriado: plano.regraFeriado,
-        usarFechamentoQualquerOs: plano.usarFechamentoQualquerOs,
+        // RN21 desativada: a cópia nunca herda o fechamento por qualquer OS.
+        usarFechamentoQualquerOs: false,
         parametroProxima: plano.parametroProxima,
         usaContador: plano.usaContador,
         emailsExternos: plano.emailsExternos,

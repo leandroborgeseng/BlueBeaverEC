@@ -10,7 +10,7 @@ function ler(rel) {
 }
 
 test("telas novas de planos existem com os títulos da entrega", () => {
-  const lista = ler("gestao/planos-manutencao/page.tsx");
+  const lista = readFileSync(fileURLToPath(new URL("../src/components/screens/PlanosManutencaoScreen.tsx", import.meta.url)), "utf8");
   assert.match(lista, /Planos de Manutenção/);
   assert.match(lista, /Novo plano/);
   assert.match(lista, /Cobertura/);

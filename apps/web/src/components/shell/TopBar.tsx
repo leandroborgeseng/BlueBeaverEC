@@ -75,6 +75,7 @@ export function TopBar({
   const pathname = usePathname();
   const openWindow = useWindowStore((s) => s.open);
   const [panel, setPanel] = useState<"perfil" | "notif" | "busca" | "recentes" | "favoritos" | null>(null);
+  const [confortavel, setConfortavel] = useState(false);
   const [q, setQ] = useState("");
   const [busca, setBusca] = useState<BuscaResult | null>(null);
   const [buscaLoading, setBuscaLoading] = useState(false);
@@ -85,6 +86,13 @@ export function TopBar({
   const [filtroAlvo, setFiltroAlvo] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const me = useSession();
+
+  useEffect(() => {
+    setConfortavel(document.body.classList.contains("densidade-confortavel"));
+    const sync = () => setConfortavel(document.body.classList.contains("densidade-confortavel"));
+    window.addEventListener("bb-densidade", sync);
+    return () => window.removeEventListener("bb-densidade", sync);
+  }, []);
 
   const fetchBusca = useCallback(async (term: string) => {
     if (term.trim().length < 2) {
@@ -241,6 +249,7 @@ export function TopBar({
 
   return (
     <header
+      className="bb-topbar"
       style={{
         height: 58,
         flexShrink: 0,
@@ -562,6 +571,28 @@ export function TopBar({
                     )}
                   </div>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const on = document.body.classList.toggle("densidade-confortavel");
+                    window.localStorage.setItem("bbec.ws.densidade", on ? "confortavel" : "compacta");
+                    setConfortavel(on);
+                    window.dispatchEvent(new Event("bb-densidade"));
+                  }}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    border: "none",
+                    background: "transparent",
+                    padding: "10px 12px",
+                    borderRadius: 7,
+                    cursor: "pointer",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  Densidade: {confortavel ? "Confortável" : "Compacta"}
+                </button>
                 <button
                   type="button"
                   onClick={logout}

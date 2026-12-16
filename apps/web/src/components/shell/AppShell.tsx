@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PERMISSAO_NIVEL, temPermissao, type NivelPermissao } from "@aion/shared";
 import { api, getToken } from "@/lib/api";
 import {
@@ -14,9 +14,13 @@ import {
 import { Loading } from "@/components/ui/aion-ui";
 import { SideRail } from "./SideRail";
 import { TopBar } from "./TopBar";
-import { Dock } from "./Dock";
 import { FloatingWindowLayer } from "./FloatingWindow";
 import { ImpersonationBanner } from "./ImpersonationBanner";
+import { KeepAlive } from "@/components/ws/KeepAlive";
+import { TabBar } from "@/components/ws/TabBar";
+import { WindowBar } from "@/components/ws/WindowBar";
+import { moduleForPath, tabKey, titleForPath } from "@/components/ws/route-meta";
+import { useWorkspaceStore } from "@/store/windows";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -32,6 +36,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .then(setMe)
       .catch(() => router.replace("/login"));
   }, [router]);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("bbec.ws.densidade");
+    if (saved === "confortavel") document.body.classList.add("densidade-confortavel");
+    window.dispatchEvent(new Event("bb-densidade"));
+  }, []);
 
   useEffect(() => {
     if (!me) return;
@@ -104,26 +114,98 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SessionProvider value={me}>
-      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--aion-bg)" }}>
-        <ImpersonationBanner />
-        <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
-          <SideRail />
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <TopBar
-              nome={me.nome}
-              estabelecimentoId={me.estabelecimentoId}
-              estabelecimentoNome={me.estabelecimentoNome}
-              perfil={me.perfil}
-              estabelecimentos={me.estabelecimentos}
-            />
-            <main style={{ flex: 1, padding: "26px 28px 56px", position: "relative", overflow: "auto" }}>
-              {children}
-            </main>
-          </div>
+      <div className="bb-shell">
+        <div className="bb-banner">
+          <ImpersonationBanner />
         </div>
-        <FloatingWindowLayer />
-        <Dock />
+        <TopBar
+          nome={me.nome}
+          estabelecimentoId={me.estabelecimentoId}
+          estabelecimentoNome={me.estabelecimentoNome}
+          perfil={me.perfil}
+          estabelecimentos={me.estabelecimentos}
+        />
+        <SideRail />
+        <div className="bb-main">
+          <TabBar />
+          <WorkspaceArea>{children}</WorkspaceArea>
+        </div>
+        <WindowBar />
       </div>
     </SessionProvider>
   );
+}
+
+function WorkspaceArea({ children }: { children: React.ReactNode }) {
+  const setArea = useWorkspaceStore((s) => s.setArea);
+  const pending = useWorkspaceStore((s) => s.pending);
+  const confirmPending = useWorkspaceStore((s) => s.confirmPending);
+  const cancelPending = useWorkspaceStore((s) => s.cancelPending);
+
+  useEffect(() => {
+    const el = document.querySelector(".bb-workspace");
+    if (!el) return;
+    const apply = () => {
+      const rect = el.getBoundingClientRect();
+      setArea({ width: Math.max(1, Math.round(rect.width)), height: Math.max(1, Math.round(rect.height)) });
+    };
+    apply();
+    const obs = new ResizeObserver(apply);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [setArea]);
+
+  return (
+    <div className="bb-workspace">
+      <Suspense fallback={null}>
+        <RouteSync />
+        <AliveHost>{children}</AliveHost>
+      </Suspense>
+      <FloatingWindowLayer />
+      {pending && (
+        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="bb-limit-title">
+          <div className="bb-dialog">
+            <h2 id="bb-limit-title">Você tem 20 janelas abertas.</h2>
+            <p>
+              {pending.closableTitle
+                ? `Fechar ‘${pending.closableTitle}’ e abrir ‘${pending.input.title}’?`
+                : "Não há janela sem alterações para fechar. Feche uma janela manualmente."}
+            </p>
+            <div className="bb-dialog-actions">
+              <button type="button" className="bb-btn" onClick={() => cancelPending()}>
+                Cancelar
+              </button>
+              {pending.closableId && (
+                <button type="button" className="bb-btn is-primary" onClick={() => confirmPending()}>
+                  Fechar e abrir
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RouteSync() {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const openTab = useWorkspaceStore((s) => s.openTab);
+  useEffect(() => {
+    const key = tabKey(pathname, search);
+    openTab({
+      key,
+      title: titleForPath(pathname, search),
+      href: key,
+      module: moduleForPath(pathname, search),
+    });
+  }, [pathname, search, openTab]);
+  return null;
+}
+
+function AliveHost({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  return <KeepAlive tabKey={tabKey(pathname, search)}>{children}</KeepAlive>;
 }
