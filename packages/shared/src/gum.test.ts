@@ -117,7 +117,7 @@ describe("GUM — exemplo C (mesmo ponto; zona de incerteza = NÃO CONFORME, D7)
     pontosCertificado: [{ id: "fuga", unidade: "µA", incertezaExpandida: 5, fatorK: 2 }],
     limite: { tipo: "MAX_LE" as const, b: 500 },
   };
-  it("leituras 485; 490; 482 — média abaixo de 500 e banda também, CONFORME", () => {
+  it("leituras 485; 490; 482 → U_k ≈ 7,962 e CONFORME", () => {
     const r = calcularMedicaoGum({ ...base, leituras: [485, 490, 482], regra: "CONSIDERANDO_U" });
     perto(r.media, 485.667, 1e-3, "média");
     perto(r.desvioPadrao, 4.0415, 1e-3, "s");
@@ -125,24 +125,24 @@ describe("GUM — exemplo C (mesmo ponto; zona de incerteza = NÃO CONFORME, D7)
     perto(r.uc, 3.4319, 1e-3, "u_c");
     perto(r.veff, 9.36, 0.05, "ν_eff");
     assert.equal(r.fatorK, 2.32);
-    // SPEC imprime U_k 7,91. k × u_c em dupla precisão fica ~7,962; a banda continua ≤ 500.
-    perto(r.uk, 7.962, 0.01, "U_k (fórmula)");
-    assert.ok(Math.abs(r.uk - 7.91) < 0.06, `U_k obtido ${r.uk} vs SPEC 7,91`);
+    perto(r.uk, 7.962, 0.01, "U_k");
     assert.equal(r.conformidade, "CONFORME");
+    assert.equal(r.zonaIncerteza, false);
     assert.ok((r.mediaCorrigida ?? 0) + r.uk <= 500);
   });
-  it("leituras 494; 496; 493 pelo cálculo da seção 6 e a regra da zona", () => {
-    const spec = calcularMedicaoGum({ ...base, leituras: [494, 496, 493], regra: "CONSIDERANDO_U" });
-    perto(spec.media, 494.333, 1e-3, "média");
-    // Com U recalculado destas leituras a banda fica abaixo de 500 (o texto do SPEC reaproveita o U_k anterior).
-    assert.ok((spec.mediaCorrigida ?? 0) + spec.uk < 500, `superior obtido ${(spec.mediaCorrigida ?? 0) + spec.uk}`);
-    const diretaSpec = calcularMedicaoGum({ ...base, leituras: [494, 496, 493], regra: "DIRETA" });
-    assert.equal(diretaSpec.conformidade, "CONFORME");
-
+  it("leituras 494; 496; 493 → U_k ≈ 5,333 e CONFORME", () => {
+    const r = calcularMedicaoGum({ ...base, leituras: [494, 496, 493], regra: "CONSIDERANDO_U" });
+    perto(r.media, 494.333, 1e-3, "média");
+    perto(r.uk, 5.333, 0.01, "U_k");
+    assert.equal(r.conformidade, "CONFORME");
+    assert.equal(r.zonaIncerteza, false);
+    assert.ok((r.mediaCorrigida ?? 0) + r.uk <= 500);
+  });
+  it("leituras 496; 499; 493 → NÃO CONFORME (zona) em Considerando U e CONFORME em Direta", () => {
     const zona = calcularMedicaoGum({ ...base, leituras: [496, 499, 493], regra: "CONSIDERANDO_U" });
     const direta = calcularMedicaoGum({ ...base, leituras: [496, 499, 493], regra: "DIRETA" });
-    assert.equal(zona.zonaIncerteza, true);
     assert.equal(zona.conformidade, "NAO_CONFORME");
+    assert.equal(zona.zonaIncerteza, true);
     assert.ok((zona.mediaCorrigida ?? 0) <= 500);
     assert.ok((zona.mediaCorrigida ?? 0) + zona.uk > 500);
     assert.equal(direta.conformidade, "CONFORME");
@@ -150,13 +150,24 @@ describe("GUM — exemplo C (mesmo ponto; zona de incerteza = NÃO CONFORME, D7)
   });
 });
 
-describe("GUM — exemplo D (VN com mínimo 0 e U_k dado)", () => {
+describe("GUM — exemplo D (VN com mínimo 0, pelo motor)", () => {
   it("[0,50; 0,70] dentro de 0 a 100 → CONFORME", () => {
-    const lim = limitesEfetivos({ tipo: "INTERVALO", a: 0, b: 100 }, 0.6, "NOMINAL", null);
-    const d = decidirConformidade(0.6, 0.1, lim, "CONSIDERANDO_U");
-    assert.equal(d.conformidade, "CONFORME");
-    assert.equal(d.zonaIncerteza, false);
-    assert.ok(0.6 - 0.1 >= 0 && 0.6 + 0.1 <= 100);
+    const r = calcularMedicaoGum({
+      leituras: [0.6],
+      valorNominal: 0.6,
+      unidade: "µA",
+      pontosCertificado: [{ id: "zz-d", unidade: "µA", valorNominal: 0.6, incertezaExpandida: 0.1, fatorK: 2 }],
+      limite: { tipo: "INTERVALO", a: 0, b: 100 },
+      regra: "CONSIDERANDO_U",
+    });
+    perto(r.mediaCorrigida, 0.6, 1e-9, "média");
+    perto(r.uk, 0.1, 1e-9, "U_k");
+    perto((r.mediaCorrigida ?? 0) - r.uk, 0.5, 1e-9, "banda inferior");
+    perto((r.mediaCorrigida ?? 0) + r.uk, 0.7, 1e-9, "banda superior");
+    assert.equal(r.limiteMin, 0);
+    assert.equal(r.limiteMax, 100);
+    assert.equal(r.conformidade, "CONFORME");
+    assert.equal(r.zonaIncerteza, false);
   });
 });
 

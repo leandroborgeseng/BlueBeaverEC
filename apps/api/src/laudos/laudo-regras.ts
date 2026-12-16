@@ -413,19 +413,26 @@ function asDate(v: Date | string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+function diaServico(dataServico: Date | string): string {
+  // "YYYY-MM-DD" vale como dia; instante vale pelo dia civil em São Paulo.
+  return dataCivilDeInstante(dataServico) ?? dataCivilDeInstante(new Date())!;
+}
+
+function cobreDia(c: CertificadoPadraoRef, dia: string): boolean {
+  const emi = dataCivilDeData(c.dataEmissao);
+  const val = dataCivilDeData(c.dataValidade);
+  if (!val) return false;
+  return (!emi || emi <= dia) && dia <= val;
+}
+
+/** RN-L14: só certificado com emissão ≤ execução ≤ validade (dia civil SP, inclusivo). Nenhum cobre → null. */
 export function certificadoVigenteNaData(
   certificados: CertificadoPadraoRef[] | undefined,
   dataServico: Date | string,
 ): CertificadoPadraoRef | null {
   if (!certificados?.length) return null;
-  // Comparação por dia civil (emissão ≤ execução ≤ validade, inclusivo); ver data-civil.ts.
-  const dia = dataCivilDeInstante(asDate(dataServico) ?? new Date())!;
-  const cobrindo = certificados.filter((c) => {
-    const emi = dataCivilDeData(c.dataEmissao);
-    const val = dataCivilDeData(c.dataValidade);
-    if (!val) return false;
-    return (!emi || emi <= dia) && dia <= val;
-  });
+  const dia = diaServico(dataServico);
+  const cobrindo = certificados.filter((c) => cobreDia(c, dia));
   // Ordem: vigente primeiro, depois a maior revisão; emissão mais recente só desempata.
   // Uma revisão mais nova nunca perde por ter emissão anterior.
   cobrindo.sort(
@@ -434,13 +441,27 @@ export function certificadoVigenteNaData(
       (b.revisao ?? 0) - (a.revisao ?? 0) ||
       (dataCivilDeData(b.dataEmissao) ?? "").localeCompare(dataCivilDeData(a.dataEmissao) ?? ""),
   );
-  if (cobrindo[0]) return cobrindo[0];
+  return cobrindo[0] ?? null;
+}
+
+/**
+ * Certificado já emitido na data e fora da vigência (validade anterior ou ausente).
+ * Não devolve emissão posterior nem o primeiro da lista.
+ * Não autoriza o laudo (RN-L14): o fluxo só usa isto para a mensagem de vencido (RN-L15).
+ */
+export function certificadoJaEmitidoForaDaVigencia(
+  certificados: CertificadoPadraoRef[] | undefined,
+  dataServico: Date | string,
+): CertificadoPadraoRef | null {
+  if (!certificados?.length) return null;
+  const dia = diaServico(dataServico);
   const anteriores = certificados.filter((c) => {
     const emi = dataCivilDeData(c.dataEmissao);
-    return !emi || emi <= dia;
+    if (emi && emi > dia) return false;
+    return !cobreDia(c, dia);
   });
   anteriores.sort((a, b) => (asDate(b.dataValidade)?.getTime() ?? 0) - (asDate(a.dataValidade)?.getTime() ?? 0));
-  return anteriores[0] ?? certificados[0] ?? null;
+  return anteriores[0] ?? null;
 }
 
 export function snapshotInstrumentoNaData(args: {
@@ -461,8 +482,13 @@ export function snapshotInstrumentoNaData(args: {
   dataServico: Date | string;
   diasAlerta?: number;
 }) {
-  const cert = certificadoVigenteNaData(args.certificados, args.dataServico);
-  const validade = cert?.dataValidade ?? args.instrumento.certificadoValidade;
+  const vigente = certificadoVigenteNaData(args.certificados, args.dataServico);
+  // Lista informada e nenhum cobre a data: não herdar certificadoValidade do instrumento
+  // (esse campo copia a validade do vigente e ignora a emissão — aceitaria certificado futuro).
+  const listaInformada = (args.certificados?.length ?? 0) > 0;
+  const cert =
+    vigente ?? (listaInformada ? certificadoJaEmitidoForaDaVigencia(args.certificados, args.dataServico) : null);
+  const validade = cert?.dataValidade ?? (listaInformada ? null : args.instrumento.certificadoValidade);
   const statusNaData = statusCertificadoNaData(validade, args.dataServico, args.diasAlerta ?? 60);
   const identificacao = [args.instrumento.nSerie, args.instrumento.codigoPatrimonio, args.instrumento.identificacaoExterna]
     .filter(Boolean)

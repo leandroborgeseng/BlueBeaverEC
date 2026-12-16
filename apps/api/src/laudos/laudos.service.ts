@@ -1132,7 +1132,7 @@ export class LaudosService {
     }
     const pontos = snap.certificado?.pontos?.length ?? 0;
     if (pontos <= 0) {
-      throw new ForbiddenException(
+      throw new BadRequestException(
         "Instrumento sem pontos de calibração (U) no certificado da data do serviço — cadastre o certificado do padrão com pontos antes de usar",
       );
     }
