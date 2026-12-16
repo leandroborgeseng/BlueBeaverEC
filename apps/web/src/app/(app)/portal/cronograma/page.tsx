@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   DataTable,
@@ -35,6 +36,8 @@ export default function CronogramaPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Cronograma de Manutenção">
+
     <div>
       <PageHeader
         title="Cronograma de Manutenção"
@@ -87,5 +90,6 @@ export default function CronogramaPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   DataTable,
@@ -34,6 +35,8 @@ export default function InventarioPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Inventário do Setor">
+
     <div>
       <PageHeader
         title="Inventário do Setor"
@@ -88,5 +91,6 @@ export default function InventarioPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

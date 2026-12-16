@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { labelStatusOS } from "@/lib/os-ui";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   DataTable,
@@ -53,6 +54,8 @@ export default function PortalOsAbertasPage() {
     : items;
 
   return (
+    <TelaWs titulo="Minhas solicitações">
+
     <div>
       <PageHeader
         title="Minhas solicitações"
@@ -124,5 +127,6 @@ export default function PortalOsAbertasPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

@@ -26,6 +26,7 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fmtData } from "./tabs";
+import { TelaWs } from "@/components/ws/tela";
 
 type Resumo = {
   vigentes: number;
@@ -125,6 +126,8 @@ export default function QualidadePage() {
   }, []);
 
   return (
+    <TelaWs titulo="Documentos, treinamentos e segurança">
+
     <div>
       <PageHeader
         title="Documentos, treinamentos e segurança"
@@ -173,7 +176,7 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>Tipo</FieldLabel>
-              <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+              <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
                 <option value="">Todos</option>
                 <option value="DOCUMENTO">Documento</option>
                 <option value="TREINAMENTO">Treinamento</option>
@@ -189,7 +192,7 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>Setor</FieldLabel>
-              <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
+              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
                 <option value="">Todos</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -200,7 +203,7 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>Equipamento</FieldLabel>
-              <select value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
+              <select aria-label="Equipamento" value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
                 <option value="">Todos</option>
                 {equips.map((eq) => (
                   <option key={eq.id} value={eq.id}>
@@ -285,5 +288,6 @@ export default function QualidadePage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }
