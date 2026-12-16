@@ -361,7 +361,7 @@ export function rotuloSituacaoItem(opts: {
 export function dentroDaJanelaAviso(proxima: string, hoje: string, dias: number | null): boolean {
   if (dias == null || dias < 0) return false;
   const inicio = addDias(proxima, -dias);
-  return cmpData(hoje, inicio) >= 0 && cmpData(hoje, proxima) >= 0 && cmpData(hoje, proxima) <= 0;
+  return cmpData(hoje, inicio) >= 0 && cmpData(hoje, proxima) <= 0;
 }
 
 export function resumirPeriodicidade(valor?: number | null, unidade?: Unidade | null): string {

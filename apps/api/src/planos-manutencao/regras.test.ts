@@ -9,6 +9,7 @@ import {
   celulaPrevisto,
   dataBaseDoParametro,
   decisaoGeracao,
+  dentroDaJanelaAviso,
   diffCampos,
   feriadoCasa,
   podeProgramarPlano,
@@ -152,6 +153,16 @@ describe("parâmetros da próxima data", () => {
       modo: "CANCELAMENTO",
     });
     assert.equal(r?.dataProgramada, "2026-03-20");
+  });
+});
+
+describe("aviso preventiva em N dias", () => {
+  it("entra na janela, inclusive no dia em que ela começa, e sai fora dela", () => {
+    assert.equal(dentroDaJanelaAviso("2026-12-20", "2026-12-16", 15), true);
+    assert.equal(dentroDaJanelaAviso("2026-12-20", "2026-12-05", 15), true);
+    assert.equal(dentroDaJanelaAviso("2026-12-20", "2026-12-04", 15), false);
+    assert.equal(dentroDaJanelaAviso("2026-12-20", "2026-12-21", 15), false);
+    assert.equal(dentroDaJanelaAviso("2026-12-20", "2026-12-20", 15), true);
   });
 });
 

@@ -3,6 +3,10 @@ import { isoDeGravado, isoHoje } from "./regras";
 import { aprovarLaudo, cancelarOsPlano, fecharOsPlano, reabrirOsPlano, type LancamentosOs } from "./fluxo";
 import { carregarEstado, gravarEstado } from "./estado-prisma";
 
+export function laudosQueContamParaOPlano<T extends { statusDocumento?: string | null }>(laudos: T[]): T[] {
+  return laudos.filter((l) => l.statusDocumento === "FINAL");
+}
+
 async function lancamentosDaOs(prisma: PrismaClient, osId: string): Promise<LancamentosOs> {
   const os = await prisma.ordemServico.findUnique({
     where: { id: osId },
@@ -17,7 +21,7 @@ async function lancamentosDaOs(prisma: PrismaClient, osId: string): Promise<Lanc
     }),
     prisma.laudo.findMany({
       where: { estabelecimentoId: os.estabelecimentoId, osNumero: os.numero },
-      select: { dataExecucao: true, resultado: true },
+      select: { dataExecucao: true, resultado: true, statusDocumento: true },
     }),
   ]);
   return {
@@ -27,7 +31,7 @@ async function lancamentosDaOs(prisma: PrismaClient, osId: string): Promise<Lanc
       conferenciaEm: isoDeGravado(a.conferenciaEm),
       retornadoEm: isoDeGravado(a.retornadoEm),
     })),
-    laudos: laudos.map((l) => ({
+    laudos: laudosQueContamParaOPlano(laudos).map((l) => ({
       dataExecucao: isoDeGravado(l.dataExecucao),
       resultado: l.resultado,
     })),
@@ -41,7 +45,7 @@ export async function ganchoFecharPlano(
   usuarioId: string | null,
 ) {
   const antes = await carregarEstado(prisma, estabelecimentoId, isoHoje(), [osId]);
-  if (!antes.os.some((o) => o.id === osId) && !antes.planos.some((p) => p.usarFechamentoQualquerOs)) return;
+  if (!antes.ocorrencias.some((o) => o.osId === osId)) return;
   const lancamentos = await lancamentosDaOs(prisma, osId);
   const depois = fecharOsPlano(antes, osId, { usuarioId, lancamentos });
   await gravarEstado(prisma, antes, depois, usuarioId);

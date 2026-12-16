@@ -46,6 +46,17 @@ const CAMPOS = [
   "usarFechamentoQualquerOs", "parametroProxima", "usaContador", "emailsExternos",
 ] as const;
 
+export const MSG_FECHAMENTO_QUALQUER_OS = "Indisponível: a próxima data só avança com laudo aprovado";
+
+export function rejeitarFechamentoQualquerOs(input: Record<string, unknown>) {
+  if (input.usarFechamentoQualquerOs === true) {
+    throw new BadRequestException({
+      message: MSG_FECHAMENTO_QUALQUER_OS,
+      campos: { usarFechamentoQualquerOs: MSG_FECHAMENTO_QUALQUER_OS },
+    });
+  }
+}
+
 export function assertPrograma(user: { perfil: string }) {
   if (!podeProgramarPlano(user.perfil)) {
     throw new ForbiddenException("Só gestor, engenheiro ou administrador pode programar planos");
@@ -217,6 +228,7 @@ export class PlanosManutencaoService {
 
   async criar(user: AuthUser, input: Record<string, unknown>) {
     assertPrograma(user);
+    rejeitarFechamentoQualquerOs(input);
     this.validar(input);
     await this.assertProcedimento(user.estabelecimentoId, input.procedimentoId as string | undefined);
     const codigo = await this.proximoCodigo(user.estabelecimentoId);
@@ -336,6 +348,7 @@ export class PlanosManutencaoService {
 
   async alterar(user: AuthUser, id: string, input: Record<string, unknown>) {
     assertPrograma(user);
+    rejeitarFechamentoQualquerOs(input);
     const atual = await this.planoOu404(user.estabelecimentoId, id);
     const merged = { ...atual, ...input };
     this.validar(merged as unknown as Record<string, unknown>);

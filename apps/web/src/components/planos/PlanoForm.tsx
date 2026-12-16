@@ -137,6 +137,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
     setCampos({});
     const body = {
       ...form,
+      usarFechamentoQualquerOs: false,
       responsavelId: form.responsavelId || null,
       procedimentoId: form.procedimentoId || null,
       fornecedorServicoExternoId: form.fornecedorServicoExternoId || null,
@@ -377,9 +378,9 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
               </div>
             ))}
             <Btn href="/config/feriados" variant="ghost" size="sm">Cadastro de feriados</Btn>
-            <label style={{ display: "flex", gap: 8, marginTop: 8 }}>
-              <input type="checkbox" checked={form.usarFechamentoQualquerOs} onChange={(e) => set("usarFechamentoQualquerOs", e.target.checked)} disabled={!administra} />
-              Utilizar fechamento de qualquer OS para programar a próxima
+            <label style={{ display: "flex", gap: 8, marginTop: 8, color: "var(--aion-muted)" }}>
+              <input type="checkbox" checked={false} disabled />
+              Indisponível: a próxima data só avança com laudo aprovado
             </label>
             <FieldLabel>Parâmetro para programar próxima manutenção</FieldLabel>
             <select value={form.parametroProxima} onChange={(e) => set("parametroProxima", e.target.value)} style={fieldStyle} disabled={!administra}>

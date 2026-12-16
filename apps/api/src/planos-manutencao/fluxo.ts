@@ -444,41 +444,8 @@ export function fecharOsPlano(
     }
     liberarBloqueadas(e, item, opts.usuarioId ?? null);
   }
-  aplicarQualquerOs(e, os, opts.lancamentos, opts.usuarioId ?? null);
   const gerado = gerarDia(e, opts.usuarioId ?? null);
   return gerado.estado;
-}
-
-function aplicarQualquerOs(e: EstadoFluxo, os: OsF, lancamentos: LancamentosOs | undefined, usuarioId: string | null) {
-  for (const p of e.planos) {
-    if (!p.usarFechamentoQualquerOs || p.status !== "ATIVO") continue;
-    for (const item of e.itens.filter((i) => i.planoId === p.id && i.ativo && !i.suspenso)) {
-      if (item.id === os.itemId) continue;
-      if (osAbertaDoItem(e, item) || aguardando(e, item.id)) continue;
-      const mesmo =
-        (p.abrangencia === "EQUIPAMENTOS" && item.equipamentoId && item.equipamentoId === os.equipamentoId) ||
-        (p.abrangencia === "SETORES" && item.setorId && item.setorId === os.setorId);
-      if (!mesmo) continue;
-      const original = item.proximaDataOriginal ?? item.proximaData;
-      if (!original || !p.periodicidadeValor || !p.periodicidadeUnidade) continue;
-      const ocVirtual: OcF = {
-        id: "virtual",
-        planoId: p.id,
-        itemId: item.id,
-        dataPrevistaOriginal: original,
-        dataProgramada: item.proximaData ?? original,
-        status: "PREVISTA",
-        osId: os.id,
-        antecipada: false,
-        realizadaEm: null,
-        resultado: null,
-        atrasoDias: 0,
-        rondaSnapshot: null,
-      };
-      programarProxima(e, item, ocVirtual, "QUALQUER_OS", { dataFechamento: e.hoje }, lancamentos);
-      log(e, p.id, "ALTERACAO", [{ campo: "proximaData", de: original, para: item.proximaData }], item.id, usuarioId, "ITEM");
-    }
-  }
 }
 
 export function aprovarLaudo(
@@ -493,9 +460,28 @@ export function aprovarLaudo(
   const oc = e.ocorrencias.find((o) => o.osId === osId);
   const item = os ? e.itens.find((i) => i.id === os.itemId) : undefined;
   if (!os || !oc || !item) return e;
+  if (os.status === "CANCELADA") return e;
   if (!laudoAprovado(resultado)) {
+    if (oc.status === "REALIZADA") {
+      const de = item.proximaData;
+      item.proximaData = oc.dataProgramada;
+      item.proximaDataOriginal = oc.dataPrevistaOriginal;
+      oc.realizadaEm = null;
+      log(
+        e,
+        item.planoId,
+        "ALTERACAO",
+        [
+          { campo: "status", de: "REALIZADA", para: "AGUARDANDO_LAUDO" },
+          { campo: "proximaData", de, para: item.proximaData },
+        ],
+        item.id,
+        usuarioId,
+        "ITEM",
+      );
+    }
     oc.resultado = resultado;
-    if (os.status === "CONCLUIDA" && oc.status !== "REALIZADA") oc.status = "AGUARDANDO_LAUDO";
+    if (os.status === "CONCLUIDA") oc.status = "AGUARDANDO_LAUDO";
     return e;
   }
   if (oc.status === "REALIZADA") return e;
