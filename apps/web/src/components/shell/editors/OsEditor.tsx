@@ -319,8 +319,8 @@ export function OsEditor({
     return { mao, mat, ext, total: mao + mat + ext };
   }, [os]);
 
-  if (erro && !os) return <div style={{ padding: 16 }}><Err>{erro}</Err></div>;
-  if (!os) return <div style={{ padding: 16, color: "#777" }}>Carregando OS…</div>;
+  if (erro && !os) return <div className="bb-screen" style={{ padding: 16 }}><Err>{erro}</Err></div>;
+  if (!os) return <div className="bb-screen" style={{ padding: 16, color: "var(--bb-text-muted)" }}>Carregando OS…</div>;
 
   const tag = os.equipamento?.tag ?? "";
   const aberturaLog = (os.timeline ?? []).find((t) => t.acao === "ABERTURA");
@@ -330,7 +330,8 @@ export function OsEditor({
   const encerrada = os.status === "CONCLUIDA" || os.status === "CANCELADA";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1, minHeight: 0, background: "white", color: "#333", position: "relative" }}>
+    <div className="bb-screen" style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1, minHeight: 0, background: "var(--bb-surface)", color: "var(--bb-text)", position: "relative" }}>
+      <h1 className="bb-screen-title" style={{ padding: "8px 14px 0" }}>Ordem de serviço {os.codigo || codigo}</h1>
       <div style={{ flex: 1, overflow: "auto", minHeight: 0 }}>
         {erro && (
           <div style={{ padding: "8px 14px" }}>
@@ -452,7 +453,7 @@ export function OsEditor({
           </FichaField>
 
           <FichaField label="Projeto" style={{ marginTop: 8 }}>
-            <select value={projeto} onChange={(e) => setProjeto(e.target.value)} style={inp}>
+            <select aria-label="Projeto" value={projeto} onChange={(e) => setProjeto(e.target.value)} style={inp}>
               <option value="">Selecione …</option>
               {nomesDominio(dominios, "PROJETO").map((o) => (
                 <option key={o} value={o}>
@@ -464,7 +465,7 @@ export function OsEditor({
 
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1.4fr 1.2fr", gap: 12, marginTop: 8 }}>
             <FichaField label="Oficina *" required>
-              <select value={oficina} onChange={(e) => setOficina(e.target.value)} style={inp}>
+              <select aria-label="Oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={inp}>
                 <option value="">Selecione …</option>
                 {nomesDominio(dominios, "OFICINA", [os.oficina]).map((o) => (
                   <option key={o} value={o}>
@@ -479,7 +480,7 @@ export function OsEditor({
             <FichaField label="Prioridade *" required>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span style={prioDot(os.prioridade)} />
-                <select value={prioridadeTecnica} onChange={(e) => setPrioridadeTecnica(e.target.value)} style={{ ...inp, flex: 1 }}>
+                <select aria-label="Prioridade" value={prioridadeTecnica} onChange={(e) => setPrioridadeTecnica(e.target.value)} style={{ ...inp, flex: 1 }}>
                   <option value="BAIXA">BAIXA (MÁX. {SLA_HORAS.BAIXA} HS)</option>
                   <option value="MEDIA">MÉDIA (MÁX. {SLA_HORAS.MEDIA} HS)</option>
                   <option value="ALTA">ALTA (MÁX. {SLA_HORAS.ALTA} HS)</option>
@@ -491,7 +492,7 @@ export function OsEditor({
 
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 0.8fr 1.2fr", gap: 12, marginTop: 8 }}>
             <FichaField label="Responsável *" required>
-              <select value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={inp}>
+              <select aria-label="Responsável" value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={inp}>
                 <option value="">Selecione …</option>
                 {colaboradores.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -502,7 +503,7 @@ export function OsEditor({
               </select>
             </FichaField>
             <FichaField label="Complexidade">
-              <select value={complexidade} onChange={(e) => setComplexidade(e.target.value)} style={inp}>
+              <select aria-label="Complexidade" value={complexidade} onChange={(e) => setComplexidade(e.target.value)} style={inp}>
                 <option value="">Selecione …</option>
                 {nomesDominio(dominios, "COMPLEXIDADE", [os.complexidade]).map((o) => (
                   <option key={o} value={o}>
@@ -721,7 +722,7 @@ export function OsEditor({
               placeholder="Mensagem ou nota interna"
             />
             <div style={{ display: "flex", gap: 8 }}>
-              <select value={visComentario} onChange={(e) => setVisComentario(e.target.value as "PUBLICO" | "INTERNO")} style={inp}>
+              <select aria-label="Visibilidade do comentário" value={visComentario} onChange={(e) => setVisComentario(e.target.value as "PUBLICO" | "INTERNO")} style={inp}>
                 <option value="PUBLICO">Público</option>
                 <option value="INTERNO">Interno</option>
               </select>
@@ -887,7 +888,7 @@ export function OsEditor({
       >
         <div style={{ marginBottom: 14 }}>
           <FieldLabel>Destino físico do material</FieldLabel>
-          <select value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
+          <select aria-label="Destino físico do material" value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
             <option value="">Selecione se houve baixa</option>
             {(Object.keys(LABEL_DESTINO_FISICO) as Array<keyof typeof LABEL_DESTINO_FISICO>).map((k) => (
               <option key={k} value={k}>
@@ -910,7 +911,7 @@ export function OsEditor({
       >
         <div style={{ marginBottom: 14 }}>
           <FieldLabel>Destino físico do material</FieldLabel>
-          <select value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
+          <select aria-label="Destino físico do material" value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
             <option value="">Selecione se houve baixa</option>
             {(Object.keys(LABEL_DESTINO_FISICO) as Array<keyof typeof LABEL_DESTINO_FISICO>).map((k) => (
               <option key={k} value={k}>

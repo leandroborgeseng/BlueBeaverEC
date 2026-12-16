@@ -6,7 +6,7 @@ import { EquipamentoNovoOverlay } from "@/components/equipamentos/EquipamentoNov
 
 export default function NovoEquipamentoPage() {
   return (
-    <Suspense fallback={<div style={{ color: "#777", fontSize: 13 }}>Carregando…</div>}>
+    <Suspense fallback={<div className="bb-screen" style={{ padding: 16, color: "var(--bb-text-muted)" }}>Carregando…</div>}>
       <NovoInner />
     </Suspense>
   );

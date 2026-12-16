@@ -45,6 +45,7 @@ export function WinForm({
   hideSubmit,
   hideCancel,
   width,
+  workspace,
 }: {
   title: string;
   children: ReactNode;
@@ -64,20 +65,22 @@ export function WinForm({
   hideSubmit?: boolean;
   hideCancel?: boolean;
   width?: string;
+  /** Moldura do workspace. Os demais diálogos de OS permanecem no visual anterior. */
+  workspace?: boolean;
 }) {
   const inner = (
     <>
-      <div style={titleBar}>
-        <span style={{ color: ORANGE, fontWeight: 800, fontSize: 13 }}>{title}</span>
+      <div style={workspace ? titleBarWs : titleBar}>
+        <span className={workspace ? "bb-screen-title" : undefined} style={workspace ? undefined : { color: ORANGE, fontWeight: 800, fontSize: 13 }}>{title}</span>
         <button type="button" onClick={onCancel} style={xBtn}>
           ×
         </button>
       </div>
-      <div style={{ padding: "10px 14px 8px", background: GRAY, flex: 1, overflow: "auto", minHeight: 0 }}>
+      <div style={{ padding: "10px 14px 8px", background: workspace ? "var(--bb-surface)" : GRAY, flex: 1, overflow: "auto", minHeight: 0 }}>
         {erro && <div style={{ color: "#a00", fontSize: 12, marginBottom: 8 }}>{erro}</div>}
         {children}
       </div>
-      <div style={footer}>
+      <div style={workspace ? footerWs : footer}>
         {extraLeft}
         {showContinuar && setContinuar && (
           <label style={{ fontSize: 12, display: "flex", gap: 6, alignItems: "center" }}>
@@ -107,15 +110,16 @@ export function WinForm({
     </>
   );
 
+  const caixa = workspace ? { ...dialog, ...dialogWs, width: width ?? dialog.width } : { ...dialog, width: width ?? dialog.width };
   if (onSubmit) {
     return (
-      <form onSubmit={onSubmit} style={{ ...dialog, width: width ?? dialog.width }} onMouseDown={(e) => e.stopPropagation()}>
+      <form className={workspace ? "bb-screen" : undefined} onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
         {inner}
       </form>
     );
   }
   return (
-    <div style={{ ...dialog, width: width ?? dialog.width }} onMouseDown={(e) => e.stopPropagation()}>
+    <div className={workspace ? "bb-screen" : undefined} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
       {inner}
     </div>
   );
@@ -322,6 +326,14 @@ const titleBar: CSSProperties = {
   borderBottom: "1px solid #ccc",
 };
 
+const titleBarWs: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  padding: "6px 10px",
+  background: "var(--bb-header)",
+  borderBottom: "1px solid var(--bb-border)",
+};
+
 const xBtn: CSSProperties = {
   marginLeft: "auto",
   width: 22,
@@ -338,6 +350,17 @@ const footer: CSSProperties = {
   borderTop: "1px solid #ccc",
   background: "#f3f3f3",
   gap: 10,
+};
+
+const footerWs: CSSProperties = {
+  ...footer,
+  borderTop: "1px solid var(--bb-border)",
+  background: "var(--bb-surface-alt)",
+};
+
+const dialogWs: CSSProperties = {
+  background: "var(--bb-surface)",
+  border: "1px solid var(--bb-border)",
 };
 
 export const lab: CSSProperties = { width: 168, textAlign: "right", fontSize: 12, flexShrink: 0 };

@@ -273,6 +273,7 @@ export function EquipamentoNovoDialog({
 
   return (
     <WinForm
+      workspace
       title={multiplos ? "Cadastro de Múltiplos Equipamentos" : "Novo Equipamento"}
       width="min(980px, 96vw)"
       onSubmit={(e) => void salvar(false, e)}
@@ -299,7 +300,7 @@ export function EquipamentoNovoDialog({
         <>
           {multiplos && <div style={sec}>Informações Gerais</div>}
           <Linha label="Situação:">
-            <select
+            <select aria-label="Situação"
               value={propriedade}
               onChange={(e) => setPropriedade(e.target.value as PropriedadeEquipamento)}
               style={{ ...fld, width: 200 }}
@@ -326,7 +327,7 @@ export function EquipamentoNovoDialog({
               placeholder="Filtrar…"
               style={{ ...fld, width: 110 }}
             />
-            <select
+            <select aria-label="Descrição"
               value={descricaoId}
               onChange={(e) => aplicarDescricao(e.target.value)}
               style={{ ...fld, flex: 1, background: YELLOW }}
@@ -359,7 +360,7 @@ export function EquipamentoNovoDialog({
               placeholder="Filtrar…"
               style={{ ...fld, width: 110 }}
             />
-            <select
+            <select aria-label="Modelo"
               value={modeloId}
               onChange={(e) => aplicarModelo(e.target.value)}
               style={{ ...fld, flex: 1, background: YELLOW }}
@@ -389,7 +390,7 @@ export function EquipamentoNovoDialog({
             <input type="date" value={validadeAnvisa} onChange={(e) => setValidadeAnvisa(e.target.value)} style={{ ...fld, width: 140 }} />
           </Linha>
           <Linha label="Criticidade:">
-            <select value={criticidade} onChange={(e) => setCriticidade(e.target.value as CriticidadeEq | "")} style={{ ...fld, width: 160 }}>
+            <select aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value as CriticidadeEq | "")} style={{ ...fld, width: 160 }}>
               {CRIT.map((c) => (
                 <option key={c.id || "n"} value={c.id}>
                   {c.nome}
@@ -398,7 +399,7 @@ export function EquipamentoNovoDialog({
             </select>
           </Linha>
           <Linha label="Setor:">
-            <select
+            <select aria-label="Setor"
               value={setorAreaId}
               onChange={(e) => {
                 setSetorAreaId(e.target.value);
@@ -421,7 +422,7 @@ export function EquipamentoNovoDialog({
               placeholder="Filtrar…"
               style={{ ...fld, width: 110 }}
             />
-            <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...fld, flex: 1, background: YELLOW }}>
+            <select aria-label="Localização" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...fld, flex: 1, background: YELLOW }}>
               <option value="">Selecione…</option>
               {setoresVis.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -451,7 +452,7 @@ export function EquipamentoNovoDialog({
             </Linha>
           )}
           <Linha label="Centro de Custo:">
-            <select value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} style={{ ...fld, width: 280 }}>
+            <select aria-label="Centro de Custo" value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} style={{ ...fld, width: 280 }}>
               <option value="">&lt;Nenhum&gt;</option>
               {centros.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -461,7 +462,7 @@ export function EquipamentoNovoDialog({
             </select>
           </Linha>
           <Linha label="Fornecedor:">
-            <select value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} style={{ ...fld, flex: 1 }}>
+            <select aria-label="Fornecedor" value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} style={{ ...fld, flex: 1 }}>
               <option value="">&lt;Nenhum&gt;</option>
               {fornecedores.map((f) => (
                 <option key={f.id} value={f.id}>
