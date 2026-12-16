@@ -178,6 +178,9 @@ model Estabelecimento {
   alertasCampo           AlertaCampo[]
   osDominios             OsDominioValor[]
   padroesPreferenciais   PadraoPreferencial[]
+  planosManutencao       PlanoManutencao[]
+  planosManutencaoOcorrencias PlanoManutencaoOcorrencia[]
+  feriados               Feriado[]
 }
 
 model Usuario {
@@ -216,6 +219,9 @@ model Usuario {
   ocorrenciasAcoes        OcorrenciaAcao[]
   alertasCampoCriados     AlertaCampo[]
   ocorrenciasCondicaoUso  OcorrenciaSeguranca[] @relation("OcorrenciaCondicaoUso")
+  planosManutencaoCriados PlanoManutencao[] @relation("PlanoManutencaoCriadoPor")
+  planosObservadorUsuario PlanoManutencaoObservador[] @relation("PlanoObsUsuario")
+  planosManutencaoLogs    PlanoManutencaoLog[]
 }
 
 model UsuarioEstabelecimento {
@@ -260,6 +266,8 @@ model Setor {
   movimentacoesDestino EquipamentoMovimentacao[] @relation("MovDestinoSetor")
   documentosVinculos   DocumentoVinculo[]
   ocorrenciasSeguranca OcorrenciaSeguranca[]
+  planosManutencaoItens PlanoManutencaoItem[]
+  planosRondaAlvos      PlanoManutencaoRondaAlvo[]
 
   @@unique([estabelecimentoId, nome])
   @@index([setorAreaId])
@@ -337,6 +345,7 @@ model Fornecedor {
   notas           FornecedorNota[]
   fabricantes     FornecedorFabricante[]
   atendimentos    AtendimentoExterno[]
+  planosServicoExterno PlanoManutencao[] @relation("PlanoFornecedorExterno")
 
   @@unique([estabelecimentoId, nome])
 }
@@ -495,6 +504,8 @@ model Colaborador {
   treinamentosParticipante TreinamentoParticipante[]
   ocorrenciasSegResp    OcorrenciaSeguranca[]
   alertasCampoResp      AlertaCampo[]
+  planosManutencaoResp  PlanoManutencao[] @relation("PlanoManutencaoResponsavel")
+  planosObservador      PlanoManutencaoObservador[]
 
   @@unique([estabelecimentoId, matricula])
 }
@@ -571,6 +582,9 @@ model Equipamento {
   treinamentosVinculos TreinamentoEquipamento[]
   ocorrenciasSeguranca OcorrenciaSeguranca[]
   alertasCampoVinculos AlertaCampoEquipamento[]
+  planosManutencaoItens PlanoManutencaoItem[]
+  planosRondaAlvos      PlanoManutencaoRondaAlvo[]
+  contadorLeituras      EquipamentoContadorLeitura[]
 
   @@unique([estabelecimentoId, tag])
   @@index([estabelecimentoId, situacao])
@@ -687,6 +701,13 @@ model OrdemServico {
   atribuicaoVersao   Int          @default(0)
   complexidade       String?
   projeto            String?
+  planoManutencaoId  String?
+  planoItemId        String?
+  /// OS aberta pelo job ou pela antecipação dos planos novos.
+  geradaPeloSistema  Boolean      @default(false)
+  /// Procedimento congelado na geração do plano novo.
+  procedimentoId     String?
+  exigirChecklist    Boolean      @default(false)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
@@ -707,11 +728,18 @@ model OrdemServico {
   ocorrenciaPlano PlanoOcorrencia?
   atendimentosExternos AtendimentoExterno[]
   ocorrenciasSeguranca OcorrenciaSeguranca[]
+  planoManutencao      PlanoManutencao?     @relation(fields: [planoManutencaoId], references: [id], onDelete: SetNull)
+  planoItem            PlanoManutencaoItem? @relation("OsPlanoItem", fields: [planoItemId], references: [id], onDelete: SetNull)
+  procedimentoCongelado ProcedimentoLaudo?  @relation("OsProcedimentoPlano", fields: [procedimentoId], references: [id], onDelete: SetNull)
+  ocorrenciasPlanoNovo PlanoManutencaoOcorrencia[]
+  itemOsAberta         PlanoManutencaoItem? @relation("ItemOsAberta")
 
   @@unique([estabelecimentoId, numero])
   @@index([estabelecimentoId, status])
   @@index([equipamentoId])
   @@index([setorId])
+  @@index([planoManutencaoId])
+  @@index([planoItemId])
 }
 
 model OsDominioValor {
@@ -874,6 +902,7 @@ model EstoqueItem {
   itensOS         OrdemServicoItem[]
   movimentos      EstoqueMovimento[]
   compatibilidades EstoqueCompatibilidade[]
+  planosMateriais PlanoManutencaoMaterial[]
 
   @@unique([estabelecimentoId, codigo])
 }
@@ -1078,10 +1107,13 @@ model PlanoInstancia {
   suspensoPorId         String?
   origemCatalogo        Boolean                @default(false)
   editadoManualmente    Boolean                @default(false)
+  /// Liga a instância legada a um item de plano novo. Enquanto preenchido, o cron legado não gera OS nem avança a data.
+  planoItemId           String?                @unique
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
 
   estabelecimento Estabelecimento     @relation(fields: [estabelecimentoId], references: [id], onDelete: Cascade)
+  planoItemNovo   PlanoManutencaoItem? @relation("LegadoPlanoItem", fields: [planoItemId], references: [id], onDelete: SetNull)
   equipamento     Equipamento         @relation(fields: [equipamentoId], references: [id], onDelete: Cascade)
   modeloOrigem    Modelo?             @relation(fields: [modeloOrigemId], references: [id], onDelete: SetNull)
   grupo           PlanoGrupo?         @relation(fields: [grupoId], references: [id], onDelete: SetNull)
@@ -1196,6 +1228,9 @@ model ProcedimentoLaudo {
   versaoPublicada   ProcedimentoLaudoVersao?  @relation("ProcVigente", fields: [versaoPublicadaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   planos            PlanoTeste[]
   planoInstancias   PlanoInstancia[]
+  planosManutencaoCabecalho PlanoManutencao[] @relation("PlanoProcedimento")
+  planosManutencaoItens     PlanoManutencaoItem[] @relation("ItemProcedimento")
+  ordensProcedimentoPlano   OrdemServico[] @relation("OsProcedimentoPlano")
 
   @@index([estabelecimentoId, tipo])
 }
@@ -1534,6 +1569,7 @@ model Contrato {
   ordensServico   OrdemServico[]
   documentos      ContratoDocumento[]
   atendimentos    AtendimentoExterno[]
+  planosManutencao PlanoManutencao[]
 
   @@unique([estabelecimentoId, numero])
   @@index([estabelecimentoId, situacao])
@@ -2443,4 +2479,314 @@ model AlertaCampoArquivo {
   arquivo ArquivoQualidade @relation(fields: [arquivoId], references: [id], onDelete: Restrict)
 
   @@index([alertaId])
+}
+
+// ——— Planos de manutenção (cabeçalho Effort). Convivem com PlanoInstancia; nada é migrado. ———
+
+enum AbrangenciaPlano {
+  EQUIPAMENTOS
+  SETORES
+  RONDA
+}
+
+enum UnidadePeriodicidade {
+  DIA
+  SEMANA
+  MES
+  ANO
+}
+
+enum ParametroProximaData {
+  PADRAO
+  DATA_ABERTURA
+  CONCLUSAO_SERVICO_EXTERNO
+  EXECUCAO_CALIBRACAO
+  DATA_FECHAMENTO
+  DATA_MAO_DE_OBRA
+  SOLUCAO_OCORRENCIA
+  ABERTURA_ULTIMO_DIA_MES
+}
+
+enum RegraDataEspecial {
+  ABRIR
+  ADIAR
+  ANTECIPAR
+}
+
+enum FiltroInspecaoRonda {
+  TODOS
+  SETOR_DA_OS
+  SELECIONADOS
+}
+
+enum StatusPlanoManutencao {
+  ATIVO
+  PAUSADO
+  INATIVO
+}
+
+enum StatusOcorrenciaPM {
+  PREVISTA
+  OS_ABERTA
+  REALIZADA
+  CANCELADA
+  NAO_REALIZADA
+  BLOQUEADA
+  /// Decisão 16/12: OS fechada sem laudo aprovado. Não conta como realizada e não avança a data.
+  AGUARDANDO_LAUDO
+}
+
+enum TipoLogPlanoManutencao {
+  INCLUSAO
+  ALTERACAO
+  EXCLUSAO
+  GERACAO_OS
+  ANTECIPACAO
+  PAUSA
+  REATIVACAO
+  DESATIVACAO
+  ATIVACAO
+  VINCULO
+  DESVINCULO
+  CANCELAMENTO
+  REABERTURA
+}
+
+enum TabelaLogPlano {
+  PLANO
+  ITEM
+}
+
+model PlanoManutencao {
+  id                              String                 @id @default(cuid())
+  estabelecimentoId               String
+  codigo                          Int
+  descricao                       String
+  status                          StatusPlanoManutencao  @default(ATIVO)
+  abrirComoExterna                Boolean                @default(false)
+  abrangencia                     AbrangenciaPlano
+  rondaSetores                    FiltroInspecaoRonda?
+  rondaEquipamentos               FiltroInspecaoRonda?
+  tipoAtividade                   TipoAtividadePlano     @default(PREVENTIVA)
+  oficina                         String
+  prioridade                      PrioridadeOS           @default(MEDIA)
+  responsavelId                   String?
+  ocorrenciaPadrao                String?
+  causaPadrao                     String?
+  pendenciaPadrao                 String?
+  procedimentoId                  String?
+  fornecedorServicoExternoId      String?
+  contratoId                      String?
+  observacao                      String?
+  exigirChecklist                 Boolean                @default(false)
+  monitoramentoCorporativo        Boolean                @default(false)
+  usaPeriodicidadeTempo           Boolean                @default(true)
+  periodicidadeAcordadaFornecedor Boolean                @default(false)
+  periodicidadeValor              Int?
+  periodicidadeUnidade            UnidadePeriodicidade?
+  notificarDiasAntes              Int?
+  periodicidadeIdealValor         Int?
+  periodicidadeIdealUnidade       UnidadePeriodicidade?
+  notificarIdealDiasAntes         Int?
+  regraSabado                     RegraDataEspecial      @default(ABRIR)
+  regraDomingo                    RegraDataEspecial      @default(ABRIR)
+  regraFeriado                    RegraDataEspecial      @default(ABRIR)
+  usarFechamentoQualquerOs        Boolean                @default(false)
+  parametroProxima                ParametroProximaData   @default(PADRAO)
+  usaContador                     Boolean                @default(false)
+  emailsExternos                  String?
+  vinculoGrupoId                  String?
+  createdAt                       DateTime               @default(now())
+  updatedAt                       DateTime               @updatedAt
+  createdById                     String?
+
+  estabelecimento          Estabelecimento            @relation(fields: [estabelecimentoId], references: [id], onDelete: Cascade)
+  responsavel              Colaborador?               @relation("PlanoManutencaoResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  procedimento             ProcedimentoLaudo?         @relation("PlanoProcedimento", fields: [procedimentoId], references: [id], onDelete: SetNull)
+  fornecedorServicoExterno Fornecedor?                @relation("PlanoFornecedorExterno", fields: [fornecedorServicoExternoId], references: [id], onDelete: SetNull)
+  contrato                 Contrato?                  @relation(fields: [contratoId], references: [id], onDelete: SetNull)
+  createdBy                Usuario?                   @relation("PlanoManutencaoCriadoPor", fields: [createdById], references: [id], onDelete: SetNull)
+  itens                    PlanoManutencaoItem[]
+  rondaAlvos               PlanoManutencaoRondaAlvo[]
+  ocorrencias              PlanoManutencaoOcorrencia[]
+  rh                       PlanoManutencaoRh[]
+  materiais                PlanoManutencaoMaterial[]
+  observadores             PlanoManutencaoObservador[]
+  logs                     PlanoManutencaoLog[]
+  contador                 PlanoManutencaoContador?
+  ordensServico            OrdemServico[]
+
+  @@unique([estabelecimentoId, codigo])
+  @@index([estabelecimentoId, status])
+  @@index([oficina])
+  @@index([vinculoGrupoId])
+}
+
+model PlanoManutencaoItem {
+  id                   String    @id @default(cuid())
+  planoId              String
+  equipamentoId        String?
+  setorId              String?
+  procedimentoId       String?
+  proximaData          DateTime?
+  proximaDataOriginal  DateTime?
+  osAbertaId           String?   @unique
+  ativo                Boolean   @default(true)
+  suspenso             Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  plano         PlanoManutencao          @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  equipamento   Equipamento?             @relation(fields: [equipamentoId], references: [id], onDelete: Cascade)
+  setor         Setor?                   @relation(fields: [setorId], references: [id], onDelete: Cascade)
+  procedimento  ProcedimentoLaudo?       @relation("ItemProcedimento", fields: [procedimentoId], references: [id], onDelete: SetNull)
+  osAberta      OrdemServico?            @relation("ItemOsAberta", fields: [osAbertaId], references: [id], onDelete: SetNull)
+  ordens        OrdemServico[]           @relation("OsPlanoItem")
+  ocorrencias   PlanoManutencaoOcorrencia[]
+  logs          PlanoManutencaoLog[]
+  legado        PlanoInstancia?          @relation("LegadoPlanoItem")
+
+  @@index([planoId])
+  @@index([equipamentoId])
+  @@index([setorId])
+  @@index([proximaData])
+}
+
+model PlanoManutencaoRondaAlvo {
+  id            String  @id @default(cuid())
+  planoId       String
+  setorId       String?
+  equipamentoId String?
+
+  plano       PlanoManutencao @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  setor       Setor?          @relation(fields: [setorId], references: [id], onDelete: Cascade)
+  equipamento Equipamento?    @relation(fields: [equipamentoId], references: [id], onDelete: Cascade)
+
+  @@index([planoId])
+  @@index([setorId])
+  @@index([equipamentoId])
+}
+
+model PlanoManutencaoOcorrencia {
+  id                    String             @id @default(cuid())
+  estabelecimentoId     String
+  planoId               String
+  itemId                String
+  dataPrevistaOriginal  DateTime
+  dataProgramada        DateTime
+  dataAberturaOs        DateTime?
+  osId                  String?            @unique
+  antecipada            Boolean            @default(false)
+  status                StatusOcorrenciaPM @default(PREVISTA)
+  realizadaEm           DateTime?
+  resultado             ResultadoLaudo?
+  atrasoDias            Int                @default(0)
+  motivo                String?
+  rondaSnapshot         Json?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  estabelecimento Estabelecimento @relation(fields: [estabelecimentoId], references: [id], onDelete: Cascade)
+  plano           PlanoManutencao @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  item            PlanoManutencaoItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  os              OrdemServico?   @relation(fields: [osId], references: [id], onDelete: SetNull)
+
+  @@unique([itemId, dataPrevistaOriginal])
+  @@index([estabelecimentoId, dataPrevistaOriginal])
+  @@index([planoId, status])
+  @@index([dataProgramada])
+}
+
+model PlanoManutencaoRh {
+  id      String @id @default(cuid())
+  planoId String
+  servico String
+  minutos Int
+
+  plano PlanoManutencao @relation(fields: [planoId], references: [id], onDelete: Cascade)
+
+  @@index([planoId])
+}
+
+model PlanoManutencaoMaterial {
+  id            String  @id @default(cuid())
+  planoId       String
+  estoqueItemId String
+  quantidade    Decimal @db.Decimal(12, 2)
+
+  plano       PlanoManutencao @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  estoqueItem EstoqueItem     @relation(fields: [estoqueItemId], references: [id])
+
+  @@unique([planoId, estoqueItemId])
+}
+
+model PlanoManutencaoObservador {
+  id            String  @id @default(cuid())
+  planoId       String
+  colaboradorId String?
+  usuarioId     String?
+
+  plano       PlanoManutencao @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  colaborador Colaborador?    @relation(fields: [colaboradorId], references: [id], onDelete: Cascade)
+  usuario     Usuario?        @relation("PlanoObsUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([planoId])
+}
+
+model PlanoManutencaoLog {
+  id         String                  @id @default(cuid())
+  planoId    String
+  itemId     String?
+  usuarioId  String?
+  tipo       TipoLogPlanoManutencao
+  tabela     TabelaLogPlano
+  alteracoes Json
+  createdAt  DateTime                @default(now())
+
+  plano   PlanoManutencao      @relation(fields: [planoId], references: [id], onDelete: Cascade)
+  item    PlanoManutencaoItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  usuario Usuario?             @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([planoId, createdAt])
+}
+
+model Feriado {
+  id                String   @id @default(cuid())
+  estabelecimentoId String
+  data              DateTime
+  nome              String
+  repeteAnualmente  Boolean  @default(false)
+  ativo             Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  estabelecimento Estabelecimento @relation(fields: [estabelecimentoId], references: [id], onDelete: Cascade)
+
+  @@unique([estabelecimentoId, data, nome])
+  @@index([estabelecimentoId, ativo])
+}
+
+/// Periodicidade por contador: só o modelo (sem tela, sem leitura e sem geração).
+model PlanoManutencaoContador {
+  id            String   @id @default(cuid())
+  planoId       String   @unique
+  unidade       String
+  periodicidade Decimal  @db.Decimal(14, 3)
+  avisarAntes   Decimal? @db.Decimal(14, 3)
+
+  plano PlanoManutencao @relation(fields: [planoId], references: [id], onDelete: Cascade)
+}
+
+model EquipamentoContadorLeitura {
+  id            String   @id @default(cuid())
+  equipamentoId String
+  unidade       String
+  valor         Decimal  @db.Decimal(18, 3)
+  data          DateTime
+  reinicio      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  equipamento Equipamento @relation(fields: [equipamentoId], references: [id], onDelete: Cascade)
+
+  @@index([equipamentoId, unidade, data])
 }

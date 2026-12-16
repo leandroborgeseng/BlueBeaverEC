@@ -180,6 +180,9 @@ export async function gerarOsDaOcorrencia(
   if (!oc) return { ocorrenciaId, falha: "Ocorrência não encontrada" };
 
   const plano = oc.plano;
+  if (plano.planoItemId) {
+    return { ocorrenciaId, pulada: true, motivo: "gerido_por_plano_novo" };
+  }
   const tipoOs = tipoOsFromLaudo(plano.tipo);
   const ativo = plano.status === StatusPlanoInstancia.ATIVO;
 
@@ -288,6 +291,7 @@ export async function gerarOsPendentes(
   });
   const resultados: Array<Awaited<ReturnType<typeof gerarOsDaOcorrencia>>> = [];
   for (const plano of planos) {
+    if (plano.planoItemId) continue;
     const oc = await ensureOcorrenciaAberta(prisma, plano, agora);
     if (!oc || oc.cumpriuPlano || oc.status === StatusOcorrenciaPlano.CANCELADA) continue;
     if (opts.soFalhas && oc.osGeracaoStatus !== StatusGeracaoOsPlano.FALHA) continue;
@@ -413,6 +417,9 @@ export async function registrarExecucaoPlano(opts: {
     },
   });
   if (!plano) return null;
+  if (plano.planoItemId) {
+    return { avancou: false, motivo: "gerido_por_plano_novo" };
+  }
 
   let oc = opts.osId
     ? await opts.prisma.planoOcorrencia.findFirst({

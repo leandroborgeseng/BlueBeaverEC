@@ -4,6 +4,7 @@ import { StatusNC, StatusOS, TipoLaudo } from "@prisma/client";
 import { calcularSlaOs, type PrioridadeOS as PrioridadeShared } from "@aion/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthUser } from "../auth/current-user.decorator";
+import { PlanosManutencaoService } from "../planos-manutencao/planos-manutencao.service";
 
 @Injectable()
 export class NavService {
@@ -218,6 +219,20 @@ export class NavService {
         href: "/auditorias",
         severidade: "danger",
         createdAt: (p.escalonadoEm ?? p.createdAt).toISOString(),
+      });
+    }
+
+    const avisosPlano = await new PlanosManutencaoService(this.prisma).avisos(estabId);
+    for (const aviso of avisosPlano) {
+      if (aviso.tipo === "PLANO_A_VENCER" && !aviso.usuarios.includes(user.userId)) continue;
+      items.push({
+        id: aviso.id,
+        tipo: aviso.tipo,
+        titulo: aviso.titulo,
+        detalhe: aviso.detalhe,
+        href: aviso.href,
+        severidade: aviso.severidade,
+        createdAt: aviso.createdAt,
       });
     }
 

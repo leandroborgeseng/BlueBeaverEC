@@ -1,0 +1,573 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { PERMISSAO_NIVEL } from "@aion/shared";
+import { api } from "@/lib/api";
+import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
+import { useCan, useSession } from "@/lib/session";
+import {
+  ABRANGENCIAS,
+  FILTROS_RONDA_EQ,
+  FILTROS_RONDA_SETOR,
+  PARAMETROS,
+  REGRAS,
+  TIPOS,
+  UNIDADES,
+  podeProgramar,
+} from "./programa";
+import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+
+type Opt = { id: string; nome: string };
+type Proc = { id: string; nome: string; ativo?: boolean };
+type Eq = { id: string; tag: string; nome: string };
+type Est = { id: string; codigo?: string; descricao: string; unidade?: string };
+
+const vazio = {
+  descricao: "",
+  status: "ATIVO",
+  abrirComoExterna: false,
+  abrangencia: "EQUIPAMENTOS",
+  rondaSetores: "TODOS",
+  rondaEquipamentos: "TODOS",
+  tipoAtividade: "PREVENTIVA",
+  oficina: "",
+  prioridade: "MEDIA",
+  responsavelId: "",
+  ocorrenciaPadrao: "",
+  causaPadrao: "",
+  pendenciaPadrao: "",
+  procedimentoId: "",
+  fornecedorServicoExternoId: "",
+  contratoId: "",
+  observacao: "",
+  exigirChecklist: false,
+  monitoramentoCorporativo: false,
+  usaPeriodicidadeTempo: true,
+  periodicidadeAcordadaFornecedor: false,
+  periodicidadeValor: 6,
+  periodicidadeUnidade: "MES",
+  notificarDiasAntes: 7,
+  periodicidadeIdealValor: "" as number | "",
+  periodicidadeIdealUnidade: "",
+  notificarIdealDiasAntes: "" as number | "",
+  regraSabado: "ABRIR",
+  regraDomingo: "ABRIR",
+  regraFeriado: "ABRIR",
+  usarFechamentoQualquerOs: false,
+  parametroProxima: "PADRAO",
+  emailsExternos: "",
+};
+
+type Form = typeof vazio & { codigo?: number };
+
+export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
+  const router = useRouter();
+  const me = useSession();
+  const podeAdministrar = useCan("os", PERMISSAO_NIVEL.EDICAO_APROVACAO);
+  const administra = podeProgramar(me?.perfil) && podeAdministrar;
+  const [aba, setAba] = useState<"geral" | "periodicidade" | "rh" | "materiais" | "cobertura" | "log">("geral");
+  const [form, setForm] = useState<Form>(vazio);
+  const [erro, setErro] = useState("");
+  const [campos, setCampos] = useState<Record<string, string>>({});
+  const [dom, setDom] = useState<OsDominiosMap | null>(null);
+  const [colabs, setColabs] = useState<Opt[]>([]);
+  const [procs, setProcs] = useState<Proc[]>([]);
+  const [forns, setForns] = useState<Opt[]>([]);
+  const [contratos, setContratos] = useState<Array<{ id: string; numero?: string; descricao?: string }>>([]);
+  const [setores, setSetores] = useState<Opt[]>([]);
+  const [equips, setEquips] = useState<Eq[]>([]);
+  const [estoque, setEstoque] = useState<Est[]>([]);
+  const [rh, setRh] = useState<Array<{ servico: string; quantidade: string }>>([]);
+  const [mats, setMats] = useState<Array<{ estoqueItemId: string; quantidade: number; descricao?: string; unidade?: string }>>([]);
+  const [obs, setObs] = useState<Array<{ colaboradorId?: string; usuarioId?: string; nome?: string }>>([]);
+  const [rondaSetores, setRondaSetores] = useState<string[]>([]);
+  const [rondaEqs, setRondaEqs] = useState<string[]>([]);
+  const [previa, setPrevia] = useState<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>([]);
+  const [log, setLog] = useState<Array<Record<string, unknown>>>([]);
+  const [cobertura, setCobertura] = useState<Array<Record<string, unknown>>>([]);
+  const [novaData, setNovaData] = useState("");
+  const [novoAlvo, setNovoAlvo] = useState("");
+  const [servico, setServico] = useState("");
+  const [horas, setHoras] = useState("01:00");
+  const [produto, setProduto] = useState("");
+  const [qtd, setQtd] = useState(1);
+
+  function set<K extends keyof Form>(k: K, val: Form[K]) {
+    setForm((f) => ({ ...f, [k]: val }));
+  }
+
+  useEffect(() => {
+    void Promise.all([
+      carregarOsDominios().then(setDom),
+      api<Opt[]>("/colaboradores").then(setColabs).catch(() => undefined),
+      api<Proc[]>("/procedimentos-laudo").then((rows) => setProcs(rows.filter((p) => p.ativo !== false))).catch(() => undefined),
+      api<{ items?: Opt[] } | Opt[]>("/fornecedores").then((r) => setForns(Array.isArray(r) ? r : r.items ?? [])).catch(() => undefined),
+      api<{ items?: Array<{ id: string; numero?: string; descricao?: string }> }>("/contratos").then((r) => setContratos(r.items ?? [])).catch(() => undefined),
+      api<Opt[]>("/setores").then(setSetores).catch(() => undefined),
+      api<{ items: Eq[] }>("/equipamentos?pageSize=200").then((r) => setEquips(r.items)).catch(() => undefined),
+      api<{ items: Est[] }>("/estoque/itens?pageSize=100").then((r) => setEstoque(r.items)).catch(() => undefined),
+    ]);
+  }, []);
+
+  useEffect(() => {
+    if (planoId === "novo") return;
+    void api<Form & { itens?: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}`).then((p) => {
+      setForm({ ...vazio, ...p, periodicidadeValor: p.periodicidadeValor ?? 1 });
+      setCobertura(p.itens ?? []);
+    });
+    void api<{ items: Array<{ servico: string; quantidade: string }> }>(`/planos-manutencao/${planoId}/rh`).then((r) => setRh(r.items));
+    void api<Array<{ estoqueItemId: string; quantidade: number; estoqueItem?: Est }>>(`/planos-manutencao/${planoId}/materiais`).then((rows) =>
+      setMats(rows.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: Number(m.quantidade), descricao: m.estoqueItem?.descricao, unidade: m.estoqueItem?.unidade }))),
+    );
+    void api<Array<{ colaboradorId?: string; usuarioId?: string; colaborador?: Opt; usuario?: Opt }>>(`/planos-manutencao/${planoId}/observadores`).then((rows) =>
+      setObs(rows.map((o) => ({ colaboradorId: o.colaboradorId ?? undefined, usuarioId: o.usuarioId ?? undefined, nome: o.colaborador?.nome ?? o.usuario?.nome }))),
+    );
+    void api<Array<{ setorId?: string; equipamentoId?: string }>>(`/planos-manutencao/${planoId}/ronda-alvos`).then((rows) => {
+      setRondaSetores(rows.map((r) => r.setorId).filter((x): x is string => Boolean(x)));
+      setRondaEqs(rows.map((r) => r.equipamentoId).filter((x): x is string => Boolean(x)));
+    });
+    void api<{ items: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}/log`).then((r) => setLog(r.items));
+    void api<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>(`/planos-manutencao/${planoId}/previa-datas`).then(setPrevia).catch(() => undefined);
+  }, [planoId]);
+
+  async function salvar(fechar: boolean) {
+    if (!administra) return;
+    setErro("");
+    setCampos({});
+    const body = {
+      ...form,
+      responsavelId: form.responsavelId || null,
+      procedimentoId: form.procedimentoId || null,
+      fornecedorServicoExternoId: form.fornecedorServicoExternoId || null,
+      contratoId: form.contratoId || null,
+      periodicidadeIdealValor: form.periodicidadeIdealValor === "" ? null : Number(form.periodicidadeIdealValor),
+      notificarIdealDiasAntes: form.notificarIdealDiasAntes === "" ? null : Number(form.notificarIdealDiasAntes),
+      periodicidadeValor: Number(form.periodicidadeValor),
+      notificarDiasAntes: form.notificarDiasAntes === null ? null : Number(form.notificarDiasAntes),
+    };
+    try {
+      let id = planoId;
+      if (planoId === "novo") {
+        const criado = await api<{ id: string }>("/planos-manutencao", { method: "POST", body: JSON.stringify(body) });
+        id = criado.id;
+      } else {
+        await api(`/planos-manutencao/${planoId}`, { method: "PATCH", body: JSON.stringify(body) });
+      }
+      await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: rh }) });
+      await api(`/planos-manutencao/${id}/materiais`, { method: "PUT", body: JSON.stringify({ items: mats.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: m.quantidade })) }) });
+      await api(`/planos-manutencao/${id}/observadores`, { method: "PUT", body: JSON.stringify({ items: obs.map((o) => ({ colaboradorId: o.colaboradorId, usuarioId: o.usuarioId })) }) });
+      if (form.abrangencia === "RONDA") {
+        await api(`/planos-manutencao/${id}/ronda-alvos`, { method: "PUT", body: JSON.stringify({ setorIds: rondaSetores, equipamentoIds: rondaEqs }) });
+      }
+      if (fechar) router.push("/gestao/planos-manutencao");
+      else if (planoId === "novo") router.replace(`/gestao/planos-manutencao/${id}`);
+    } catch (e) {
+      const err = e as Error & { body?: { campos?: Record<string, string> } };
+      setCampos(err.body?.campos ?? {});
+      setErro(err.message);
+    }
+  }
+
+  const ultimoDiaOk = form.periodicidadeUnidade === "MES" || form.periodicidadeUnidade === "ANO";
+  const hint = (k: string) => campos[k] ? <span style={{ color: "var(--aion-danger)", fontSize: 12 }}>{campos[k]}</span> : null;
+
+  return (
+    <div style={{ paddingBottom: 72 }}>
+      <PageHeader
+        title={planoId === "novo" ? "Novo plano de manutenção" : `Plano ${form.codigo ?? ""}`}
+        subtitle="Código só leitura. A situação vale para a geração das OS."
+        actions={<Btn href="/gestao/planos-manutencao" variant="ghost">Voltar</Btn>}
+      />
+      {erro && <Err>{erro}</Err>}
+      <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 180px", gap: 12, marginBottom: 12 }}>
+        <div>
+          <FieldLabel>Código</FieldLabel>
+          <input readOnly value={form.codigo ?? "automático"} style={fieldStyle} />
+        </div>
+        <div>
+          <FieldLabel>Descrição</FieldLabel>
+          <input value={form.descricao} onChange={(e) => set("descricao", e.target.value)} style={fieldStyle} disabled={!administra} />
+          {hint("descricao")}
+        </div>
+        <div>
+          <FieldLabel>Situação</FieldLabel>
+          <select value={form.status} onChange={(e) => set("status", e.target.value)} style={fieldStyle} disabled={!administra}>
+            <option value="ATIVO">Ativo</option>
+            <option value="PAUSADO">Pausado</option>
+            <option value="INATIVO">Inativo</option>
+          </select>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {(
+          [
+            ["geral", "Geral"],
+            ["periodicidade", "Periodicidade"],
+            ["rh", "Recursos humanos"],
+            ["materiais", "Materiais"],
+            ["cobertura", "Cobertura"],
+            ["log", "Log"],
+          ] as const
+        ).map(([k, label]) => (
+          <Btn key={k} size="sm" variant={aba === k ? "primary" : "ghost"} onClick={() => setAba(k)}>{label}</Btn>
+        ))}
+      </div>
+
+      {aba === "geral" && (
+        <Panel title="Dados da OS gerada">
+          <label style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+            <input type="checkbox" checked={form.abrirComoExterna} onChange={(e) => set("abrirComoExterna", e.target.checked)} disabled={!administra} />
+            Abrir OS como externa
+          </label>
+          <FieldLabel>Abrangência</FieldLabel>
+          <select value={form.abrangencia} onChange={(e) => set("abrangencia", e.target.value)} style={fieldStyle} disabled={!administra}>
+            {ABRANGENCIAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          {hint("abrangencia")}
+          {form.abrangencia === "RONDA" && (
+            <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+              <div>
+                <FieldLabel>Setores a inspecionar</FieldLabel>
+                <select value={form.rondaSetores} onChange={(e) => set("rondaSetores", e.target.value)} style={fieldStyle} disabled={!administra}>
+                  {FILTROS_RONDA_SETOR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+                {form.rondaSetores === "SELECIONADOS" && (
+                  <select multiple value={rondaSetores} onChange={(e) => setRondaSetores([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
+                    {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+                  </select>
+                )}
+              </div>
+              <div>
+                <FieldLabel>Equipamentos a inspecionar</FieldLabel>
+                <select value={form.rondaEquipamentos} onChange={(e) => set("rondaEquipamentos", e.target.value)} style={fieldStyle} disabled={!administra}>
+                  {FILTROS_RONDA_EQ.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+                {form.rondaEquipamentos === "SELECIONADOS" && (
+                  <select multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
+                    {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
+                  </select>
+                )}
+              </div>
+            </div>
+          )}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
+            <div>
+              <FieldLabel>Oficina</FieldLabel>
+              <select value={form.oficina} onChange={(e) => set("oficina", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">Selecione</option>
+                {nomesDominio(dom, "OFICINA", [form.oficina]).map((n) => <option key={n}>{n}</option>)}
+              </select>
+              {hint("oficina")}
+            </div>
+            <div>
+              <FieldLabel>Tipo de atividade</FieldLabel>
+              <select value={form.tipoAtividade} onChange={(e) => set("tipoAtividade", e.target.value)} style={fieldStyle} disabled={!administra}>
+                {TIPOS.map((t) => <option key={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Responsável</FieldLabel>
+              <select value={form.responsavelId} onChange={(e) => set("responsavelId", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">Selecione</option>
+                {colabs.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              {hint("responsavelId")}
+            </div>
+            <div>
+              <FieldLabel>Prioridade</FieldLabel>
+              <select value={form.prioridade} onChange={(e) => set("prioridade", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="BAIXA">Baixa</option>
+                <option value="MEDIA">Média</option>
+                <option value="ALTA">Alta</option>
+                <option value="URGENTE">Urgente</option>
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Ocorrência</FieldLabel>
+              <select value={form.ocorrenciaPadrao} onChange={(e) => set("ocorrenciaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {nomesDominio(dom, "OCORRENCIA", [form.ocorrenciaPadrao]).map((n) => <option key={n}>{n}</option>)}
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Causa</FieldLabel>
+              <select value={form.causaPadrao} onChange={(e) => set("causaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {nomesDominio(dom, "CAUSA", [form.causaPadrao]).map((n) => <option key={n}>{n}</option>)}
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Pendência</FieldLabel>
+              <select value={form.pendenciaPadrao} onChange={(e) => set("pendenciaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {nomesDominio(dom, "PENDENCIA", [form.pendenciaPadrao]).map((n) => <option key={n}>{n}</option>)}
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Procedimento</FieldLabel>
+              <select value={form.procedimentoId} onChange={(e) => set("procedimentoId", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {procs.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Serviço externo</FieldLabel>
+              <select value={form.fornecedorServicoExternoId} onChange={(e) => set("fornecedorServicoExternoId", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {forns.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+              </select>
+            </div>
+            <div>
+              <FieldLabel>Contrato</FieldLabel>
+              <select value={form.contratoId} onChange={(e) => set("contratoId", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {contratos.map((c) => <option key={c.id} value={c.id}>{c.numero ?? c.descricao ?? c.id}</option>)}
+              </select>
+            </div>
+          </div>
+          <FieldLabel>Observação</FieldLabel>
+          <textarea value={form.observacao} onChange={(e) => set("observacao", e.target.value)} style={{ ...fieldStyle, minHeight: 70 }} disabled={!administra} />
+          <label style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <input type="checkbox" checked={form.exigirChecklist} onChange={(e) => set("exigirChecklist", e.target.checked)} disabled={!administra} />
+            Exigir checklist preenchido para fechamento da OS
+          </label>
+          <label style={{ display: "flex", gap: 8 }}>
+            <input type="checkbox" checked={form.monitoramentoCorporativo} onChange={(e) => set("monitoramentoCorporativo", e.target.checked)} disabled={!administra} />
+            Monitoramento corporativo
+          </label>
+        </Panel>
+      )}
+
+      {aba === "periodicidade" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 0.8fr", gap: 12 }}>
+          <Panel title="Intervalo">
+            <label style={{ display: "flex", gap: 8 }}>
+              <input type="checkbox" checked={form.usaPeriodicidadeTempo} onChange={(e) => set("usaPeriodicidadeTempo", e.target.checked)} disabled={!administra} />
+              Utilizar periodicidade por intervalo de tempo
+            </label>
+            <label style={{ display: "flex", gap: 8 }}>
+              <input type="checkbox" checked={form.periodicidadeAcordadaFornecedor} onChange={(e) => set("periodicidadeAcordadaFornecedor", e.target.checked)} disabled={!administra} />
+              Periodicidade acordada com o fornecedor (informativa)
+            </label>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input type="number" min={1} value={form.periodicidadeValor} onChange={(e) => set("periodicidadeValor", Number(e.target.value))} style={fieldStyle} disabled={!administra} />
+              <select value={form.periodicidadeUnidade} onChange={(e) => set("periodicidadeUnidade", e.target.value)} style={fieldStyle} disabled={!administra}>
+                {UNIDADES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
+            {hint("periodicidadeValor")}
+            <FieldLabel>Notificar responsável N dias antes</FieldLabel>
+            <input type="number" min={0} value={form.notificarDiasAntes ?? ""} onChange={(e) => set("notificarDiasAntes", Number(e.target.value))} style={fieldStyle} disabled={!administra} />
+            <FieldLabel>Periodicidade ideal</FieldLabel>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input type="number" value={form.periodicidadeIdealValor} onChange={(e) => set("periodicidadeIdealValor", e.target.value === "" ? "" : Number(e.target.value))} style={fieldStyle} disabled={!administra} />
+              <select value={form.periodicidadeIdealUnidade} onChange={(e) => set("periodicidadeIdealUnidade", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <option value="">—</option>
+                {UNIDADES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
+            <FieldLabel>Datas especiais</FieldLabel>
+            {([["regraSabado", "Sábado"], ["regraDomingo", "Domingo"], ["regraFeriado", "Feriado"]] as const).map(([k, label]) => (
+              <div key={k} style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: 8, marginBottom: 6 }}>
+                <span>{label}</span>
+                <select value={form[k]} onChange={(e) => set(k, e.target.value)} style={fieldStyle} disabled={!administra}>
+                  {REGRAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </div>
+            ))}
+            <Btn href="/config/feriados" variant="ghost" size="sm">Cadastro de feriados</Btn>
+            <label style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <input type="checkbox" checked={form.usarFechamentoQualquerOs} onChange={(e) => set("usarFechamentoQualquerOs", e.target.checked)} disabled={!administra} />
+              Utilizar fechamento de qualquer OS para programar a próxima
+            </label>
+            <FieldLabel>Parâmetro para programar próxima manutenção</FieldLabel>
+            <select value={form.parametroProxima} onChange={(e) => set("parametroProxima", e.target.value)} style={fieldStyle} disabled={!administra}>
+              {PARAMETROS.filter(([v]) => v !== "ABERTURA_ULTIMO_DIA_MES" || ultimoDiaOk).map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
+            </select>
+            {hint("parametroProxima")}
+            <p style={{ color: "var(--aion-muted)", fontSize: 13 }}>Periodicidade por contador: disponível em versão futura.</p>
+            <FieldLabel>Observadores</FieldLabel>
+            <div style={{ display: "flex", gap: 8 }}>
+              <select id="obs-colab" style={fieldStyle} defaultValue="">
+                <option value="">Colaborador</option>
+                {colabs.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              <Btn size="sm" variant="secondary" onClick={() => {
+                const el = document.getElementById("obs-colab") as HTMLSelectElement | null;
+                const id = el?.value;
+                if (!id) return;
+                const nome = colabs.find((c) => c.id === id)?.nome;
+                setObs((xs) => [...xs, { colaboradorId: id, nome }]);
+              }}>Adicionar</Btn>
+            </div>
+            <ul>{obs.map((o, i) => <li key={i}>{o.nome ?? o.usuarioId} <button type="button" onClick={() => setObs(obs.filter((_, j) => j !== i))}>remover</button></li>)}</ul>
+            <FieldLabel>E-mails externos (separados por ;)</FieldLabel>
+            <input value={form.emailsExternos} onChange={(e) => set("emailsExternos", e.target.value)} style={fieldStyle} disabled={!administra} placeholder="nome@example.test" />
+          </Panel>
+          <Panel title="Próximas 5 datas">
+            {previa.length === 0 && <Empty text="A prévia aparece depois de salvar, a partir da próxima data de um item." />}
+            <ol>
+              {previa.map((d) => (
+                <li key={d.dataPrevistaOriginal}>
+                  prevista {d.dataPrevistaOriginal} · programada {d.dataProgramada}
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        </div>
+      )}
+
+      {aba === "rh" && (
+        <Panel title="Recursos humanos">
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <select value={servico} onChange={(e) => setServico(e.target.value)} style={fieldStyle}>
+              <option value="">Serviço</option>
+              {nomesDominio(dom, "SERVICO").map((n) => <option key={n}>{n}</option>)}
+            </select>
+            <input value={horas} onChange={(e) => setHoras(e.target.value)} style={{ ...fieldStyle, maxWidth: 100 }} placeholder="hh:mm" />
+            <Btn size="sm" disabled={!administra} onClick={() => servico && setRh([...rh, { servico, quantidade: horas }])}>Incluir</Btn>
+          </div>
+          <DataTable>
+            <thead><tr><th style={th}>Serviço</th><th style={th}>Quantidade</th><th style={th}></th></tr></thead>
+            <tbody>
+              {rh.map((r, i) => (
+                <tr key={i}>
+                  <td style={td}>{r.servico}</td>
+                  <td style={td}>{r.quantidade}</td>
+                  <td style={td}><Btn size="sm" variant="ghost" onClick={() => setRh(rh.filter((_, j) => j !== i))}>remover</Btn></td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+          <p>Tempo médio de execução: {somaHoras(rh.map((r) => r.quantidade))}</p>
+        </Panel>
+      )}
+
+      {aba === "materiais" && (
+        <Panel title="Materiais">
+          <div style={{ display: "flex", gap: 8 }}>
+            <select value={produto} onChange={(e) => setProduto(e.target.value)} style={fieldStyle}>
+              <option value="">Produto</option>
+              {estoque.map((e) => <option key={e.id} value={e.id}>{e.codigo ?? ""} {e.descricao}</option>)}
+            </select>
+            <input type="number" min={1} value={qtd} onChange={(e) => setQtd(Number(e.target.value))} style={{ ...fieldStyle, maxWidth: 90 }} />
+            <Btn size="sm" disabled={!administra} onClick={() => {
+              const item = estoque.find((e) => e.id === produto);
+              if (!item) return;
+              setMats([...mats.filter((m) => m.estoqueItemId !== item.id), { estoqueItemId: item.id, quantidade: qtd, descricao: item.descricao, unidade: item.unidade }]);
+            }}>Incluir</Btn>
+          </div>
+          <DataTable>
+            <thead><tr><th style={th}>Descrição</th><th style={th}>Unidade</th><th style={th}>Quantidade</th><th style={th}></th></tr></thead>
+            <tbody>
+              {mats.map((m) => (
+                <tr key={m.estoqueItemId}>
+                  <td style={td}>{m.descricao}</td>
+                  <td style={td}>{m.unidade ?? "—"}</td>
+                  <td style={td}>{m.quantidade}</td>
+                  <td style={td}><Btn size="sm" variant="ghost" onClick={() => setMats(mats.filter((x) => x.estoqueItemId !== m.estoqueItemId))}>remover</Btn></td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </Panel>
+      )}
+
+      {aba === "cobertura" && (
+        <Panel title="Cobertura">
+          {planoId === "novo" && <Empty text="Salve o plano para incluir equipamentos ou setores." />}
+          {planoId !== "novo" && administra && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+              <select value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
+                <option value="">{form.abrangencia === "EQUIPAMENTOS" ? "Equipamento" : "Setor"}</option>
+                {form.abrangencia === "EQUIPAMENTOS"
+                  ? equips.map((e) => <option key={e.id} value={e.id}>{e.tag} · {e.nome}</option>)
+                  : setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+              </select>
+              <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} style={fieldStyle} />
+              <Btn size="sm" onClick={() => {
+                const body = form.abrangencia === "EQUIPAMENTOS"
+                  ? { equipamentoIds: [novoAlvo], proximaData: novaData }
+                  : { setorIds: [novoAlvo], proximaData: novaData };
+                void api<{ avisos?: string[] }>(`/planos-manutencao/${planoId}/itens`, { method: "POST", body: JSON.stringify(body) })
+                  .then(async (r) => {
+                    if (r.avisos?.length) setErro(r.avisos.join(" "));
+                    const p = await api<{ itens: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}`);
+                    setCobertura(p.itens);
+                  })
+                  .catch((e: Error) => setErro(e.message));
+              }}>Adicionar</Btn>
+            </div>
+          )}
+          <DataTable>
+            <thead><tr><th style={th}>Código</th><th style={th}>Descrição</th><th style={th}>Próxima data</th><th style={th}>Situação</th></tr></thead>
+            <tbody>
+              {cobertura.map((i) => (
+                <tr key={String(i.id)}>
+                  <td style={td}>{String(i.codigo ?? "—")}</td>
+                  <td style={td}>{String(i.descricao ?? "—")}</td>
+                  <td style={td}>{String(i.proximaData ?? "—")}</td>
+                  <td style={td}><Badge>{String(i.situacao ?? "")}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </Panel>
+      )}
+
+      {aba === "log" && (
+        <DataTable>
+          <thead>
+            <tr>
+              <th style={th}>Data/hora</th>
+              <th style={th}>Usuário</th>
+              <th style={th}>Tipo</th>
+              <th style={th}>Tabela</th>
+              <th style={th}>Item</th>
+              <th style={th}>Alterações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {log.length === 0 && <tr><td style={td} colSpan={6}><Empty text="Sem lançamentos." /></td></tr>}
+            {log.map((r) => (
+              <tr key={String(r.id)}>
+                <td style={td}>{String(r.createdAt ?? "")}</td>
+                <td style={td}>{String(r.usuario ?? "Sistema")}</td>
+                <td style={td}>{String(r.tipo)}</td>
+                <td style={td}>{String(r.tabela)}</td>
+                <td style={td}>{String(r.item ?? "—")}</td>
+                <td style={td}>{textoAlteracoes(r.alteracoes)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      )}
+
+      <div style={{ position: "sticky", bottom: 0, display: "flex", gap: 8, padding: "12px 0", background: "var(--aion-bg)" }}>
+        <Btn disabled={!administra} onClick={() => void salvar(false)}>Salvar</Btn>
+        <Btn disabled={!administra} variant="secondary" onClick={() => void salvar(true)}>Salvar e fechar</Btn>
+        <Btn variant="ghost" href="/gestao/planos-manutencao">Cancelar</Btn>
+      </div>
+    </div>
+  );
+}
+
+function somaHoras(valores: string[]) {
+  let min = 0;
+  for (const v of valores) {
+    const m = /^(\d+):(\d{2})$/.exec(v);
+    if (m) min += Number(m[1]) * 60 + Number(m[2]);
+  }
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+}
+
+function textoAlteracoes(v: unknown) {
+  if (!Array.isArray(v)) return "—";
+  return v.map((a) => {
+    const x = a as { campo?: string; de?: unknown; para?: unknown };
+    return `${x.campo}: ${String(x.de ?? "—")} → ${String(x.para ?? "—")}`;
+  }).join("; ");
+}

@@ -25,6 +25,7 @@ import { RelatoriosModule } from "./relatorios/relatorios.module";
 import { ConfigAppModule } from "./config/config.module";
 import { PortalModule } from "./portal/portal.module";
 import { PlanosModule } from "./planos/planos.module";
+import { PlanosManutencaoModule } from "./planos-manutencao/planos-manutencao.module";
 import { FornecedoresModule } from "./fornecedores/fornecedores.module";
 import { AtendimentoExternoModule } from "./atendimento-externo/atendimento-externo.module";
 import { QualidadeModule } from "./qualidade/qualidade.module";
@@ -62,6 +63,7 @@ import { QualidadeModule } from "./qualidade/qualidade.module";
     ConfigAppModule,
     PortalModule,
     PlanosModule,
+    PlanosManutencaoModule,
     FornecedoresModule,
     AtendimentoExternoModule,
     QualidadeModule,

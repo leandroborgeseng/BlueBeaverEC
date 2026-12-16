@@ -179,6 +179,18 @@ const RAIL: RailItem[] = [
         icon: "calendar",
         modulo: "estrategico",
       },
+      {
+        label: "Planos de Manutenção",
+        href: "/gestao/planos-manutencao",
+        icon: "calendar",
+        modulo: "os",
+        match: [
+          "/gestao/planos-manutencao",
+          "/gestao/planos-manutencao/planejamento",
+          "/gestao/planos-manutencao/previsto-realizado",
+          "/gestao/planos-manutencao/previstas",
+        ],
+      },
     ],
   },
   {
@@ -297,7 +309,8 @@ function SideRailInner() {
       pathname.startsWith("/certificados") ||
       pathname.startsWith("/biblioteca-pops") ||
       pathname.startsWith("/qualidade") ||
-      pathname.startsWith("/gestao/cronograma-manutencao")
+      pathname.startsWith("/gestao/cronograma-manutencao") ||
+      pathname.startsWith("/gestao/planos-manutencao")
     ) {
       return "gestao";
     }

@@ -548,20 +548,110 @@ export class PlanosService {
     });
 
     const filtrados = opts.status && opts.status !== "TODOS" ? itens.filter((i) => i.status === opts.status) : itens;
+    const comNovos = await this.anexarPlanosNovos(estabelecimentoId, de, ate, filtrados, opts);
 
     return {
       de: de.toISOString().slice(0, 10),
       ate: ate.toISOString().slice(0, 10),
-      total: filtrados.length,
+      total: comNovos.length,
       contagem: {
-        PREVISTA: filtrados.filter((i) => i.status === "PREVISTA").length,
-        A_VENCER: filtrados.filter((i) => i.status === "A_VENCER").length,
-        VENCIDA: filtrados.filter((i) => i.status === "VENCIDA").length,
-        OS_GERADA: filtrados.filter((i) => i.status === "OS_GERADA").length,
-        EXECUTADA: filtrados.filter((i) => i.status === "EXECUTADA").length,
+        PREVISTA: comNovos.filter((i) => i.status === "PREVISTA").length,
+        A_VENCER: comNovos.filter((i) => i.status === "A_VENCER").length,
+        VENCIDA: comNovos.filter((i) => i.status === "VENCIDA").length,
+        OS_GERADA: comNovos.filter((i) => i.status === "OS_GERADA").length,
+        EXECUTADA: comNovos.filter((i) => i.status === "EXECUTADA").length,
       },
-      itens: filtrados,
+      itens: comNovos,
     };
+  }
+
+  /** Ocorrências dos planos novos, só leitura, e o selo das instâncias legadas já vinculadas. */
+  private async anexarPlanosNovos(
+    estabelecimentoId: string,
+    de: Date,
+    ate: Date,
+    legado: Array<Record<string, unknown> & { planoId: string; status: string }>,
+    opts: { tipo?: string; status?: string; setorId?: string; q?: string },
+  ) {
+    const ligados = await this.prisma.planoInstancia.findMany({
+      where: { estabelecimentoId, planoItemId: { not: null } },
+      select: { id: true, planoItemNovo: { select: { plano: { select: { id: true, codigo: true } } } } },
+    });
+    const porInstancia = new Map(ligados.map((l) => [l.id, l.planoItemNovo?.plano]));
+    const marcados = legado.map((i) => {
+      const plano = porInstancia.get(i.planoId);
+      return {
+        ...i,
+        origem: "legado",
+        somenteLeitura: false,
+        geridoPeloPlano: plano ? `Gerido pelo plano ${plano.codigo}` : null,
+        hrefPlano: plano ? `/gestao/planos-manutencao/${plano.id}` : null,
+      };
+    });
+    const rows = await this.prisma.planoManutencaoOcorrencia.findMany({
+      where: { estabelecimentoId, dataProgramada: { gte: de, lte: ate } },
+      include: {
+        plano: { select: { id: true, codigo: true, descricao: true, tipoAtividade: true } },
+        os: { select: { id: true, numero: true, codigo: true, status: true } },
+        item: { include: { equipamento: { select: { tag: true, nome: true, setor: { select: { id: true, nome: true } } } }, setor: { select: { id: true, nome: true } } } },
+      },
+      take: 500,
+    });
+    const statusDe = (s: string) =>
+      s === "REALIZADA" ? "EXECUTADA" : s === "OS_ABERTA" || s === "AGUARDANDO_LAUDO" ? "OS_GERADA" : s === "BLOQUEADA" ? "VENCIDA" : s === "CANCELADA" ? "CANCELADA" : "PREVISTA";
+    const novos = rows
+      .map((o) => {
+        const tag = o.item.equipamento?.tag ?? o.item.setor?.nome ?? "—";
+        const equipamento = o.item.equipamento?.nome ?? o.item.setor?.nome ?? "Ronda";
+        const setor = o.item.equipamento?.setor?.nome ?? o.item.setor?.nome ?? "—";
+        return {
+          id: o.id,
+          planoId: o.planoId,
+          tipo: o.plano.tipoAtividade,
+          tipoLabel: o.plano.tipoAtividade,
+          status: statusDe(o.status),
+          dataPrevista: o.dataProgramada.toISOString().slice(0, 10),
+          dataPrevistaOriginal: o.dataPrevistaOriginal.toISOString().slice(0, 10),
+          atrasoDias: o.atrasoDias,
+          reprogramada: false,
+          motivoReprogramacao: o.status === "AGUARDANDO_LAUDO" ? "Fechada – aguardando laudo" : null,
+          cumpriuPlano: o.status === "REALIZADA",
+          executadaEm: o.realizadaEm?.toISOString() ?? null,
+          resultado: o.resultado,
+          executorTipo: "INTERNO",
+          executorNome: null,
+          fornecedor: null,
+          responsavel: null,
+          responsavelId: null,
+          grupo: null,
+          os: o.os ? { id: o.os.id, codigo: o.os.codigo ?? `OS-${o.os.numero}`, status: o.os.status } : null,
+          osGeracaoStatus: "OK",
+          osGeracaoErro: null,
+          tag,
+          equipamento,
+          setor,
+          setorId: o.item.equipamento?.setor?.id ?? o.item.setor?.id ?? null,
+          procedimentoCodigo: null,
+          periodicidadeMeses: null,
+          modoAgendamento: null,
+          fontePeriodicidade: null,
+          origem: "plano",
+          somenteLeitura: true,
+          geridoPeloPlano: null,
+          hrefPlano: `/gestao/planos-manutencao/${o.plano.id}`,
+        };
+      })
+      .filter((i) => {
+        if (opts.tipo && opts.tipo !== "TODOS" && i.tipo !== opts.tipo) return false;
+        if (opts.status && opts.status !== "TODOS" && i.status !== opts.status) return false;
+        if (opts.setorId && i.setorId !== opts.setorId) return false;
+        if (opts.q) {
+          const q = opts.q.toLowerCase();
+          if (!i.tag.toLowerCase().includes(q) && !i.equipamento.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+    return [...marcados, ...novos];
   }
 
   async sincronizar(user: AuthUser) {

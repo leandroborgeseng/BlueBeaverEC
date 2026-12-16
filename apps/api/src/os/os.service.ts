@@ -42,6 +42,13 @@ import { atribuicaoConflitou, transicaoStatusOS } from "./os-transicoes";
 import { ehSolicitante, filtrarTimeline, podeVerInterno, textoTransferencia, visibilidadeLog } from "./os-visibilidade";
 import { registrarExecucaoPlano } from "../planos/plano-ocorrencia";
 import { tipoOsCumprePlano } from "../planos/plano-regras";
+import { avaliarChecklist } from "../planos-manutencao/regras";
+import {
+  aplicarReaberturaPlano,
+  conferirReaberturaPlano,
+  ganchoCancelarPlano,
+  ganchoFecharPlano,
+} from "../planos-manutencao/ganchos";
 
 const STATUS_ATIVAS: StatusOS[] = [
   StatusOS.NAO_ATRIBUIDA,
@@ -253,6 +260,7 @@ export class OsService {
           orderBy: { createdAt: "desc" },
           take: 80,
         },
+        planoManutencao: { select: { id: true, codigo: true, descricao: true } },
         anexos: {
           select: {
             id: true,
@@ -682,6 +690,32 @@ export class OsService {
     );
   }
 
+  /** RN29 — checklist do plano novo. Vale para web, mobile e sync, porque todos fecham por changeStatus. */
+  private async assertChecklistDoPlano(
+    user: AuthUser,
+    os: { id: string; numero: number; exigirChecklist: boolean; procedimentoId: string | null },
+  ) {
+    if (!os.exigirChecklist) return;
+    const [check, laudo] = await Promise.all([
+      this.prisma.osChecklistMobile.findUnique({ where: { ordemServicoId: os.id } }),
+      this.prisma.laudo.findFirst({
+        where: { estabelecimentoId: user.estabelecimentoId, osNumero: os.numero },
+        orderBy: { updatedAt: "desc" },
+        select: { respostas: true },
+      }),
+    ]);
+    const itens = Array.isArray(check?.itens)
+      ? (check.itens as Array<{ id: string; label: string; ok?: boolean }>)
+      : [];
+    const r = avaliarChecklist({
+      exigir: true,
+      procedimentoId: os.procedimentoId,
+      itens,
+      laudoRespostas: laudo?.respostas,
+    });
+    if (!r.ok) throw new ConflictException(r.mensagem);
+  }
+
   async changeStatus(
     user: AuthUser,
     numero: number,
@@ -738,6 +772,7 @@ export class OsService {
       if (!resultado) throw new BadRequestException("Informe o resultado do atendimento");
       if (!condicao) throw new BadRequestException("Informe a condição final do equipamento");
       await this.assertLaudoAprovadoParaFechar(user, os, opts.justificativa);
+      await this.assertChecklistDoPlano(user, os);
       const textoPublico =
         opts.textoConclusaoPublico?.trim() ||
         `Serviço realizado: ${servico}\nResultado: ${resultado}`;
@@ -804,6 +839,7 @@ export class OsService {
           usuarioId: user.userId,
         });
       }
+      await ganchoFecharPlano(this.prisma, user.estabelecimentoId, os.id, user.userId);
       return fechada;
     }
 
@@ -811,7 +847,7 @@ export class OsService {
       if (!opts.justificativa?.trim()) {
         throw new BadRequestException("Justificativa obrigatória para cancelar");
       }
-      return this.prisma.$transaction(async (tx) => {
+      const cancelada = await this.prisma.$transaction(async (tx) => {
         await this.estoque.aoCancelarOuReabrirTx(tx, user, os, "cancelar", opts.destinoFisico);
         return tx.ordemServico.update({
           where: { id: os.id },
@@ -829,12 +865,16 @@ export class OsService {
           },
         });
       });
+      await ganchoCancelarPlano(this.prisma, user.estabelecimentoId, os.id, user.userId);
+      return cancelada;
     }
 
     if (acao === "reabrir") {
       if (!opts.justificativa?.trim()) {
         throw new BadRequestException("Justificativa obrigatória para reabrir");
       }
+      const prep = await conferirReaberturaPlano(this.prisma, user.estabelecimentoId, os.id, user.userId);
+      if (prep.erro) throw new ConflictException(prep.erro);
       const snapshot = JSON.stringify({
         status: os.status,
         fechamento: os.fechamento,
@@ -844,7 +884,7 @@ export class OsService {
         textoConclusaoPublico: os.textoConclusaoPublico,
         em: new Date().toISOString(),
       });
-      return this.prisma.$transaction(async (tx) => {
+      const reaberta = await this.prisma.$transaction(async (tx) => {
         await this.estoque.aoCancelarOuReabrirTx(tx, user, os, "reabrir", opts.destinoFisico);
         return tx.ordemServico.update({
           where: { id: os.id },
@@ -866,6 +906,10 @@ export class OsService {
           },
         });
       });
+      if (prep.antes && prep.depois) {
+        await aplicarReaberturaPlano(this.prisma, prep.antes, prep.depois, user.userId);
+      }
+      return reaberta;
     }
 
     const acaoLog =

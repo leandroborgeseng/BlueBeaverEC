@@ -54,6 +54,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (deny("os") && deny("estrategico")) router.replace(home);
       return;
     }
+    if (pathname.startsWith("/gestao/planos-manutencao")) {
+      if (deny("os")) router.replace(home);
+      return;
+    }
+    if (pathname.startsWith("/config/feriados")) {
+      if (deny("os")) router.replace(home);
+      return;
+    }
     if (pathname.startsWith("/cadastros") && deny("equipamentos", A)) {
       router.replace(home);
       return;

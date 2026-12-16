@@ -12,6 +12,7 @@ import { OsService } from "../os/os.service";
 import { ContratosService } from "../contratos/contratos.service";
 import type { AuthUser } from "../auth/current-user.decorator";
 import { agendarProximaOsPlano } from "../planos/proxima-os-plano";
+import { ganchoLaudoPlano } from "../planos-manutencao/ganchos";
 import {
   avaliarPontoCalibracao,
   calcularResultadoLaudo,
@@ -395,6 +396,14 @@ export class LaudosService {
       });
     }
 
+    await ganchoLaudoPlano(this.prisma, {
+      estabelecimentoId: user.estabelecimentoId,
+      osNumero: laudo.osNumero,
+      resultado,
+      dataExecucao: laudo.dataExecucao,
+      usuarioId: user.userId,
+    });
+
     // E2 (revisão TL): procedimento inativo não impede finalizar rascunho já aberto; só avisa
     return { ...updated, avisos: avisosProcedimentoLaudo(laudo) };
   }
@@ -441,7 +450,7 @@ export class LaudosService {
       },
     });
 
-    return this.prisma.laudo.update({
+    const updated = await this.prisma.laudo.update({
       where: { id },
       data: {
         respostas: respostas as object[],
@@ -450,6 +459,14 @@ export class LaudosService {
       },
       include: { equipamento: true, procedimento: true, revisoes: { orderBy: { createdAt: "desc" } } },
     });
+    await ganchoLaudoPlano(this.prisma, {
+      estabelecimentoId: user.estabelecimentoId,
+      osNumero: laudo.osNumero,
+      resultado,
+      dataExecucao: laudo.dataExecucao,
+      usuarioId: user.userId,
+    });
+    return updated;
   }
 
   async setVisivelPortal(user: AuthUser, id: string, visivel: boolean) {
@@ -569,6 +586,14 @@ export class LaudosService {
         usuarioId: user.userId,
       });
     }
+
+    await ganchoLaudoPlano(this.prisma, {
+      estabelecimentoId: user.estabelecimentoId,
+      osNumero: laudo.osNumero,
+      resultado: data.resultado,
+      dataExecucao: laudo.dataExecucao,
+      usuarioId: user.userId,
+    });
 
     return updated;
   }

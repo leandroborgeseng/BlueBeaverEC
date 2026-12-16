@@ -56,6 +56,16 @@ export default function OsPage() {
   const [apenasAtrasadas, setApenasAtrasadas] = useState(false);
   const open = useWindowStore((s) => s.open);
 
+  useEffect(() => {
+    const numero = Number(new URLSearchParams(window.location.search).get("abrir") ?? "");
+    if (!Number.isFinite(numero) || numero <= 0) return;
+    open({
+      kind: "os",
+      title: `OS ${numero}`,
+      payload: { numero, codigo: `OS-${String(numero).padStart(5, "0")}` },
+    });
+  }, [open]);
+
   const load = useCallback(async (pageOverride?: number) => {
     const currentPage = pageOverride ?? page;
     const params = new URLSearchParams();
