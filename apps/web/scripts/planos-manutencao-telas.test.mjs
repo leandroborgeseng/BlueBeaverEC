@@ -23,6 +23,7 @@ test("telas novas de planos existem com os títulos da entrega", () => {
   assert.match(form, /Salvar e fechar/);
   assert.match(form, /Disponível em versão futura|disponível em versão futura/i);
   assert.match(form, /Cadastro de feriados/);
+  assert.match(form, /A primeira é a próxima data gravada do item/);
 
   const plan = ler("gestao/planos-manutencao/planejamento/page.tsx");
   assert.match(plan, /Planejamento/);

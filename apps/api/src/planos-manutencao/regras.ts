@@ -236,8 +236,12 @@ export function previaDatas(opts: {
   feriados: FeriadoRef[];
 }): Array<{ dataPrevistaOriginal: string; dataProgramada: string }> {
   const out: Array<{ dataPrevistaOriginal: string; dataProgramada: string }> = [];
-  let cursor = opts.inicio.slice(0, 10);
-  for (let i = 0; i < opts.quantidade; i++) {
+  if (opts.quantidade <= 0) return out;
+  // A 1ª data é a próxima já gravada, só ajustada por sábado, domingo ou feriado.
+  const primeira = ajustarDataEspecial(opts.inicio.slice(0, 10), opts.regras, opts.feriados);
+  out.push(primeira);
+  let cursor = primeira.dataPrevistaOriginal;
+  for (let i = 1; i < opts.quantidade; i++) {
     let original = somarPeriodicidade(cursor, opts.valor, opts.unidade);
     if (opts.parametro === "ABERTURA_ULTIMO_DIA_MES" && (opts.unidade === "MES" || opts.unidade === "ANO")) {
       original = ultimoDiaDoMes(original);

@@ -244,6 +244,58 @@ describe("fechamento de qualquer OS e ronda", () => {
     assert.equal(e.itens[0].proximaData, "2026-10-10");
   });
 
+  it("corretiva fechada com preventiva aguardando laudo não reprograma a próxima data", () => {
+    const base = estado("2026-04-01", {
+      planos: [plano({ usarFechamentoQualquerOs: true, parametroProxima: "DATA_FECHAMENTO" })],
+      ocorrencias: [
+        {
+          id: "oc-aguarda",
+          planoId: "p1",
+          itemId: "i1",
+          dataPrevistaOriginal: "2026-03-01",
+          dataProgramada: "2026-03-01",
+          status: "AGUARDANDO_LAUDO",
+          osId: "os-prev",
+          antecipada: false,
+          realizadaEm: null,
+          resultado: null,
+          atrasoDias: 0,
+          rondaSnapshot: null,
+        },
+      ],
+    });
+    base.os.push({
+      id: "os-cor",
+      numero: 9,
+      codigo: "OS-00009",
+      planoId: "outro",
+      itemId: "outro-item",
+      status: "CONCLUIDA",
+      equipamentoId: "eq1",
+      setorId: "uti",
+      tipo: "CORRETIVA",
+      abertura: "2026-04-01",
+      fechamento: "2026-04-10",
+      geradaPeloSistema: false,
+      exigirChecklist: false,
+      procedimentoId: null,
+      logAbertura: "",
+      observacao: "",
+      antecipada: false,
+      contratoId: null,
+      fornecedorServicoExternoId: null,
+      pendencia: null,
+      oficina: "Elétrica",
+      prioridade: "MEDIA",
+      responsavelId: null,
+    });
+    const e = fecharOsPlano(base, "os-cor", { dataFechamento: "2026-04-10" });
+    assert.equal(e.itens[0].proximaData, "2026-03-01");
+    assert.equal(e.itens[0].proximaDataOriginal, "2026-03-01");
+    assert.equal(e.ocorrencias.find((o) => o.id === "oc-aguarda")?.status, "AGUARDANDO_LAUDO");
+    assert.equal(e.ocorrencias.some((o) => o.status === "REALIZADA"), false);
+  });
+
   it("ronda grava o setor atual do equipamento na geração", () => {
     const e0 = estado("2026-03-01", {
       planos: [

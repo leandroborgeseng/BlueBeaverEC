@@ -408,10 +408,11 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             <input value={form.emailsExternos} onChange={(e) => set("emailsExternos", e.target.value)} style={fieldStyle} disabled={!administra} placeholder="nome@example.test" />
           </Panel>
           <Panel title="Próximas 5 datas">
-            {previa.length === 0 && <Empty text="A prévia aparece depois de salvar, a partir da próxima data de um item." />}
+            {previa.length === 0 && <Empty text="A prévia aparece depois de salvar. A primeira é a próxima data gravada do item." />}
+            {previa.length > 0 && <p style={{ marginTop: 0, color: "var(--aion-muted)" }}>A primeira é a próxima data gravada do item.</p>}
             <ol>
-              {previa.map((d) => (
-                <li key={d.dataPrevistaOriginal}>
+              {previa.map((d, i) => (
+                <li key={`${d.dataPrevistaOriginal}-${i}`}>
                   prevista {d.dataPrevistaOriginal} · programada {d.dataProgramada}
                 </li>
               ))}

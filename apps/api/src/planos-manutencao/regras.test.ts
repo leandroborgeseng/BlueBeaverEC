@@ -12,6 +12,7 @@ import {
   diffCampos,
   feriadoCasa,
   podeProgramarPlano,
+  previaDatas,
   projetarProxima,
   resolverRonda,
   rotuloCelula,
@@ -151,6 +152,42 @@ describe("parâmetros da próxima data", () => {
       modo: "CANCELAMENTO",
     });
     assert.equal(r?.dataProgramada, "2026-03-20");
+  });
+});
+
+describe("prévia das próximas datas", () => {
+  it("a primeira é a próxima data gravada e a lista tem cinco datas", () => {
+    const datas = previaDatas({
+      inicio: "2026-03-01",
+      quantidade: 5,
+      unidade: "MES",
+      valor: 6,
+      parametro: "PADRAO",
+      regras: abrir,
+      feriados: [],
+    });
+    assert.deepEqual(
+      datas.map((d) => d.dataProgramada),
+      ["2026-03-01", "2026-09-01", "2027-03-01", "2027-09-01", "2028-03-01"],
+    );
+    assert.equal(datas[0].dataPrevistaOriginal, "2026-03-01");
+    assert.equal(datas.length, 5);
+  });
+
+  it("a primeira data também respeita sábado, domingo e feriado", () => {
+    const datas = previaDatas({
+      inicio: "2026-03-01",
+      quantidade: 2,
+      unidade: "MES",
+      valor: 6,
+      parametro: "PADRAO",
+      regras: adiar,
+      feriados: [],
+    });
+    assert.equal(datas[0].dataPrevistaOriginal, "2026-03-01");
+    assert.equal(datas[0].dataProgramada, "2026-03-02");
+    assert.equal(datas[1].dataPrevistaOriginal, "2026-09-01");
+    assert.equal(datas[1].dataProgramada, "2026-09-01");
   });
 });
 
