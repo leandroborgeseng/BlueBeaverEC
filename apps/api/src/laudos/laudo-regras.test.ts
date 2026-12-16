@@ -4,8 +4,10 @@ import {
   avaliarMedicao,
   avaliarPontoCalibracao,
   calcularResultadoLaudo,
+  certificadoJaEmitidoForaDaVigencia,
   certificadoVigenteNaData,
   itensObrigatoriosPendentes,
+  snapshotInstrumentoNaData,
   mediaLeituras,
   statusCertificadoNaData,
   tituloDocumentoTecnico,
@@ -171,5 +173,45 @@ describe("certificadoVigenteNaData — empate de data (ciclo 3)", () => {
     for (const lista of [[vig, nao], [nao, vig]]) {
       assert.equal(certificadoVigenteNaData(lista, "2026-03-10")?.id, "vig-r1");
     }
+  });
+});
+
+describe("certificadoVigenteNaData — RN-L14 sem fallback (ZZTESTE)", () => {
+  const futuro = { id: "fut", numero: "ZZ-FUT", dataEmissao: "2027-01-10", dataValidade: "2028-01-10", vigente: true };
+  const vencido = { id: "ven", numero: "ZZ-VEN", dataEmissao: "2025-01-01", dataValidade: "2026-01-01", vigente: false };
+  const cobre = { id: "ok", numero: "ZZ-OK", dataEmissao: "2026-12-16", dataValidade: "2027-12-16", vigente: true };
+
+  it("emissão posterior à execução devolve null, não o primeiro da lista", () => {
+    assert.equal(certificadoVigenteNaData([futuro], "2026-12-16"), null);
+    assert.equal(certificadoJaEmitidoForaDaVigencia([futuro], "2026-12-16"), null);
+    assert.equal(certificadoVigenteNaData([vencido, futuro], "2026-12-16"), null);
+    assert.equal(certificadoJaEmitidoForaDaVigencia([futuro, vencido], "2026-12-16")?.id, "ven");
+  });
+
+  it("execução após a validade não promove o certificado vencido a vigente", () => {
+    assert.equal(certificadoVigenteNaData([vencido], "2026-12-16"), null);
+    assert.equal(certificadoJaEmitidoForaDaVigencia([vencido], "2026-12-16")?.id, "ven");
+  });
+
+  it("limites inclusivos: execução no dia da emissão e no dia da validade", () => {
+    assert.equal(certificadoVigenteNaData([cobre], "2026-12-16")?.id, "ok");
+    assert.equal(certificadoVigenteNaData([cobre], "2027-12-16")?.id, "ok");
+    assert.equal(certificadoVigenteNaData([cobre], "2026-12-15"), null);
+    assert.equal(certificadoVigenteNaData([cobre], "2027-12-17"), null);
+  });
+
+  it("snapshot não herda validade futura do instrumento quando nenhum certificado cobre", () => {
+    const snap = snapshotInstrumentoNaData({
+      instrumento: {
+        id: "i",
+        nome: "ZZTESTE-PADRAO",
+        nSerie: "ZZ-001",
+        certificadoNumero: "ZZ-FUT",
+        certificadoValidade: "2028-01-10",
+      },
+      certificados: [futuro],
+      dataServico: "2026-12-16",
+    });
+    assert.equal(snap.certificado, null);
   });
 });

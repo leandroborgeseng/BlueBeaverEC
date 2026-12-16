@@ -610,6 +610,7 @@ export {
   calcularResultadoLaudo,
   statusCertificadoNaData,
   certificadoVigenteNaData,
+  certificadoJaEmitidoForaDaVigencia,
   snapshotInstrumentoNaData,
   avisoAssinaturaNaoCertificada,
 } from "./laudo-regras";

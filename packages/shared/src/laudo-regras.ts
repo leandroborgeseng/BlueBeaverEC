@@ -405,6 +405,10 @@ export function statusCertificadoNaData(
   return "VALIDO";
 }
 
+function diaServico(dataServico: Date | string): string {
+  return dataCivilDeInstante(dataServico) ?? dataCivilDeInstante(new Date())!;
+}
+
 function asDate(v: Date | string | null | undefined): Date | null {
   if (!v) return null;
   const d = v instanceof Date ? v : new Date(v);
@@ -416,8 +420,8 @@ export function certificadoVigenteNaData(
   dataServico: Date | string,
 ): CertificadoPadraoRef | null {
   if (!certificados?.length) return null;
-  // Comparação por dia civil (emissão ≤ execução ≤ validade, inclusivo); ver data-civil.ts.
-  const dia = dataCivilDeInstante(asDate(dataServico) ?? new Date())!;
+  // RN-L14: emissão ≤ execução ≤ validade, dia civil SP, inclusivo. Nenhum cobre → null.
+  const dia = diaServico(dataServico);
   const cobrindo = certificados.filter((c) => {
     const emi = dataCivilDeData(c.dataEmissao);
     const val = dataCivilDeData(c.dataValidade);
@@ -425,13 +429,28 @@ export function certificadoVigenteNaData(
     return (!emi || emi <= dia) && dia <= val;
   });
   cobrindo.sort((a, b) => (asDate(b.dataEmissao)?.getTime() ?? 0) - (asDate(a.dataEmissao)?.getTime() ?? 0));
-  if (cobrindo[0]) return cobrindo[0];
+  return cobrindo[0] ?? null;
+}
+
+/**
+ * Certificado já emitido na data e fora da vigência. Não devolve emissão posterior.
+ * Não autoriza o laudo (RN-L14); só identifica vencido para a mensagem RN-L15.
+ */
+export function certificadoJaEmitidoForaDaVigencia(
+  certificados: CertificadoPadraoRef[] | undefined,
+  dataServico: Date | string,
+): CertificadoPadraoRef | null {
+  if (!certificados?.length) return null;
+  const dia = diaServico(dataServico);
   const anteriores = certificados.filter((c) => {
     const emi = dataCivilDeData(c.dataEmissao);
-    return !emi || emi <= dia;
+    const val = dataCivilDeData(c.dataValidade);
+    if (emi && emi > dia) return false;
+    if (!val) return true;
+    return dia > val;
   });
   anteriores.sort((a, b) => (asDate(b.dataValidade)?.getTime() ?? 0) - (asDate(a.dataValidade)?.getTime() ?? 0));
-  return anteriores[0] ?? certificados[0] ?? null;
+  return anteriores[0] ?? null;
 }
 
 export function snapshotInstrumentoNaData(args: {
@@ -452,8 +471,11 @@ export function snapshotInstrumentoNaData(args: {
   dataServico: Date | string;
   diasAlerta?: number;
 }) {
-  const cert = certificadoVigenteNaData(args.certificados, args.dataServico);
-  const validade = cert?.dataValidade ?? args.instrumento.certificadoValidade;
+  const vigente = certificadoVigenteNaData(args.certificados, args.dataServico);
+  const listaInformada = (args.certificados?.length ?? 0) > 0;
+  const cert =
+    vigente ?? (listaInformada ? certificadoJaEmitidoForaDaVigencia(args.certificados, args.dataServico) : null);
+  const validade = cert?.dataValidade ?? (listaInformada ? null : args.instrumento.certificadoValidade);
   const statusNaData = statusCertificadoNaData(validade, args.dataServico, args.diasAlerta ?? 60);
   const identificacao = [args.instrumento.nSerie, args.instrumento.codigoPatrimonio, args.instrumento.identificacaoExterna]
     .filter(Boolean)
