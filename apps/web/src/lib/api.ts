@@ -63,7 +63,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const raw = body.message;
     const message = Array.isArray(raw) ? raw.join(" · ") : raw;
     const err = new Error(typeof message === "string" && message.trim() ? message : `Erro ${res.status}`);
-    Object.assign(err, { body });
+    Object.assign(err, { body, status: res.status });
     throw err;
   }
 

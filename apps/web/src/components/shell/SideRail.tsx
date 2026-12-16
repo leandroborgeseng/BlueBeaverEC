@@ -321,7 +321,7 @@ function SideRailInner() {
 
   return (
     <div className="bb-rail-slot">
-      <aside className="bb-rail" aria-label="Menu">
+      <aside className="bb-rail" aria-label="Menu" data-bb-region="menu" tabIndex={-1}>
         <div className="bb-rail-mark" />
         <div className="bb-rail-logo" title="Aion Engenharia Clínica" />
 

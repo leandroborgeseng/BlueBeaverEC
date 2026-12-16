@@ -1,0 +1,180 @@
+{
+ "os": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 1,
+   "nodes": [
+    {
+     "t": "button[aria-controls=\"flyout-os\"] > span",
+     "s": "Element has insufficient color contrast of 4.35 (foreground color: #ffffff, background color: #297ebe, font size: 8.3pt (11px), font weight: normal). Expected c"
+    }
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 2,
+   "nodes": [
+    {
+     "t": "div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  }
+ ],
+ "equip": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 11,
+   "nodes": [
+    {
+     "t": "button[aria-controls=\"flyout-equip\"] > span",
+     "s": "Element has insufficient color contrast of 4.35 (foreground color: #ffffff, background color: #297ebe, font size: 8.3pt (11px), font weight: normal). Expected c"
+    },
+    {
+     "t": "th:nth-child(1)",
+     "s": "Element has insufficient color contrast of 4.29 (foreground color: #ffffff, background color: #7a7a7a, font size: 9.0pt (12px), font weight: normal). Expected c"
+    },
+    {
+     "t": "th:nth-child(2)",
+     "s": "Element has insufficient color contrast of 4.29 (foreground color: #ffffff, background color: #7a7a7a, font size: 9.0pt (12px), font weight: normal). Expected c"
+    },
+    {
+     "t": "th:nth-child(3)",
+     "s": "Element has insufficient color contrast of 4.29 (foreground color: #ffffff, background color: #7a7a7a, font size: 9.0pt (12px), font weight: normal). Expected c"
+    },
+    {
+     "t": "th:nth-child(4)",
+     "s": "Element has insufficient color contrast of 4.29 (foreground color: #ffffff, background color: #7a7a7a, font size: 9.0pt (12px), font weight: normal). Expected c"
+    },
+    {
+     "t": "th:nth-child(5)",
+     "s": "Element has insufficient color contrast of 4.29 (foreground color: #ffffff, background color: #7a7a7a, font size: 9.0pt (12px), font weight: normal). Expected c"
+    }
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 4,
+   "nodes": [
+    {
+     "t": "div:nth-child(1) > div:nth-child(1) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(6) > div:nth-child(1) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(2) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 8,
+   "nodes": [
+    {
+     "t": "div:nth-child(1) > div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(2) > div > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > div > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > div:nth-child(1) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  }
+ ],
+ "planos": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 1,
+   "nodes": [
+    {
+     "t": "button[aria-controls=\"flyout-gestao\"] > span",
+     "s": "Element has insufficient color contrast of 4.35 (foreground color: #ffffff, background color: #297ebe, font size: 8.3pt (11px), font weight: normal). Expected c"
+    }
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 5,
+   "nodes": [
+    {
+     "t": "div:nth-child(3) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(5) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(6) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(7) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 4,
+   "nodes": [
+    {
+     "t": "div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(8) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(9) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(10) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  }
+ ]
+}

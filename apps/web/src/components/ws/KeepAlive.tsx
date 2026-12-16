@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useWorkspaceStore } from "@/store/windows";
 import { SCREEN_BY_KEY } from "./screen-registry";
@@ -15,8 +15,8 @@ export function KeepAlive({ tabKey, children }: { tabKey: string; children: Reac
   const tabs = useWorkspaceStore((s) => s.tabs);
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const split = useWorkspaceStore((s) => s.split);
-  const dismissTabClose = useWorkspaceStore((s) => s.dismissTabClose);
-  const closeTab = useWorkspaceStore((s) => s.closeTab);
+  const resolveClose = useWorkspaceStore((s) => s.resolveClose);
+  const setPaneScroll = useWorkspaceStore((s) => s.setPaneScroll);
   const [, setPortalTick] = useState(0);
   const detachedKey = tabs.map((t) => (t.detached ? t.id : "")).join(",");
   useLayoutEffect(() => {
@@ -36,18 +36,9 @@ export function KeepAlive({ tabKey, children }: { tabKey: string; children: Reac
     const Screen = SCREEN_BY_KEY[key];
     const tab = tabs.find((t) => t.key === key);
     const detached = Boolean(tab?.detached);
-    const show = visible || (detached && Boolean(Screen));
     if (!Screen && !visible) return null;
     const node = (
-      <div
-        key={key}
-        data-ws-pane={key}
-        data-mounted="true"
-        data-active={visible ? "true" : "false"}
-        className="bb-pane"
-        style={{ display: show ? "flex" : "none", flex: 1 }}
-        inert={!show ? true : undefined}
-      >
+      <PaneScroll key={key} paneKey={key} visible={visible || detached} setPaneScroll={setPaneScroll}>
         {Screen ? <Screen /> : children}
         {tab?.askClose && (
           <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby={`ask-${tab.id}`}>
@@ -55,17 +46,23 @@ export function KeepAlive({ tabKey, children }: { tabKey: string; children: Reac
               <h2 id={`ask-${tab.id}`}>Salvar alterações em ‘{tab.title}’?</h2>
               <p>Há alterações não salvas nesta aba.</p>
               <div className="bb-dialog-actions">
-                <button type="button" className="bb-btn" onClick={() => dismissTabClose(tab.id)}>
-                  Cancelar
+                <button type="button" className="bb-btn is-primary" onClick={() => {
+                  resolveClose(tab.id, "salvar");
+                  window.dispatchEvent(new CustomEvent("bb-ws-save", { detail: { id: tab.id, closeAfter: true } }));
+                }}>
+                  Salvar
                 </button>
-                <button type="button" className="bb-btn is-danger" onClick={() => closeTab(tab.id)}>
+                <button type="button" className="bb-btn is-danger" onClick={() => resolveClose(tab.id, "descartar")}>
                   Descartar
+                </button>
+                <button type="button" className="bb-btn" onClick={() => resolveClose(tab.id, "cancelar")}>
+                  Cancelar
                 </button>
               </div>
             </div>
           </div>
         )}
-      </div>
+      </PaneScroll>
     );
     if (detached && tab && typeof document !== "undefined") {
       const host = document.getElementById(`bb-slot-${tab.id}`);
@@ -91,6 +88,46 @@ export function KeepAlive({ tabKey, children }: { tabKey: string; children: Reac
   }
 
   return <div className="bb-alive">{panes.map((key) => pane(key, key === activeKey))}</div>;
+}
+
+function PaneScroll({
+  paneKey,
+  visible,
+  setPaneScroll,
+  children,
+}: {
+  paneKey: string;
+  visible: boolean;
+  setPaneScroll: (key: string, top: number) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const wasVisible = useRef(visible);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!visible && wasVisible.current) setPaneScroll(paneKey, el.scrollTop);
+    if (visible && !wasVisible.current) {
+      el.scrollTop = useWorkspaceStore.getState().scrolls[paneKey] ?? 0;
+    }
+    wasVisible.current = visible;
+  }, [visible, paneKey, setPaneScroll]);
+  return (
+    <div
+      ref={ref}
+      data-ws-pane={paneKey}
+      data-mounted="true"
+      data-active={visible ? "true" : "false"}
+      className="bb-pane"
+      inert={!visible ? true : undefined}
+      onScroll={(e) => {
+        if (!visible) return;
+        setPaneScroll(paneKey, e.currentTarget.scrollTop);
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function SplitBar() {

@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { useWorkspaceStore } from "@/store/windows";
 import { labelResponsavel } from "@/lib/session";
 import Link from "next/link";
 import {
@@ -37,6 +38,7 @@ export default function NovaOsPage() {
   const [pecaQtd, setPecaQtd] = useState(1);
   const [busy, setBusy] = useState(false);
   const [tagInicial, setTagInicial] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tag");
@@ -44,6 +46,20 @@ export default function NovaOsPage() {
       setTagInicial(t);
       void onTagBlur(t);
     }
+  }, []);
+
+  useEffect(() => {
+    const onSave = (ev: Event) => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
+      const st = useWorkspaceStore.getState();
+      const win = st.windows.find((w) => w.id === id);
+      const tab = st.tabs.find((t) => t.id === id);
+      const noJanela = Boolean(formRef.current?.closest(".bb-win"));
+      if (win?.key === "os:novo" && noJanela) formRef.current?.requestSubmit();
+      if (tab?.key === "/os/nova" && !noJanela) formRef.current?.requestSubmit();
+    };
+    window.addEventListener("bb-ws-save", onSave);
+    return () => window.removeEventListener("bb-ws-save", onSave);
   }, []);
 
   useEffect(() => {
@@ -120,7 +136,7 @@ export default function NovaOsPage() {
       />
 
       <Surface>
-        <form onSubmit={(e) => void onSubmit(e)} style={{ display: "grid", gap: 12 }}>
+        <form ref={formRef} onSubmit={(e) => void onSubmit(e)} style={{ display: "grid", gap: 12 }}>
           <div>
             <FieldLabel>TAG do equipamento</FieldLabel>
             <input

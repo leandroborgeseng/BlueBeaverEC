@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, clearToken, setToken } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { destinoAposSessao, labelPerfil, useSession } from "@/lib/session";
+import { groupAlerts, MENU_COMANDOS, filterPalette } from "@/store/workspace-logic.mjs";
+import { limparRascunhosLocais, restaurarPreferencia } from "@/components/ws/WorkspaceRuntime";
 import { ICONS, Icon } from "./icons";
 
 interface Estab {
@@ -28,9 +30,12 @@ interface BuscaResult {
 
 interface Notificacao {
   id: string;
+  tipo?: string;
   titulo: string;
   detalhe: string;
   href: string;
+  regra?: string;
+  grupo?: string;
   severidade: "info" | "warning" | "danger";
 }
 
@@ -75,6 +80,8 @@ export function TopBar({
   const pathname = usePathname();
   const openWindow = useWindowStore((s) => s.open);
   const [panel, setPanel] = useState<"perfil" | "notif" | "busca" | "recentes" | "favoritos" | null>(null);
+  const [restaurar, setRestaurar] = useState(true);
+  const [paletaIdx, setPaletaIdx] = useState(0);
   const [confortavel, setConfortavel] = useState(false);
   const [q, setQ] = useState("");
   const [busca, setBusca] = useState<BuscaResult | null>(null);
@@ -86,6 +93,16 @@ export function TopBar({
   const [filtroAlvo, setFiltroAlvo] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const me = useSession();
+
+  useEffect(() => {
+    setRestaurar(localStorage.getItem("bbec.ws.restaurar") !== "nao");
+    const onPanel = (ev: Event) => {
+      const detail = (ev as CustomEvent<typeof panel>).detail;
+      setPanel(detail);
+    };
+    window.addEventListener("bb-open-panel", onPanel);
+    return () => window.removeEventListener("bb-open-panel", onPanel);
+  }, []);
 
   useEffect(() => {
     setConfortavel(document.body.classList.contains("densidade-confortavel"));
@@ -190,6 +207,7 @@ export function TopBar({
     void api("/auth/logout", { method: "POST" })
       .catch(() => undefined)
       .finally(() => {
+        if (me?.id) limparRascunhosLocais(me.id);
         clearToken();
         window.location.href = "/login";
       });
@@ -298,11 +316,27 @@ export function TopBar({
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <button
           type="button"
-          title="Busca global"
-          style={iconBtn}
+          className="bb-cmdk"
+          title="Busca global (Ctrl+K)"
+          aria-keyshortcuts="Control+K"
           onClick={() => setPanel((p) => (p === "busca" ? null : "busca"))}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            width: 280,
+            height: 32,
+            border: "1px solid var(--bb-border-control)",
+            borderRadius: 6,
+            background: "var(--bb-surface-alt)",
+            color: "var(--bb-text-muted)",
+            padding: "0 10px",
+            cursor: "pointer",
+            fontSize: 13,
+          }}
         >
-          <Icon d={ICONS.search} size={18} />
+          <Icon d={ICONS.search} size={16} />
+          Pesquisar… Ctrl K
         </button>
         <button
           type="button"
@@ -334,15 +368,22 @@ export function TopBar({
             <span
               style={{
                 position: "absolute",
-                top: 4,
-                right: 5,
-                width: 8,
-                height: 8,
+                top: 2,
+                right: 0,
+                minWidth: 16,
+                height: 16,
                 borderRadius: 99,
-                background: "oklch(0.6 0.19 25)",
-                border: "1.5px solid white",
+                background: "var(--bb-primary, #D24100)",
+                color: "white",
+                fontSize: 10,
+                fontWeight: 700,
+                display: "grid",
+                placeItems: "center",
+                padding: "0 3px",
               }}
-            />
+            >
+              {notifs?.unread}
+            </span>
           )}
         </button>
 
@@ -386,28 +427,60 @@ export function TopBar({
         <>
           <div onClick={() => setPanel(null)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
           <div
-            style={{
-              position: "absolute",
-              top: 54,
-              right: panel === "busca" ? 120 : 12,
-              width: panelWidth,
-              maxHeight: 420,
-              overflowY: "auto",
-              background: "white",
-              border: "1px solid oklch(0.91 0.006 255)",
-              borderRadius: 10,
-              boxShadow: "0 18px 40px -20px rgba(16,24,40,0.35)",
-              zIndex: 41,
-              padding: 8,
-            }}
+            className={panel === "busca" ? "bb-palette" : panel === "notif" ? "bb-bell" : undefined}
+            role={panel === "busca" || panel === "notif" ? "dialog" : undefined}
+            aria-label={panel === "busca" ? "Busca global" : panel === "notif" ? "Alertas" : undefined}
+            style={
+              panel === "busca" || panel === "notif"
+                ? undefined
+                : {
+                    position: "absolute",
+                    top: 54,
+                    right: 12,
+                    width: panelWidth,
+                    maxHeight: 420,
+                    overflowY: "auto",
+                    background: "white",
+                    border: "1px solid oklch(0.91 0.006 255)",
+                    borderRadius: 10,
+                    boxShadow: "0 18px 40px -20px rgba(16,24,40,0.35)",
+                    zIndex: 41,
+                    padding: 8,
+                  }
+            }
           >
             {panel === "busca" ? (
               <>
                 <input
                   autoFocus
                   value={q}
-                  onChange={(e) => setQ(e.target.value)}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setPaletaIdx(0);
+                  }}
+                  onKeyDown={(e) => {
+                    const menus = filterPalette(MENU_COMANDOS, q);
+                    const total = menus.length + (busca?.os.length ?? 0) + (busca?.equipamentos.length ?? 0);
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setPaletaIdx((i) => Math.min(Math.max(total - 1, 0), i + 1));
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setPaletaIdx((i) => Math.max(0, i - 1));
+                    } else if (e.key === "Enter") {
+                      e.preventDefault();
+                      const os0 = busca?.os[0];
+                      const eq0 = busca?.equipamentos[0];
+                      if (os0) abrirOs(os0);
+                      else if (eq0) abrirEquip(eq0);
+                      else if (menus[0]) {
+                        setPanel(null);
+                        window.location.href = menus[0].href;
+                      }
+                    }
+                  }}
                   placeholder="Buscar equipamentos, OS, contratos…"
+                  aria-activedescendant={paletaIdx >= 0 ? `paleta-${paletaIdx}` : undefined}
                   style={{
                     width: "100%",
                     border: "1px solid oklch(0.87 0.008 255)",
@@ -419,6 +492,16 @@ export function TopBar({
                 />
                 {buscaLoading && (
                   <div style={{ padding: "8px 10px", fontSize: 13, color: "oklch(0.5 0.02 250)" }}>Buscando…</div>
+                )}
+                {q.trim().length >= 2 && filterPalette(MENU_COMANDOS, q).length > 0 && (
+                  <Section title="Menu">
+                    {filterPalette(MENU_COMANDOS, q).map((item) => (
+                      <Link key={item.href} href={item.href} onClick={() => setPanel(null)} style={resultLink}>
+                        <strong>{item.label}</strong>
+                        <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{item.hint}</div>
+                      </Link>
+                    ))}
+                  </Section>
                 )}
                 {!buscaLoading && q.trim().length >= 2 && busca && (
                   <div style={{ display: "grid", gap: 4 }}>
@@ -595,6 +678,27 @@ export function TopBar({
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    const next = !restaurar;
+                    setRestaurar(next);
+                    restaurarPreferencia(next);
+                  }}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    border: "none",
+                    background: "transparent",
+                    padding: "10px 12px",
+                    borderRadius: 7,
+                    cursor: "pointer",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  Restaurar janelas ao entrar: {restaurar ? "sim" : "não"}
+                </button>
+                <button
+                  type="button"
                   onClick={logout}
                   style={{
                     width: "100%",
@@ -646,28 +750,29 @@ export function TopBar({
               <>
                 {notifs && notifs.items.length === 0 && (
                   <div style={{ padding: "12px 14px", fontSize: 13, color: "oklch(0.5 0.02 250)" }}>
-                    Nenhuma notificação.
+                    Nenhum alerta no momento.
                   </div>
                 )}
-                {(notifs?.items ?? []).map((n) => (
-                  <Link
-                    key={n.id}
-                    href={n.href}
-                    onClick={() => setPanel(null)}
-                    style={{
-                      ...resultLink,
-                      borderLeft: `3px solid ${
-                        n.severidade === "danger"
-                          ? "oklch(0.55 0.18 25)"
-                          : n.severidade === "warning"
-                            ? "oklch(0.75 0.14 85)"
-                            : "oklch(0.55 0.16 255)"
-                      }`,
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{n.titulo}</div>
-                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 2 }}>{n.detalhe}</div>
-                  </Link>
+                {groupAlerts(notifs?.items ?? []).groups.map((grupo) => (
+                  <section key={grupo.grupo}>
+                    <div style={{ padding: "8px 4px 4px", fontSize: 11, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+                      {grupo.grupo}
+                    </div>
+                    {grupo.items.map((n) => (
+                      <Link
+                        key={String(n.id)}
+                        href={`${String(n.href)}${String(n.href).includes("?") ? "&" : "?"}alerta=${encodeURIComponent(String(n.tipo ?? n.id))}`}
+                        onClick={() => setPanel(null)}
+                        style={{ ...resultLink, display: "grid", gridTemplateColumns: "auto 1fr", gap: 8, alignItems: "start" }}
+                      >
+                        <span className="bb-chip" style={{ fontWeight: 800 }}>{grupo.total}</span>
+                        <span>
+                          <span style={{ fontWeight: 700, fontSize: 13 }}>{String(n.titulo)}</span>
+                          <span style={{ display: "block", fontSize: 12, color: "var(--bb-text-muted)", marginTop: 2 }}>{String(n.regra)}</span>
+                        </span>
+                      </Link>
+                    ))}
+                  </section>
                 ))}
               </>
             )}

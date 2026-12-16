@@ -293,6 +293,14 @@ class ExecucaoDto {
   @ValidateNested({ each: true })
   @Type(() => ExecucaoItemDto)
   itens?: ExecucaoItemDto[];
+
+  @IsOptional()
+  @IsNumber()
+  versaoRegistro?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  forcar?: boolean;
 }
 
 class VincularEquipamentoOsDto {

@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { SlaChip } from "@/components/os/SlaChip";
 import { labelStatusOS } from "@/lib/os-ui";
-import { useCan } from "@/lib/session";
+import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
+import { chipsFrom, gridMove, matchShortcut, parseDataBr, withoutChip } from "@/store/workspace-logic.mjs";
 import {
   Badge,
   Btn,
@@ -45,7 +46,9 @@ interface OsListResponse {
 }
 
 export default function OsListaScreen() {
+  const me = useSession();
   const podeAbrirOs = useCan("os", 3);
+  const [memOk, setMemOk] = useState(false);
   const [items, setItems] = useState<OsRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -55,7 +58,12 @@ export default function OsListaScreen() {
   const [qStatus, setQStatus] = useState("Todas");
   const [qPrio, setQPrio] = useState("Todas");
   const [apenasAtrasadas, setApenasAtrasadas] = useState(false);
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+  const [dataErro, setDataErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [origemAlerta, setOrigemAlerta] = useState<string | null>(null);
   const open = useWindowStore((s) => s.open);
   const selected = items.find((o) => o.id === selectedId) ?? null;
 
@@ -98,9 +106,25 @@ export default function OsListaScreen() {
     if (qPrio !== "Todas") params.set("prioridade", qPrio);
     if (qStatus === "ATRASADA" || apenasAtrasadas) params.set("atrasada", "1");
     else if (qStatus !== "Todas") params.set("situacao", qStatus);
+    const ini = de.trim() ? parseDataBr(de) : null;
+    const fim = ate.trim() ? parseDataBr(ate) : null;
+    if ((de.trim() && !ini) || (ate.trim() && !fim)) {
+      setDataErro("Data final anterior à inicial ou fora de DD/MM/AAAA");
+      setCarregando(false);
+      return;
+    }
+    if (ini && fim && ini.iso > fim.iso) {
+      setDataErro("Data final anterior à inicial");
+      setCarregando(false);
+      return;
+    }
+    setDataErro(null);
+    if (ini) params.set("de", ini.iso);
+    if (fim) params.set("ate", fim.iso);
     params.set("page", String(currentPage));
     params.set("pageSize", String(pageSize));
 
+    setCarregando(true);
     try {
       const data = await api<OsListResponse>(`/os?${params.toString()}`);
       setItems(data.items);
@@ -108,12 +132,81 @@ export default function OsListaScreen() {
       setErro(null);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setCarregando(false);
     }
-  }, [q, qStatus, qPrio, apenasAtrasadas, page, pageSize]);
+  }, [q, qStatus, qPrio, apenasAtrasadas, page, pageSize, de, ate]);
+
+  useEffect(() => {
+    if (!me) return;
+    const raw = localStorage.getItem(`bbec.lista.v1.${me.id}.${me.estabelecimentoId}.os`);
+    if (raw) {
+      try {
+        const m = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof m.q === "string") setQ(m.q);
+        if (typeof m.qStatus === "string") setQStatus(m.qStatus);
+        if (typeof m.qPrio === "string") setQPrio(m.qPrio);
+        if (typeof m.apenasAtrasadas === "boolean") setApenasAtrasadas(m.apenasAtrasadas);
+        if (typeof m.de === "string") setDe(m.de);
+        if (typeof m.ate === "string") setAte(m.ate);
+        if (typeof m.page === "number") setPage(m.page);
+      } catch {
+        /* memória ilegível não impede a lista */
+      }
+    }
+    setMemOk(true);
+  }, [me]);
+
+  useEffect(() => {
+    if (!me || !memOk) return;
+    localStorage.setItem(
+      `bbec.lista.v1.${me.id}.${me.estabelecimentoId}.os`,
+      JSON.stringify({ q, qStatus, qPrio, apenasAtrasadas, de, ate, page }),
+    );
+  }, [me, memOk, q, qStatus, qPrio, apenasAtrasadas, de, ate, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const alerta = new URLSearchParams(window.location.search).get("alerta");
+    if (alerta) setOrigemAlerta(alerta);
+    const onRefresh = () => void load();
+    window.addEventListener("bb-os-atualizada", onRefresh);
+    return () => window.removeEventListener("bb-os-atualizada", onRefresh);
+  }, [load]);
+
+  function limparFiltros() {
+    setQ("");
+    setQStatus("Todas");
+    setQPrio("Todas");
+    setApenasAtrasadas(false);
+    setDe("");
+    setAte("");
+    setOrigemAlerta(null);
+    setPage(1);
+  }
+
+  function abrirNova() {
+    open({
+      kind: "os",
+      title: "Nova OS",
+      key: "os:novo",
+      payload: { novo: true },
+      mode: "alterar",
+    });
+  }
+
+  const filtrosAtivos = {
+    ...(q.trim() ? { q: q.trim() } : {}),
+    ...(qStatus !== "Todas" ? { situacao: qStatus } : {}),
+    ...(qPrio !== "Todas" ? { prioridade: qPrio } : {}),
+    ...(apenasAtrasadas ? { atrasadas: "sim" } : {}),
+    ...(de ? { de } : {}),
+    ...(ate ? { ate } : {}),
+    ...(origemAlerta ? { origem: origemAlerta } : {}),
+  };
 
   function aplicarFiltros() {
     setPage(1);
@@ -125,20 +218,33 @@ export default function OsListaScreen() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="bb-screen" onKeyDown={(e) => {
-      if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "BUTTON") {
-        const tag = (e.target as HTMLElement).tagName;
-        if (tag === "INPUT" || tag === "SELECT") {
-          e.preventDefault();
-          aplicarFiltros();
-        }
+    <div className="bb-screen" data-bb-region="conteudo" onKeyDown={(e) => {
+      const target = e.target as HTMLElement;
+      const inField = target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA";
+      if ((e.key === "Enter" || (e.ctrlKey && e.key === "Enter")) && inField) {
+        e.preventDefault();
+        e.stopPropagation();
+        aplicarFiltros();
+        return;
+      }
+      const action = matchShortcut({ key: e.key, alt: e.altKey, ctrl: e.ctrlKey, shift: e.shiftKey, inField });
+      if (action === "grade-baixo" || action === "grade-cima") {
+        e.preventDefault();
+        const next = gridMove(items.findIndex((o) => o.id === selectedId), items.length, action);
+        if (next >= 0) setSelectedId(items[next].id);
+      } else if (action === "grade-alterar" && selected) {
+        e.preventDefault();
+        abrir(selected, "alterar");
+      } else if (action === "grade-consultar" && selected) {
+        e.preventDefault();
+        abrir(selected, "consultar");
       }
     }}>
       <div className="bb-toolbar" role="toolbar" aria-label="Ordens de Serviço">
         {podeAbrirOs && (
-          <a className="bb-tbtn is-novo" href="/os/nova" title="Novo">
+          <button type="button" className="bb-tbtn is-novo" title="Novo (Insert)" onClick={abrirNova}>
             Novo
-          </a>
+          </button>
         )}
         <button type="button" className="bb-tbtn is-alterar" disabled={!selected} title={selected ? "Alterar Registro (F2)" : "Selecione uma OS na grade"} onClick={() => selected && abrir(selected, "alterar")}>
           Alterar
@@ -173,7 +279,7 @@ export default function OsListaScreen() {
               <Btn href="/os/rapida" variant="secondary">
                 + OS Rápida
               </Btn>
-              <Btn href="/os/nova" variant="primary">
+              <Btn variant="primary" onClick={abrirNova}>
                 + Abrir Ordem de Serviço
               </Btn>
             </>
@@ -181,7 +287,13 @@ export default function OsListaScreen() {
         }
       />
 
-      {erro && <Err>{erro}</Err>}
+      {erro && (
+        <div role="alert">
+          <Err>Não foi possível carregar as OS. {erro}</Err>
+          <button type="button" className="bb-btn" onClick={() => void load()}>Tentar de novo</button>
+        </div>
+      )}
+      {dataErro && <Err>{dataErro}</Err>}
 
       <FilterBar>
         <div style={{ gridColumn: "span 2" }}>
@@ -190,7 +302,8 @@ export default function OsListaScreen() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
-            placeholder="Ex: 20260272, EQ-0198, Monitor…"
+            placeholder="Ex: ZZTESTE, OS, equipamento…"
+            data-bb-lookup=""
             style={fieldStyle}
           />
         </div>
@@ -228,12 +341,52 @@ export default function OsListaScreen() {
           </label>
         </div>
         <div>
+          <FieldLabel>Abertura de</FieldLabel>
+          <input value={de} onChange={(e) => setDe(e.target.value)} placeholder="DD/MM/AAAA" style={fieldStyle} inputMode="numeric" />
+        </div>
+        <div>
+          <FieldLabel>até</FieldLabel>
+          <input value={ate} onChange={(e) => setAte(e.target.value)} placeholder="DD/MM/AAAA" style={fieldStyle} inputMode="numeric" />
+        </div>
+        <div>
           <FieldLabel>&nbsp;</FieldLabel>
           <Btn onClick={aplicarFiltros} style={{ width: "100%" }}>
-            Filtrar
+            Procurar
+          </Btn>
+        </div>
+        <div>
+          <FieldLabel>&nbsp;</FieldLabel>
+          <Btn variant="secondary" onClick={limparFiltros} style={{ width: "100%" }}>
+            Limpar
           </Btn>
         </div>
       </FilterBar>
+      <div className="bb-chips" role="group" aria-label="Filtros aplicados">
+        {chipsFrom(filtrosAtivos).map((chip) => (
+          <span key={chip.key} className="bb-chip">
+            {chip.key === "origem" ? `Origem: alerta ${chip.value}` : `${chip.key}: ${chip.value}`}
+            <button
+              type="button"
+              aria-label={`Remover filtro ${chip.key}`}
+              onClick={() => {
+                const next = withoutChip(filtrosAtivos, chip.key);
+                if (!("q" in next)) setQ("");
+                if (!("situacao" in next)) setQStatus("Todas");
+                if (!("prioridade" in next)) setQPrio("Todas");
+                if (!("atrasadas" in next)) setApenasAtrasadas(false);
+                if (!("de" in next)) setDe("");
+                if (!("ate" in next)) setAte("");
+                if (!("origem" in next)) setOrigemAlerta(null);
+              }}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        {chipsFrom(filtrosAtivos).length > 0 && (
+          <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar todos</button>
+        )}
+      </div>
 
       <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.5 0.02 250)", margin: "0 0 10px" }}>
         {total} resultado(s) · página {page} de {totalPages}
@@ -251,6 +404,12 @@ export default function OsListaScreen() {
           </tr>
         </thead>
         <tbody>
+          {carregando && items.length === 0 &&
+            Array.from({ length: 8 }, (_, i) => (
+              <tr key={`sk-${i}`}>
+                <td colSpan={6} style={td}><div className="bb-skel" /></td>
+              </tr>
+            ))}
           {items.map((os) => (
             <tr
               key={os.id}

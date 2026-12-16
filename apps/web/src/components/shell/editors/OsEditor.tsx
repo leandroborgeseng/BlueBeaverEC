@@ -69,6 +69,7 @@ interface OsDetail {
   textoConclusaoPublico?: string | null;
   pedidoReaberturaJustificativa?: string | null;
   atribuicaoVersao?: number;
+  versaoRegistro?: number;
   abertura?: string;
   fechamento?: string | null;
   createdBy?: { nome?: string } | null;
@@ -115,10 +116,12 @@ export function OsEditor({
   numero,
   codigo,
   onDone,
+  windowId,
 }: {
   numero: number;
   codigo: string;
   onDone: () => void;
+  windowId?: string;
 }) {
   const open = useWindowStore((s) => s.open);
   const session = useSession();
@@ -148,6 +151,8 @@ export function OsEditor({
   const [prioridadeTecnica, setPrioridadeTecnica] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [conflito, setConflito] = useState<{ message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } | null>(null);
+  const [verDiff, setVerDiff] = useState(false);
   const [statusModal, setStatusModal] = useState<StatusAcao | null>(null);
   const [busy, setBusy] = useState(false);
   const [dominios, setDominios] = useState<OsDominiosMap | null>(null);
@@ -169,6 +174,16 @@ export function OsEditor({
     setComplexidade(data.complexidade ?? "");
     setProjeto(data.projeto ?? "");
   }, [numero]);
+
+  useEffect(() => {
+    const onSave = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ id?: string; closeAfter?: boolean }>).detail;
+      if (windowId && detail?.id && detail.id !== windowId) return;
+      void salvar(Boolean(detail?.closeAfter));
+    };
+    window.addEventListener("bb-ws-save", onSave);
+    return () => window.removeEventListener("bb-ws-save", onSave);
+  });
 
   useEffect(() => {
     void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
@@ -193,15 +208,20 @@ export function OsEditor({
       await fn();
       await load();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro");
+      const body = (e as { body?: { code?: string; message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } }).body;
+      if (body?.code === "VERSAO") {
+        setVerDiff(false);
+        setConflito(body);
+      }
+      else setErro(e instanceof Error ? e.message : "Erro");
     } finally {
       setBusy(false);
     }
   }
 
-  async function salvar(fecharJanela = false) {
+  async function salvar(fecharJanela = false, forcar = false) {
     await run(async () => {
-      await api(`/os/${numero}/execucao`, {
+      const saved = await api<{ versaoRegistro?: number }>(`/os/${numero}/execucao`, {
         method: "PATCH",
         body: JSON.stringify({
           diagnostico,
@@ -211,8 +231,13 @@ export function OsEditor({
           oficina: oficina || null,
           complexidade: complexidade || null,
           projeto: projeto || null,
+          versaoRegistro: os?.versaoRegistro,
+          forcar,
         }),
       });
+      if (saved?.versaoRegistro != null) setOs((prev) => (prev ? { ...prev, versaoRegistro: saved.versaoRegistro } : prev));
+      window.dispatchEvent(new Event("bb-os-atualizada"));
+      setConflito(null);
       if (prioridadeTecnica && prioridadeTecnica !== os?.prioridade) {
         await api(`/os/${numero}/triagem`, {
           method: "PATCH",
@@ -310,6 +335,35 @@ export function OsEditor({
         {erro && (
           <div style={{ padding: "8px 14px" }}>
             <Err>{erro}</Err>
+          </div>
+        )}
+        {conflito && (
+          <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="os-conflito">
+            <div className="bb-dialog">
+              <h2 id="os-conflito">{conflito.message}</h2>
+              <p>
+                Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}
+                {conflito.alteradoEm ? ` às ${new Date(conflito.alteradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}.
+              </p>
+              {verDiff && (
+                <ul>
+                  {(conflito.diferencas?.length ? conflito.diferencas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
+                    <li key={linha}>{linha}</li>
+                  ))}
+                </ul>
+              )}
+              <div className="bb-dialog-actions">
+                <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void load(); }}>
+                  Recarregar
+                </button>
+                <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>
+                  Ver diferenças
+                </button>
+                <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>
+                  Manter as minhas e salvar
+                </button>
+              </div>
+            </div>
           </div>
         )}
         {msg && (

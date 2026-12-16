@@ -64,6 +64,12 @@ export interface PendingOpen {
   closableTitle: string | null;
 }
 
+export interface DraftRecord {
+  fields: Record<string, string>;
+  at: number;
+  version: number | null;
+}
+
 export interface WorkspaceData {
   tabs: WorkspaceTab[];
   activeTabId: string | null;
@@ -73,6 +79,9 @@ export interface WorkspaceData {
   pending: PendingOpen | null;
   split: { leftId: string; rightId: string; ratio: number } | null;
   area: { width: number; height: number };
+  scrolls: Record<string, number>;
+  drafts: Record<string, DraftRecord>;
+  saveRequest: { id: string; closeAfter: boolean } | null;
 }
 
 export interface OpenTabInput {
@@ -137,6 +146,59 @@ export function updateWindow(
   id: string,
   patch: Partial<Pick<FloatingWin, "title" | "payload">>,
 ): WorkspaceData;
+export const SNAP_PX: number;
+export const DRAFT_TTL_MS: number;
+export const REGIOES: string[];
+export function setPaneScroll(state: WorkspaceData, key: string, scrollTop: number): WorkspaceData;
+export function writeDraft(
+  state: WorkspaceData,
+  ownerKey: string,
+  fields: Record<string, unknown>,
+  meta?: { at?: number; version?: number | null },
+): WorkspaceData;
+export function discardDraft(state: WorkspaceData, key: string): WorkspaceData;
+export function resolveClose(state: WorkspaceData, id: string, action: "salvar" | "descartar" | "cancelar"): WorkspaceData;
+export function clearSaveRequest(state: WorkspaceData): WorkspaceData;
+export function sessionKey(userId: string, estabId: string): string;
+export function snapshotSession(state: WorkspaceData, now?: number): Record<string, unknown>;
+export function restoreSession(
+  snapshot: Record<string, unknown> | null,
+  opts?: { now?: number; skipped?: number },
+): { state: WorkspaceData; notice: string | null; skipped: number; draftsOffered: Array<{ key: string; at: number }> };
+export function clearDraftsInStorage(
+  entries: Array<{ key: string; value: string }>,
+  userId: string,
+): Array<{ key: string; value: string }>;
+export function matchShortcut(e: {
+  key: string;
+  alt?: boolean;
+  ctrl?: boolean;
+  shift?: boolean;
+  inField?: boolean;
+}): string | null;
+export function gridMove(index: number | null, count: number, action: string): number;
+export function snapEdgeAt(x: number, y: number, area: { width: number; height?: number }): "top" | "left" | "right" | null;
+export function applySnap(state: WorkspaceData, id: string, edge: string): WorkspaceData;
+export function cycleRegion(current: string, direction: number): string;
+export function barItems(state: WorkspaceData): Array<{ type: string; id: string; module: string; title: string }>;
+export function focusBarIndex(state: WorkspaceData, n: number): WorkspaceData;
+export function cycleActive(state: WorkspaceData, dir: number): WorkspaceData;
+export function chipsFrom(filters: object): Array<{ key: string; value: string }>;
+export function withoutChip<T extends object>(filters: T, key: string): T;
+export function parseDataBr(text: string): { dia: number; mes: number; ano: number; iso: string } | null;
+export function formatDataBr(iso: string): string;
+export function validationItems(
+  campos: object,
+  abas?: Record<string, string>,
+): { count: number; items: Array<{ field: string; message: string; tab: string; id: string }>; firstId: string | null; text: string };
+export function alertaMeta(tipo: string): { grupo: string; regra: string };
+export function groupAlerts<T extends { tipo?: string; grupo?: string; regra?: string }>(items: T[]): {
+  groups: Array<{ grupo: string; items: Array<T & { grupo: string; regra: string }>; total: number }>;
+  total: number;
+};
+export const MENU_COMANDOS: Array<{ group: string; label: string; hint: string; href: string; kind: string }>;
+export function filterPalette<T extends { group: string; label: string; hint?: string }>(entries: T[], query: string): T[];
+export function formatarLinhaAuditoria(row: object | null | undefined): string;
 export function groupBarItems(state: WorkspaceData): {
   grouped: boolean;
   items: Array<{ type: string; id: string; module: string; title: string }>;

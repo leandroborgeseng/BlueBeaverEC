@@ -1,6 +1,6 @@
 /**
- * Estado puro do workspace (abas + janelas flutuantes).
- * Sem persistência de sessão — isso fica para o PR B.
+ * Estado puro do workspace (abas, janelas, sessão, atalhos e conflitos de tela).
+ * Várias sessões do mesmo usuário continuam permitidas: nada aqui invalida outro login.
  */
 
 export const HARD_LIMIT = 20;
@@ -50,6 +50,9 @@ export function createState() {
     pending: null,
     split: null,
     area: { width: 1366, height: 720 },
+    scrolls: {},
+    drafts: {},
+    saveRequest: null,
   };
 }
 
@@ -428,6 +431,398 @@ export function updateWindow(state, id, patch) {
       w.id === id ? { ...w, ...patch, payload: patch.payload ?? w.payload } : w,
     ),
   };
+}
+
+export const SNAP_PX = 24;
+export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+export const REGIOES = ["menu", "abas", "conteudo", "janelas", "barra"];
+
+export function setPaneScroll(state, key, scrollTop) {
+  const top = Math.max(0, Number(scrollTop) || 0);
+  return { ...state, scrolls: { ...(state.scrolls || {}), [key]: top } };
+}
+
+export function writeDraft(state, ownerKey, fields, meta = {}) {
+  if (!ownerKey) return state;
+  const clean = {};
+  for (const [k, v] of Object.entries(fields || {})) {
+    if (v == null || v === "") continue;
+    clean[k] = String(v);
+  }
+  const count = Object.keys(clean).length;
+  const dirty = count > 0;
+  const drafts = { ...(state.drafts || {}) };
+  if (!dirty) delete drafts[ownerKey];
+  else drafts[ownerKey] = { fields: clean, at: meta.at ?? Date.now(), version: meta.version ?? null };
+  const touch = (row) => (row.key === ownerKey || row.id === ownerKey ? { ...row, dirty, dirtyCount: count } : row);
+  return { ...state, drafts, tabs: state.tabs.map(touch), windows: state.windows.map(touch) };
+}
+
+export function discardDraft(state, key) {
+  const drafts = { ...(state.drafts || {}) };
+  if (key) delete drafts[key];
+  const clear = (row) => (row.key === key || row.id === key ? { ...row, dirty: false, dirtyCount: 0, askClose: false } : row);
+  return { ...state, drafts, tabs: state.tabs.map(clear), windows: state.windows.map(clear) };
+}
+
+export function resolveClose(state, id, action) {
+  const tab = state.tabs.find((t) => t.id === id);
+  const win = state.windows.find((w) => w.id === id);
+  if (!tab && !win) return state;
+  if (action === "cancelar") {
+    return tab ? dismissTabClose(state, id) : dismissWindowClose(state, id);
+  }
+  if (action === "salvar") {
+    const cleared = tab ? dismissTabClose(state, id) : dismissWindowClose(state, id);
+    return { ...cleared, saveRequest: { id, closeAfter: true } };
+  }
+  const key = tab?.key || win?.key;
+  let next = discardDraft(state, key);
+  if (win) next = discardDraft(next, win.id);
+  if (tab) next = discardDraft(next, tab.id);
+  next = {
+    ...next,
+    tabs: next.tabs.map((t) => (t.id === id ? { ...t, dirty: false, askClose: false } : t)),
+    windows: next.windows.map((w) => (w.id === id ? { ...w, dirty: false, askClose: false } : w)),
+  };
+  return tab ? closeTab(next, id) : closeWindow(next, id);
+}
+
+export function clearSaveRequest(state) {
+  if (!state.saveRequest) return state;
+  return { ...state, saveRequest: null };
+}
+
+export function sessionKey(userId, estabId) {
+  return `bbec.ws.v1.${userId}.${estabId}`;
+}
+
+export function snapshotSession(state, now = Date.now()) {
+  return {
+    v: 1,
+    savedAt: now,
+    tabs: state.tabs.map((t) => ({
+      id: t.id,
+      key: t.key,
+      title: t.title,
+      href: t.href,
+      module: t.module,
+      dirty: t.dirty,
+      dirtyCount: t.dirtyCount,
+      detached: t.detached,
+      scrollTop: (state.scrolls || {})[t.key] ?? 0,
+    })),
+    windows: state.windows.map((w) => ({
+      id: w.id,
+      key: w.key,
+      kind: w.kind,
+      title: w.title,
+      minimized: w.minimized,
+      maximized: w.maximized,
+      x: w.x,
+      y: w.y,
+      width: w.width,
+      height: w.height,
+      z: w.z,
+      mode: w.mode,
+      dirty: w.dirty,
+      dirtyCount: w.dirtyCount,
+      ownerId: w.ownerId,
+      payload: w.payload,
+      restoreBounds: w.restoreBounds,
+    })),
+    activeTabId: state.activeTabId,
+    activeWindowId: state.activeWindowId,
+    zTop: state.zTop,
+    split: state.split,
+    scrolls: state.scrolls || {},
+    drafts: state.drafts || {},
+  };
+}
+
+export function restoreSession(snapshot, opts = {}) {
+  const now = opts.now ?? Date.now();
+  const base = createState();
+  if (!snapshot || snapshot.v !== 1) {
+    return { state: base, notice: null, skipped: 0, draftsOffered: [] };
+  }
+  const drafts = {};
+  const offered = [];
+  for (const [key, draft] of Object.entries(snapshot.drafts || {})) {
+    if (!draft || typeof draft !== "object") continue;
+    const at = Number(draft.at) || 0;
+    if (now - at > DRAFT_TTL_MS) continue;
+    drafts[key] = draft;
+    offered.push({ key, at });
+  }
+  const tabs = (snapshot.tabs || []).map((t) => ({
+    id: t.id,
+    key: t.key,
+    title: t.title,
+    href: t.href,
+    module: t.module || "Geral",
+    dirty: Boolean(drafts[t.key] || drafts[t.id]),
+    dirtyCount: drafts[t.key]?.fields ? Object.keys(drafts[t.key].fields).length : 0,
+    mounted: true,
+    detached: Boolean(t.detached),
+    askClose: false,
+  }));
+  const windows = (snapshot.windows || []).map((w) => ({
+    askClose: false,
+    returnFocusId: null,
+    ...w,
+    dirty: Boolean(drafts[w.key] || drafts[w.id] || w.dirty),
+    dirtyCount: w.dirtyCount || 0,
+    payload: w.payload || null,
+    restoreBounds: w.restoreBounds || null,
+    ownerId: w.ownerId || null,
+  }));
+  const scrolls = { ...(snapshot.scrolls || {}) };
+  for (const t of snapshot.tabs || []) {
+    if (t.scrollTop != null) scrolls[t.key] = t.scrollTop;
+  }
+  const saved = new Date(snapshot.savedAt || now);
+  const hora = `${String(saved.getHours()).padStart(2, "0")}:${String(saved.getMinutes()).padStart(2, "0")}`;
+  const n = tabs.filter((t) => !t.detached).length + windows.length;
+  return {
+    state: {
+      ...base,
+      tabs,
+      windows,
+      activeTabId: snapshot.activeTabId && tabs.some((t) => t.id === snapshot.activeTabId) ? snapshot.activeTabId : (tabs.find((t) => !t.detached)?.id ?? null),
+      activeWindowId: snapshot.activeWindowId && windows.some((w) => w.id === snapshot.activeWindowId) ? snapshot.activeWindowId : null,
+      zTop: snapshot.zTop || 100,
+      split: snapshot.split || null,
+      scrolls,
+      drafts,
+    },
+    notice: `Sessão restaurada às ${hora} (${n} janelas)`,
+    skipped: opts.skipped ?? 0,
+    draftsOffered: offered,
+  };
+}
+
+export function clearDraftsInStorage(entries, userId) {
+  const prefix = `bbec.ws.v1.${userId}.`;
+  return (entries || []).map((entry) => {
+    if (!String(entry.key).startsWith(prefix)) return entry;
+    let snap;
+    try {
+      snap = JSON.parse(entry.value);
+    } catch {
+      return entry;
+    }
+    if (!snap || typeof snap !== "object") return entry;
+    return { key: entry.key, value: JSON.stringify({ ...snap, drafts: {} }) };
+  });
+}
+
+export function matchShortcut(e) {
+  const key = e.key;
+  const alt = !!e.alt;
+  const ctrl = !!e.ctrl;
+  const shift = !!e.shift;
+  const inField = !!e.inField;
+  if (alt && !ctrl && !shift && (key === "w" || key === "W")) return "fechar";
+  if (ctrl && !alt && !shift && (key === "s" || key === "S")) return "salvar";
+  if (ctrl && !alt && !shift && key === "k") return "paleta";
+  if (ctrl && !alt && !shift && key === "Enter") return "salvar-fechar";
+  if (!ctrl && !alt && key === "Escape") return "esc";
+  if (!ctrl && !alt && !shift && key === "F4") return "lookup";
+  if (!ctrl && !alt && key === "F6") return shift ? "regiao-anterior" : "regiao-proxima";
+  if (alt && shift && !ctrl && (key === "ArrowLeft" || key === "Left")) return "encaixar-esquerda";
+  if (alt && shift && !ctrl && (key === "ArrowRight" || key === "Right")) return "encaixar-direita";
+  if (alt && shift && !ctrl && (key === "ArrowUp" || key === "Up")) return "maximizar";
+  if (alt && shift && !ctrl && (key === "ArrowDown" || key === "Down")) return "minimizar";
+  if (alt && !ctrl && !shift && /^[1-9]$/.test(key)) return `barra-${key}`;
+  if (alt && !ctrl && !shift && key === "PageDown") return "proxima";
+  if (alt && !ctrl && !shift && key === "PageUp") return "anterior";
+  if (inField) return null;
+  if (!ctrl && !alt && (key === "ArrowDown" || key === "Down")) return "grade-baixo";
+  if (!ctrl && !alt && (key === "ArrowUp" || key === "Up")) return "grade-cima";
+  if (!ctrl && !alt && !shift && (key === " " || key === "Space")) return "grade-consultar";
+  if (!ctrl && !alt && !shift && (key === "Enter" || key === "F2")) return "grade-alterar";
+  return null;
+}
+
+export function gridMove(index, count, action) {
+  if (count <= 0) return -1;
+  const i = index == null || index < 0 ? -1 : index;
+  if (action === "grade-baixo") return Math.min(count - 1, i + 1);
+  if (action === "grade-cima") return Math.max(0, i < 0 ? 0 : i - 1);
+  return i;
+}
+
+export function snapEdgeAt(x, y, area) {
+  const width = area?.width || 0;
+  if (y <= SNAP_PX) return "top";
+  if (x <= SNAP_PX) return "left";
+  if (width && x >= width - SNAP_PX) return "right";
+  return null;
+}
+
+export function applySnap(state, id, edge) {
+  if (edge === "top") return toggleMaximize(state, id);
+  if (edge !== "left" && edge !== "right") return state;
+  const half = Math.max(MIN_W, Math.floor((state.area?.width || 1366) / 2));
+  const height = state.area?.height || 720;
+  return {
+    ...state,
+    activeWindowId: id,
+    windows: state.windows.map((w) => {
+      if (w.id !== id) return w;
+      const restoreBounds = w.restoreBounds || { x: w.x, y: w.y, width: w.width, height: w.height };
+      return clampWindow(
+        {
+          ...w,
+          maximized: false,
+          minimized: false,
+          x: edge === "left" ? 0 : Math.max(0, (state.area?.width || half * 2) - half),
+          y: 0,
+          width: half,
+          height,
+          restoreBounds,
+        },
+        state.area,
+      );
+    }),
+  };
+}
+
+export function cycleRegion(current, direction) {
+  const i = Math.max(0, REGIOES.indexOf(current));
+  const step = direction < 0 ? -1 : 1;
+  return REGIOES[(i + step + REGIOES.length) % REGIOES.length];
+}
+
+export function barItems(state) {
+  return groupBarItems(state).items;
+}
+
+export function focusBarIndex(state, n) {
+  const item = barItems(state)[n - 1];
+  if (!item) return state;
+  return item.type === "tab" ? focusTab(state, item.id) : focusWindow(state, item.id);
+}
+
+export function cycleActive(state, dir) {
+  const items = barItems(state);
+  if (!items.length) return state;
+  const currentId = state.activeWindowId || state.activeTabId;
+  let i = items.findIndex((it) => it.id === currentId);
+  if (i < 0) i = 0;
+  const next = items[(i + (dir < 0 ? -1 : 1) + items.length) % items.length];
+  return next.type === "tab" ? focusTab(state, next.id) : focusWindow(state, next.id);
+}
+
+export function chipsFrom(filters) {
+  return Object.entries(filters || {})
+    .filter(([, value]) => value != null && value !== "" && value !== false && value !== "Todas" && value !== "Todos")
+    .map(([key, value]) => ({ key, value: String(value) }));
+}
+
+export function withoutChip(filters, key) {
+  const next = { ...(filters || {}) };
+  delete next[key];
+  return next;
+}
+
+export function parseDataBr(text) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(text || "").trim());
+  if (!m) return null;
+  const dia = Number(m[1]);
+  const mes = Number(m[2]);
+  const ano = Number(m[3]);
+  const dt = new Date(Date.UTC(ano, mes - 1, dia));
+  if (dt.getUTCFullYear() !== ano || dt.getUTCMonth() !== mes - 1 || dt.getUTCDate() !== dia) return null;
+  return { dia, mes, ano, iso: `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}` };
+}
+
+export function formatDataBr(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  if (!m) return "";
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+export function validationItems(campos, abas = {}) {
+  const items = Object.entries(campos || {}).map(([field, message]) => ({
+    field,
+    message: String(message),
+    tab: abas[field] || "Geral",
+    id: field,
+  }));
+  const text = items.length
+    ? `Corrija ${items.length} ${items.length === 1 ? "campo" : "campos"}: ${items.map((i) => `${i.field} (${i.tab})`).join(", ")}`
+    : "";
+  return { count: items.length, items, firstId: items[0]?.id ?? null, text };
+}
+
+const ALERTA_META = {
+  OS_ATRASADA: { grupo: "Operações/Serviços", regra: "OS abertas com prazo de solução já passado" },
+  CONTRATO_VENCENDO: { grupo: "Contratos", regra: "Contratos com vigência a vencer" },
+  CONTRATO_REAJUSTE: { grupo: "Contratos", regra: "Reajuste de contrato no período" },
+  CERTIFICADO_VENCIDO: { grupo: "Certificados e qualidade", regra: "Certificado vencido" },
+  CERTIFICADO_A_VENCER: { grupo: "Certificados e qualidade", regra: "Certificado a vencer" },
+  PADRAO_CERTIFICADO: { grupo: "Certificados e qualidade", regra: "Certificado de padrão fora da validade" },
+  NC_ESCALONADA: { grupo: "Comunicação", regra: "Não conformidade escalonada" },
+  PLANO_A_VENCER: { grupo: "Operações/Serviços", regra: "Plano de manutenção a vencer" },
+  PLANO_ATRASADO: { grupo: "Operações/Serviços", regra: "Plano de manutenção atrasado" },
+  EQUIPAMENTO: { grupo: "Equipamentos", regra: "Equipamento exige atenção" },
+  PRODUTO: { grupo: "Produtos", regra: "Produto de estoque abaixo do mínimo" },
+};
+
+export function alertaMeta(tipo) {
+  return ALERTA_META[tipo] || { grupo: "Operações/Serviços", regra: "Alerta do sistema" };
+}
+
+export function groupAlerts(items) {
+  const order = ["Operações/Serviços", "Contratos", "Equipamentos", "Produtos", "Certificados e qualidade", "Comunicação"];
+  const map = new Map();
+  for (const item of items || []) {
+    const meta = item.grupo && item.regra ? { grupo: item.grupo, regra: item.regra } : alertaMeta(item.tipo);
+    const row = { ...item, grupo: meta.grupo, regra: item.regra || meta.regra };
+    if (!map.has(row.grupo)) map.set(row.grupo, []);
+    map.get(row.grupo).push(row);
+  }
+  const groups = [];
+  for (const grupo of order) {
+    if (map.has(grupo)) groups.push({ grupo, items: map.get(grupo), total: map.get(grupo).length });
+  }
+  for (const [grupo, list] of map) {
+    if (!order.includes(grupo)) groups.push({ grupo, items: list, total: list.length });
+  }
+  return { groups, total: groups.reduce((n, g) => n + g.total, 0) };
+}
+
+export const MENU_COMANDOS = [
+  { group: "Menu", label: "Ordens de Serviço", hint: "Ordens de Serviço", href: "/os", kind: "menu" },
+  { group: "Menu", label: "Equipamentos", hint: "Equipamentos", href: "/equipamentos", kind: "menu" },
+  { group: "Menu", label: "Planos de Manutenção", hint: "Gestão da Manutenção", href: "/gestao/planos-manutencao", kind: "menu" },
+  { group: "Menu", label: "Início", hint: "Dashboard", href: "/dashboard", kind: "menu" },
+  { group: "Relatório", label: "Relatórios de equipamentos", hint: "Equipamentos · Relatórios", href: "/equipamentos/relatorios", kind: "relatorio" },
+];
+
+export function filterPalette(entries, query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (q.length < 2) return [];
+  return (entries || [])
+    .filter((e) => `${e.group} ${e.label} ${e.hint || ""}`.toLowerCase().includes(q))
+    .slice(0, 20);
+}
+
+export function formatarLinhaAuditoria(row) {
+  if (!row || typeof row !== "object") return "";
+  if (Array.isArray(row.alteracoes)) {
+    return row.alteracoes.map((item) => formatarLinhaAuditoria(item)).filter(Boolean).join(" · ");
+  }
+  const anterior = row.valorAnterior ?? row.de;
+  const novo = row.valorNovo ?? row.para;
+  if (row.campo && (anterior != null || novo != null)) {
+    const a = anterior == null || anterior === "" ? "—" : String(anterior);
+    const b = novo == null || novo === "" ? "—" : String(novo);
+    return `${row.campo}: ${a} → ${b}`;
+  }
+  return row.justificativa || row.resumo || "";
 }
 
 export function groupBarItems(state) {

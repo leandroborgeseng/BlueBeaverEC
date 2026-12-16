@@ -312,6 +312,15 @@ class UpdateEquipamentoDto {
   @IsOptional()
   @IsString()
   criticidadeResponsavelId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  versaoRegistro?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  forcar?: boolean;
 }
 
 class ImportRowDto {

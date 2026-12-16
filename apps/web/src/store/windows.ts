@@ -39,6 +39,15 @@ type Store = WorkspaceData & {
   detachTab: (id: string) => void;
   dockWindow: (id: string) => void;
   setArea: (area: { width: number; height: number }) => void;
+  setPaneScroll: (key: string, scrollTop: number) => void;
+  writeDraft: (ownerKey: string, fields: Record<string, unknown>, meta?: { at?: number; version?: number | null }) => void;
+  discardDraft: (key: string) => void;
+  resolveClose: (id: string, action: "salvar" | "descartar" | "cancelar") => void;
+  clearSaveRequest: () => void;
+  applySnap: (id: string, edge: string) => void;
+  focusBarIndex: (n: number) => void;
+  cycleActive: (dir: number) => void;
+  replaceState: (data: WorkspaceData) => void;
 };
 
 function dataOf(s: Store): WorkspaceData {
@@ -51,6 +60,9 @@ function dataOf(s: Store): WorkspaceData {
     pending: s.pending,
     split: s.split,
     area: s.area,
+    scrolls: s.scrolls,
+    drafts: s.drafts,
+    saveRequest: s.saveRequest,
   };
 }
 
@@ -81,6 +93,15 @@ export const useWorkspaceStore = create<Store>((set) => ({
   detachTab: (id) => set((s) => L.detachTab(dataOf(s), id).state),
   dockWindow: (id) => set((s) => L.dockWindow(dataOf(s), id)),
   setArea: (area) => set((s) => L.setArea(dataOf(s), area)),
+  setPaneScroll: (key, scrollTop) => set((s) => L.setPaneScroll(dataOf(s), key, scrollTop)),
+  writeDraft: (ownerKey, fields, meta) => set((s) => L.writeDraft(dataOf(s), ownerKey, fields, meta)),
+  discardDraft: (key) => set((s) => L.discardDraft(dataOf(s), key)),
+  resolveClose: (id, action) => set((s) => L.resolveClose(dataOf(s), id, action)),
+  clearSaveRequest: () => set((s) => L.clearSaveRequest(dataOf(s))),
+  applySnap: (id, edge) => set((s) => L.applySnap(dataOf(s), id, edge)),
+  focusBarIndex: (n) => set((s) => L.focusBarIndex(dataOf(s), n)),
+  cycleActive: (dir) => set((s) => L.cycleActive(dataOf(s), dir)),
+  replaceState: (data) => set(data),
 }));
 
 export const useWindowStore = useWorkspaceStore;
