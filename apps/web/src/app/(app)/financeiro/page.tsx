@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -46,6 +47,8 @@ export default function FinanceiroPage() {
   }, [agrupar]);
 
   return (
+    <TelaWs titulo="Financeiro">
+
     <div>
       <PageHeader
         title="Financeiro"
@@ -161,5 +164,6 @@ export default function FinanceiroPage() {
         </div>
       </div>
     </div>
+    </TelaWs>
   );
 }

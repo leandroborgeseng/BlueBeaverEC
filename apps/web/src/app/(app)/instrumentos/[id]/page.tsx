@@ -6,6 +6,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { api, downloadApi } from "@/lib/api";
 import { camposObrigatoriosFaltando } from "@/lib/padrao-cadastro";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -366,6 +367,8 @@ export default function InstrumentoDetailPage() {
   }
 
   return (
+    <TelaWs titulo="Padrão">
+
     <div>
       <PageHeader
         title={padrao?.nome ?? "Padrão"}
@@ -957,5 +960,6 @@ export default function InstrumentoDetailPage() {
         </>
       )}
     </div>
+    </TelaWs>
   );
 }
