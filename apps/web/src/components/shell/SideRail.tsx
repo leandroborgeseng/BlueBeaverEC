@@ -109,6 +109,13 @@ const RAIL: RailItem[] = [
         minNivel: PERMISSAO_NIVEL.EDICAO_APROVACAO,
       },
       { label: "Laudos", href: "/laudos", icon: "clipboard", modulo: "laudos" },
+      {
+        label: "Certificados Aguardando Análise",
+        href: "/laudos/analise",
+        icon: "clipboard",
+        modulo: "laudos",
+        minNivel: PERMISSAO_NIVEL.EDICAO_APROVACAO,
+      },
       { label: "Novo Laudo", href: "/laudos/novo", icon: "plus", modulo: "laudos" },
       { label: "Procedimentos de Manutenção", href: "/procedimentos-laudo", icon: "layers", modulo: "laudos" },
       {
