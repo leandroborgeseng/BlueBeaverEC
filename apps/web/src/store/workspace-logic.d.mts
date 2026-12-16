@@ -198,6 +198,17 @@ export function groupAlerts<T extends { tipo?: string; grupo?: string; regra?: s
 };
 export const MENU_COMANDOS: Array<{ group: string; label: string; hint: string; href: string; kind: string }>;
 export function filterPalette<T extends { group: string; label: string; hint?: string }>(entries: T[], query: string): T[];
+export function lookupSugestoes(
+  items: Array<{ id?: string | null; codigo?: string; tag?: string; descricao?: string; nome?: string }>,
+  query: string,
+  limit?: number,
+): Array<{ id: string | null; codigo: string; descricao: string; rotulo: string }>;
+export function destacarTrecho(texto: string, query: string): Array<{ t: string; hit: boolean }>;
+export function lookupTecla(
+  index: number,
+  count: number,
+  key: string,
+): { index: number; acao: "mover" | "fechar" | "escolher" | "nenhuma" };
 export function formatarLinhaAuditoria(row: object | null | undefined): string;
 export function groupBarItems(state: WorkspaceData): {
   grouped: boolean;

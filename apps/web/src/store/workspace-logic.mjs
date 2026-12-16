@@ -810,6 +810,48 @@ export function filterPalette(entries, query) {
     .slice(0, 20);
 }
 
+export function lookupSugestoes(items, query, limit = 8) {
+  const q = String(query || "").trim().toLowerCase();
+  if (q.length < 2) return [];
+  const out = [];
+  for (const item of items || []) {
+    const codigo = String(item.codigo ?? item.tag ?? "");
+    const descricao = String(item.descricao ?? item.nome ?? "");
+    if (!`${codigo} ${descricao}`.toLowerCase().includes(q)) continue;
+    out.push({
+      id: item.id ?? null,
+      codigo,
+      descricao,
+      rotulo: `${codigo} — ${descricao}`,
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export function destacarTrecho(texto, query) {
+  const source = String(texto ?? "");
+  const q = String(query || "").trim();
+  if (q.length < 2) return [{ t: source, hit: false }];
+  const i = source.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return [{ t: source, hit: false }];
+  return [
+    { t: source.slice(0, i), hit: false },
+    { t: source.slice(i, i + q.length), hit: true },
+    { t: source.slice(i + q.length), hit: false },
+  ].filter((p) => p.t);
+}
+
+export function lookupTecla(index, count, key) {
+  const i = Number.isInteger(index) ? index : -1;
+  if (key === "Escape") return { index: -1, acao: "fechar" };
+  if (!count || count <= 0) return { index: -1, acao: "nenhuma" };
+  if (key === "ArrowDown") return { index: Math.min(count - 1, i + 1), acao: "mover" };
+  if (key === "ArrowUp") return { index: i <= 0 ? 0 : i - 1, acao: "mover" };
+  if ((key === "Enter" || key === "Tab") && i >= 0 && i < count) return { index: i, acao: "escolher" };
+  return { index: i, acao: "nenhuma" };
+}
+
 export function formatarLinhaAuditoria(row) {
   if (!row || typeof row !== "object") return "";
   if (Array.isArray(row.alteracoes)) {

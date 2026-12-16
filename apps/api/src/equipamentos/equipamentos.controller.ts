@@ -548,6 +548,8 @@ export class EquipamentosController {
     @Query("centroCusto") centroCusto?: string,
     @Query("inativos") inativos?: string,
     @Query("semInstalacao") semInstalacao?: string,
+    @Query("instalacaoDe") instalacaoDe?: string,
+    @Query("instalacaoAte") instalacaoAte?: string,
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string,
   ) {
@@ -565,6 +567,8 @@ export class EquipamentosController {
       centroCusto,
       inativos: inativos === "1" || inativos === "true" ? true : inativos === "0" || inativos === "false" ? false : undefined,
       semInstalacao: semInstalacao === "1" || semInstalacao === "true",
+      instalacaoDe,
+      instalacaoAte,
       page: page ? Number(page) : 1,
       pageSize: pageSize ? Number(pageSize) : undefined,
     });

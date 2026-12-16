@@ -14,6 +14,7 @@ import {
   Surface,
   fieldStyle,
 } from "@/components/ui/aion-ui";
+import { EquipLookup } from "@/components/ws/EquipLookup";
 
 interface Colaborador {
   id: string;
@@ -139,14 +140,13 @@ export default function NovaOsPage() {
         <form ref={formRef} onSubmit={(e) => void onSubmit(e)} style={{ display: "grid", gap: 12 }}>
           <div>
             <FieldLabel>TAG do equipamento</FieldLabel>
-            <input
-              name="equipamentoTag"
-              placeholder="TAG do equipamento"
+            <EquipLookup
+              codigo={tagInicial}
               required
-              defaultValue={tagInicial}
-              key={tagInicial || "tag"}
-              style={fieldStyle}
-              onBlur={(e) => void onTagBlur(e.target.value)}
+              onCodigo={(codigo, item) => {
+                setTagInicial(codigo);
+                if (item) void onTagBlur(item.codigo);
+              }}
             />
           </div>
           {aviso && (

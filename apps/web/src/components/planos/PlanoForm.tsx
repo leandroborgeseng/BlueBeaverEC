@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { validationItems } from "@/store/workspace-logic.mjs";
+import { EquipLookup } from "@/components/ws/EquipLookup";
 import { useWorkspaceStore } from "@/store/windows";
 import { useRouter } from "next/navigation";
 import { PERMISSAO_NIVEL } from "@aion/shared";
@@ -111,6 +112,8 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
   const [cobertura, setCobertura] = useState<Array<Record<string, unknown>>>([]);
   const [novaData, setNovaData] = useState("");
   const [novoAlvo, setNovoAlvo] = useState("");
+  const [alvoTag, setAlvoTag] = useState("");
+  const [rondaTag, setRondaTag] = useState("");
   const [servico, setServico] = useState("");
   const [horas, setHoras] = useState("01:00");
   const [produto, setProduto] = useState("");
@@ -391,9 +394,19 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
                   {FILTROS_RONDA_EQ.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 {form.rondaEquipamentos === "SELECIONADOS" && (
-                  <select multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
-                    {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
-                  </select>
+                  <>
+                    <select multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
+                      {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
+                    </select>
+                    <EquipLookup
+                      name="rondaEquipamento"
+                      codigo={rondaTag}
+                      onCodigo={(codigo, item) => {
+                        setRondaTag(codigo);
+                        if (item && !rondaEqs.includes(item.id)) setRondaEqs([...rondaEqs, item.id]);
+                      }}
+                    />
+                  </>
                 )}
               </div>
             </div>
@@ -629,12 +642,21 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
           {planoId === "novo" && <Empty text="Salve o plano para incluir equipamentos ou setores." />}
           {planoId !== "novo" && administra && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <select value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
-                <option value="">{form.abrangencia === "EQUIPAMENTOS" ? "Equipamento" : "Setor"}</option>
-                {form.abrangencia === "EQUIPAMENTOS"
-                  ? equips.map((e) => <option key={e.id} value={e.id}>{e.tag} · {e.nome}</option>)
-                  : setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
-              </select>
+              {form.abrangencia === "EQUIPAMENTOS" ? (
+                <EquipLookup
+                  name="coberturaEquipamento"
+                  codigo={alvoTag}
+                  onCodigo={(codigo, item) => {
+                    setAlvoTag(codigo);
+                    setNovoAlvo(item?.id ?? "");
+                  }}
+                />
+              ) : (
+                <select value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
+                  <option value="">Setor</option>
+                  {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+                </select>
+              )}
               <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} style={fieldStyle} />
               <Btn size="sm" onClick={() => {
                 const body = form.abrangencia === "EQUIPAMENTOS"

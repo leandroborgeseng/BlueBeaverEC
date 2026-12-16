@@ -329,6 +329,120 @@
   cursor: pointer;
 }
 
+.bb-windows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.bb-windows:focus {
+  outline: 2px solid var(--bb-focus);
+  outline-offset: -2px;
+}
+
+.bb-windows .bb-win,
+.bb-windows .bb-snap-preview {
+  pointer-events: auto;
+}
+
+.bb-lookup-wrap {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+
+.bb-lookup {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+
+.bb-lookup-code,
+.bb-lookup-desc {
+  height: 26px;
+  border: 1px solid var(--bb-border-control);
+  background: #fff;
+  font-size: 13px;
+  padding: 0 6px;
+}
+
+.bb-lookup-code {
+  width: 96px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  border-right: 0;
+}
+
+.bb-lookup-desc {
+  flex: 1;
+  min-width: 120px;
+  border-right: 0;
+}
+
+.bb-lookup-lupa {
+  width: 28px;
+  border: 1px solid var(--bb-border-control);
+  background: var(--bb-surface-alt);
+  cursor: pointer;
+}
+
+.bb-lookup.is-busy .bb-lookup-lupa {
+  cursor: progress;
+}
+
+.bb-lookup-list {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--bb-border-control);
+  box-shadow: var(--bb-shadow-win-idle);
+  max-height: 240px;
+  overflow: auto;
+}
+
+.bb-lookup-item {
+  padding: 4px 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bb-lookup-item.is-on,
+.bb-lookup-item:hover {
+  background: var(--bb-row-selected, #f3e2cc);
+}
+
+.bb-lookup-item mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+
+.bb-lookup-erro {
+  margin-top: 4px;
+  color: #a00;
+  font-size: 12px;
+}
+
+.bb-lookup-avancada {
+  position: absolute;
+  z-index: 6;
+  top: 30px;
+  left: 0;
+  width: min(420px, 80vw);
+  background: #fff;
+  border: 1px solid var(--bb-border-control);
+  box-shadow: var(--bb-shadow-win-idle);
+  padding: 10px;
+}
+
 .bb-workspace {
   flex: 1;
   min-height: 0;

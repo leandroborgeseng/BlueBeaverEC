@@ -6,8 +6,11 @@ import {
   clearDraftsInStorage,
   cycleActive,
   cycleRegion,
+  destacarTrecho,
   focusBarIndex,
   formatarLinhaAuditoria,
+  lookupSugestoes,
+  lookupTecla,
   gridMove,
   groupAlerts,
   matchShortcut,
@@ -163,9 +166,41 @@ test("atalhos do workspace", () => {
   assert.equal(matchShortcut({ ...base, key: " " }), "grade-consultar");
   assert.equal(matchShortcut({ ...base, key: "Enter" }), "grade-alterar");
   assert.equal(matchShortcut({ ...base, inField: true, key: "ArrowDown" }), null);
+  assert.equal(matchShortcut({ ...base, alt: true, key: "1" }), "barra-1");
   assert.equal(matchShortcut({ ...base, alt: true, key: "2" }), "barra-2");
+  assert.equal(matchShortcut({ ...base, alt: true, key: "3" }), "barra-3");
+  assert.equal(matchShortcut({ ...base, alt: true, key: "PageDown" }), "proxima");
+  assert.equal(matchShortcut({ ...base, alt: true, key: "PageUp" }), "anterior");
   assert.equal(cycleRegion("conteudo", 1), "janelas");
+  assert.equal(cycleRegion("janelas", 1), "barra");
   assert.equal(cycleRegion("menu", -1), "barra");
+});
+
+test("lookup F4 escolhe entre no máximo 8 sugestões", () => {
+  const itens = Array.from({ length: 10 }, (_, n) => ({
+    id: `eq-${n}`,
+    tag: `ZZTESTE-${n}`,
+    nome: n === 3 ? "Bomba ZZTESTE" : `Equipamento ${n}`,
+  }));
+  const lista = lookupSugestoes(itens, "zz", 8);
+  assert.equal(lista.length, 8);
+  assert.equal(lista[0].rotulo, "ZZTESTE-0 — Equipamento 0");
+  assert.equal(lookupSugestoes(itens, "b").length, 0);
+  const bomba = lookupSugestoes(itens, "bomba");
+  assert.equal(bomba.length, 1);
+  assert.equal(bomba[0].codigo, "ZZTESTE-3");
+  assert.deepEqual(destacarTrecho("ZZTESTE-3", "teste"), [
+    { t: "ZZ", hit: false },
+    { t: "TESTE", hit: true },
+    { t: "-3", hit: false },
+  ]);
+  assert.equal(lookupTecla(-1, lista.length, "ArrowDown").index, 0);
+  assert.equal(lookupTecla(0, lista.length, "ArrowDown").acao, "mover");
+  assert.equal(lookupTecla(7, lista.length, "ArrowDown").index, 7);
+  assert.equal(lookupTecla(2, lista.length, "Enter").acao, "escolher");
+  assert.equal(lookupTecla(2, lista.length, "Tab").acao, "escolher");
+  assert.deepEqual(lookupTecla(2, lista.length, "Escape"), { index: -1, acao: "fechar" });
+  assert.equal(matchShortcut({ alt: false, ctrl: false, shift: false, inField: true, key: "F4" }), "lookup");
 });
 
 test("setas da grade e encaixe na borda", () => {

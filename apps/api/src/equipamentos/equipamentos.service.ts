@@ -151,6 +151,8 @@ export class EquipamentosService {
       centroCusto?: string;
       inativos?: boolean;
       semInstalacao?: boolean;
+      instalacaoDe?: string;
+      instalacaoAte?: string;
       page?: number;
       pageSize?: number;
     },
@@ -194,6 +196,17 @@ export class EquipamentosService {
     }
     if (query.semInstalacao) {
       and.push({ dataInstalacao: null });
+    }
+    const dia = /^\d{4}-\d{2}-\d{2}$/;
+    const de = query.instalacaoDe && dia.test(query.instalacaoDe) ? query.instalacaoDe : "";
+    const ate = query.instalacaoAte && dia.test(query.instalacaoAte) ? query.instalacaoAte : "";
+    if (de || ate) {
+      and.push({
+        dataInstalacao: {
+          ...(de ? { gte: new Date(`${de}T00:00:00.000Z`) } : {}),
+          ...(ate ? { lte: new Date(`${ate}T23:59:59.999Z`) } : {}),
+        },
+      });
     }
     if (query.inativos === false && !query.situacao) {
       and.push({ situacao: { notIn: [SituacaoEquipamento.INATIVO, SituacaoEquipamento.ARQUIVADO] } });

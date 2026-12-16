@@ -135,7 +135,11 @@ export function WorkspaceRuntime() {
       }
       if (action === "lookup") {
         e.preventDefault();
-        document.querySelector<HTMLElement>("[data-bb-lookup]")?.click();
+        const ativo = document.activeElement?.closest(".bb-lookup");
+        const lupa =
+          ativo?.querySelector<HTMLElement>("[data-bb-lookup]") ??
+          document.querySelector<HTMLElement>(".bb-lookup [data-bb-lookup]");
+        lupa?.click();
         return;
       }
       if (action === "regiao-proxima" || action === "regiao-anterior") {

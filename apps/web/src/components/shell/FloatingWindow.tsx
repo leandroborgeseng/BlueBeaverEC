@@ -44,7 +44,7 @@ export function FloatingWindowLayer() {
   }, [activeWindowId, toggleMode]);
 
   return (
-    <>
+    <div className="bb-windows" data-bb-region="janelas" tabIndex={-1} role="region" aria-label="Janelas">
       {windows
         .filter((w) => !w.minimized)
         .map((w) => (
@@ -83,7 +83,7 @@ export function FloatingWindowLayer() {
             onDirty={(count) => setDirty(w.id, count > 0, count)}
           />
         ))}
-    </>
+    </div>
   );
 }
 

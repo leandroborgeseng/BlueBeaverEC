@@ -7,7 +7,7 @@ import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
-import { chipsFrom } from "@/store/workspace-logic.mjs";
+import { chipsFrom, gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
 import {
   Badge,
   Btn,
@@ -411,7 +411,25 @@ export default function PlanosManutencaoScreen() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 1fr) minmax(320px, 1.3fr)", gap: 16 }}>
-        <div>
+        <div
+          onKeyDown={(e) => {
+            if (e.defaultPrevented) return;
+            const target = e.target as HTMLElement;
+            const inField = target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA";
+            const action = matchShortcut({ key: e.key, alt: e.altKey, ctrl: e.ctrlKey, shift: e.shiftKey, inField });
+            if (action === "grade-baixo" || action === "grade-cima") {
+              e.preventDefault();
+              const next = gridMove(items.findIndex((p) => p.id === sel), items.length, action);
+              if (next >= 0) setSel(items[next].id);
+            } else if (action === "grade-alterar" && selecionado) {
+              e.preventDefault();
+              abrirPlano(selecionado, "alterar");
+            } else if (action === "grade-consultar" && selecionado) {
+              e.preventDefault();
+              abrirPlano(selecionado, "consultar");
+            }
+          }}
+        >
           {grupos.length === 0 && <Empty text="Nenhum plano com esses filtros." />}
           {grupos.map(([oficinaNome, planos]) => (
             <details key={oficinaNome} open style={{ marginBottom: 8 }}>

@@ -303,7 +303,6 @@ export default function OsListaScreen() {
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
             placeholder="Ex: ZZTESTE, OS, equipamento…"
-            data-bb-lookup=""
             style={fieldStyle}
           />
         </div>

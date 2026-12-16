@@ -47,7 +47,7 @@ export function TabBar() {
   }
 
   return (
-    <div className="bb-tabs" data-bb-region="abas">
+    <div className="bb-tabs" data-bb-region="abas" tabIndex={-1}>
       <div className="bb-tabs-track">
         <div className="bb-tabs-scroll" role="tablist" aria-label="Abas abertas">
           {visible.map((tab) => {
