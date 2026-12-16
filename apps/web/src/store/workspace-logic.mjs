@@ -23,10 +23,11 @@ export const SIZE_BY_KIND = {
   fornecedor: { width: 560, height: 440 },
   colaborador: { width: 640, height: 520 },
   procedimento: { width: 860, height: 640 },
+  padrao: { width: 980, height: 640 },
   aba: { width: 960, height: 640 },
 };
 
-const RECORD_KINDS = new Set(["os", "equipamento", "plano", "laudo"]);
+const RECORD_KINDS = new Set(["os", "equipamento", "plano", "laudo", "procedimento", "padrao"]);
 
 let seq = 0;
 
@@ -58,6 +59,8 @@ export function recordKey(kind, payload) {
   if (kind === "equipamento" && payload.tag) return `equipamento:${payload.tag}`;
   if (kind === "plano" && payload.id) return `plano:${payload.id}`;
   if (kind === "laudo" && payload.id) return `laudo:${payload.id}`;
+  if (kind === "procedimento" && payload.id) return `procedimento:${payload.id}`;
+  if (kind === "padrao" && payload.id) return `padrao:${payload.id}`;
   if (kind === "log" && payload.ownerKind && payload.ownerId != null) return `log:${payload.ownerKind}:${payload.ownerId}`;
   if (kind === "propriedades" && payload.ownerKind && payload.ownerId != null) {
     return `propriedades:${payload.ownerKind}:${payload.ownerId}`;
@@ -78,6 +81,8 @@ export function moduleOfWindow(win) {
   if (kind === "equipamento") return "Equipamentos";
   if (kind === "plano") return "Planos de Manutenção";
   if (kind === "laudo") return "Laudos";
+  if (kind === "procedimento") return "Procedimentos de Manutenção";
+  if (kind === "padrao") return "Rastreabilidade dos Padrões";
   if (kind === "aba") return win.payload?.module || "Telas";
   return "Outros";
 }

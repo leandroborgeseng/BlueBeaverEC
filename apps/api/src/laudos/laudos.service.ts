@@ -20,6 +20,9 @@ import {
   snapshotInstrumentoNaData,
   bloqueiosMetrologicosPadrao,
   statusCertificadoNaData,
+} from "./laudo-regras";
+import { mensagemBloqueioPadraoLaudoNovo } from "./padrao-regras";
+import {
   tituloDocumentoTecnico,
   type ItemChecklistModelo,
   type PontoPadraoCert,
@@ -134,7 +137,7 @@ export class LaudosService {
 
     const dataExecucao = new Date();
     const instrumentoSnap = data.instrumentoId
-      ? await this.montarInstrumentoSnapshot(user.estabelecimentoId, data.instrumentoId, dataExecucao, true)
+      ? await this.montarInstrumentoSnapshot(user.estabelecimentoId, data.instrumentoId, dataExecucao, true, { sempre: true })
       : null;
 
     const modeloItens = ((versaoProc?.itens ?? procedimento?.itens) as ItemChecklistModelo[] | undefined) ?? [];
@@ -273,6 +276,7 @@ export class LaudosService {
         data.instrumentoId,
         laudo.dataExecucao,
         true,
+        { sempre: true },
       );
     }
 
@@ -321,6 +325,9 @@ export class LaudosService {
     );
     if (bloqueios.length) {
       throw new BadRequestException(`Certificado do padrão incompleto: ${bloqueios.join("; ")}`);
+    }
+    if (laudo.instrumentoId) {
+      await this.montarInstrumentoSnapshot(user.estabelecimentoId, laudo.instrumentoId, laudo.dataExecucao, true, { sempre: true });
     }
 
     const modeloItens = this.itensDoModelo(laudo.procedimentoSnapshot, laudo.procedimento?.itens);
@@ -1077,6 +1084,7 @@ export class LaudosService {
     instrumentoId: string,
     dataServico: Date,
     bloquearSePolitica: boolean,
+    opts?: { sempre?: boolean },
   ) {
     const org = await this.prisma.estabelecimento.findUnique({
       where: { id: estabelecimentoId },
@@ -1102,7 +1110,20 @@ export class LaudosService {
       diasAlerta,
     });
     const st = snap.certificado?.statusNaData ?? "SEM_CERTIFICADO";
-    if (bloquearSePolitica && org?.bloquearPadraoVencido !== false && (st === "VENCIDO" || st === "SEM_CERTIFICADO")) {
+    const sempre = opts?.sempre === true;
+    if ((sempre || (bloquearSePolitica && org?.bloquearPadraoVencido !== false)) && (st === "VENCIDO" || st === "SEM_CERTIFICADO")) {
+      if (sempre) {
+        const cert = snap.certificado as { numero?: string | null; dataValidade?: string | null } | null;
+        throw new BadRequestException(
+          mensagemBloqueioPadraoLaudoNovo({
+            nome: inst.nome,
+            nSerie: inst.nSerie,
+            semCertificado: st === "SEM_CERTIFICADO",
+            certificadoNumero: cert?.numero ?? inst.certificadoNumero,
+            validade: cert?.dataValidade ?? inst.certificadoValidade,
+          }),
+        );
+      }
       throw new ForbiddenException(
         st === "VENCIDO"
           ? "Instrumento com certificado vencido na data do serviço — política do hospital impede o uso"

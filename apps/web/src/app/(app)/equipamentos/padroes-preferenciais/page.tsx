@@ -22,6 +22,7 @@ interface Inst {
   fabricante?: string | null;
   modelo?: string | null;
   tipoAnalisador?: string | null;
+  certificadoStatus?: string;
 }
 
 interface Pref {
@@ -163,7 +164,14 @@ export default function PadroesPreferenciaisPage() {
       >
         {filtrados.map((tipo, i) => (
           <tr key={tipo} style={zebraRow(i, false, { cursor: "default" })}>
-            <td style={td}>{tipo}</td>
+            <td style={td}>
+              {tipo}
+              {instrumentos.find((i) => i.id === escolha[tipo])?.certificadoStatus === "VENCIDO" && (
+                <span style={{ marginLeft: 8, fontSize: 11, padding: "1px 6px", borderRadius: 4, background: "#fde8e8", color: "#8a1f1f" }}>
+                  Certificado vencido
+                </span>
+              )}
+            </td>
             <td style={{ ...td, whiteSpace: "normal" }}>
               <select
                 value={escolha[tipo] ?? ""}
@@ -175,6 +183,7 @@ export default function PadroesPreferenciaisPage() {
                 {instrumentos.map((inst) => (
                   <option key={inst.id} value={inst.id}>
                     {labelInst(inst)}
+                    {inst.certificadoStatus === "VENCIDO" ? " · vencido" : ""}
                   </option>
                 ))}
               </select>

@@ -4530,6 +4530,21 @@
     }
   },
   {
+    "route": "/procedimentos-laudo/:id/duplicar",
+    "method": "POST",
+    "handler": "ProcedimentosController.duplicar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
     "route": "/procedimentos-laudo/:id/inativar",
     "method": "POST",
     "handler": "ProcedimentosController.inativar",
@@ -4572,6 +4587,36 @@
       "TECNICO_RESTRITO": "NEGADO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/procedimentos-laudo/:id/log",
+    "method": "GET",
+    "handler": "ProcedimentosController.log",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/procedimentos-laudo/:id/planos",
+    "method": "GET",
+    "handler": "ProcedimentosController.planos",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
     }
   },
   {
@@ -4707,6 +4752,21 @@
       "TECNICO_RESTRITO": "NEGADO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/procedimentos-laudo/arvore",
+    "method": "GET",
+    "handler": "ProcedimentosController.arvore",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
     }
   },
   {

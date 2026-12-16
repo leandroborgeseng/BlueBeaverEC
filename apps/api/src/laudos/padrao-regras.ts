@@ -2,7 +2,7 @@
  * Regras puras de padrões rastreáveis (E1 — laudos v2, critérios 1 a 4).
  * Sem acesso a banco: testáveis com `tsx --test`.
  */
-import { dataCivilDeData, dataCivilDeInstante, diasCivisEntre } from "@aion/shared";
+import { dataCivilDeData, dataCivilDeInstante, diasCivisEntre, formatarDataCivil } from "@aion/shared";
 import { statusCertificadoNaData, type StatusCertificadoNaData } from "./laudo-regras";
 
 export const DIAS_ALERTA_PADRAO = 60;
@@ -136,6 +136,8 @@ export type CandidatoPadrao = {
   id: string;
   tipoAnalisador?: string | null;
   selecionavel: boolean;
+  nome?: string | null;
+  nSerie?: string | null;
 };
 
 export type SugestaoPadrao = {
@@ -157,25 +159,42 @@ export function sugerirPadrao(
   const t = (tipo ?? "").trim().toLowerCase();
   if (!t) return { instrumentoId: null, origem: "NENHUM", aviso: null };
   const pref = preferenciais.find((p) => p.tipo.trim().toLowerCase() === t);
-  if (pref) {
-    const c = candidatos.find((x) => x.id === pref.instrumentoId);
-    if (c?.selecionavel) return { instrumentoId: c.id, origem: "PREFERENCIAL", aviso: null };
-  }
+  const prefCand = pref ? candidatos.find((x) => x.id === pref.instrumentoId) : undefined;
+  if (pref && prefCand?.selecionavel) return { instrumentoId: prefCand.id, origem: "PREFERENCIAL", aviso: null };
+  const avisoVencido = prefCand?.nome?.trim() ? `Preferencial ${prefCand.nome.trim()} com certificado vencido. ` : "";
   const mesmo = candidatos.find((x) => x.selecionavel && (x.tipoAnalisador ?? "").trim().toLowerCase() === t);
   if (mesmo) {
     return {
       instrumentoId: mesmo.id,
       origem: "MESMO_TIPO",
       aviso: pref
-        ? "O padrão preferencial não está disponível (certificado vencido ou sem pontos); sugerido outro do mesmo tipo."
+        ? `${avisoVencido}O padrão preferencial não está disponível (certificado vencido ou sem pontos); sugerido outro do mesmo tipo.`
         : "Sem padrão preferencial para este tipo; sugerido um padrão do mesmo tipo.",
     };
   }
   return {
     instrumentoId: null,
     origem: "NENHUM",
-    aviso: pref ? "O padrão preferencial não está disponível e não há outro válido do mesmo tipo." : null,
+    aviso: pref
+      ? `${avisoVencido}O padrão preferencial não está disponível e não há outro válido do mesmo tipo.`
+      : null,
   };
+}
+
+/** D4 / RN-L15 — mensagem de bloqueio de padrão vencido ou sem certificado em laudo novo. */
+export function mensagemBloqueioPadraoLaudoNovo(p: {
+  nome: string;
+  nSerie: string;
+  certificadoNumero?: string | null;
+  validade?: Date | string | null;
+  semCertificado?: boolean;
+}): string {
+  if (p.semCertificado) {
+    return `Padrão ${p.nome} (NS ${p.nSerie}): sem certificado na data de execução. Cadastre o certificado vigente ou escolha outro padrão.`;
+  }
+  const numero = p.certificadoNumero?.trim() || "s/n";
+  const data = formatarDataCivil(p.validade ?? null);
+  return `Padrão ${p.nome} (NS ${p.nSerie}): certificado ${numero} vencido em ${data}. Cadastre o certificado vigente ou escolha outro padrão.`;
 }
 
 /** Chave de comparação de tipo de analisador (sem acento, caixa ou pontuação). */

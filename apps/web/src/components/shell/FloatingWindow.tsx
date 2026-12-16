@@ -5,6 +5,10 @@ import { EquipamentoEditor } from "@/components/shell/editors/EquipamentoEditor"
 import { LaudoEditor } from "@/components/shell/editors/LaudoEditor";
 import { OsEditor } from "@/components/shell/editors/OsEditor";
 import { PlanoForm } from "@/components/planos/PlanoForm";
+import { ProcedimentoEditor } from "@/components/procedimentos/ProcedimentoEditor";
+import { PadraoJanela } from "@/components/laudos/PadraoJanela";
+import { temPermissaoEspecial, PERMISSAO_NIVEL, temPermissao } from "@aion/shared";
+import { useSession } from "@/lib/session";
 import { LogPanel, PropriedadesPanel } from "@/components/ws/RecordPanels";
 import { isRecordKind } from "@/store/workspace-logic.mjs";
 import { useWorkspaceStore, type FloatingWin } from "@/store/windows";
@@ -228,6 +232,13 @@ function WindowFrame({
   );
 }
 
+function ProcedimentoNaJanela({ id, onClose }: { id: string; onClose: () => void }) {
+  const sessao = useSession();
+  const podePublicar = temPermissaoEspecial(sessao?.permissoesEspeciais, "procedimento.publicar");
+  const podeAprovar = temPermissao(sessao?.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO);
+  return <ProcedimentoEditor procId={id} podePublicar={podePublicar} podeAprovar={podeAprovar} onFechar={onClose} />;
+}
+
 function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void }) {
   const payload = win.payload ?? {};
   if (win.kind === "aba") {
@@ -247,6 +258,12 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
   }
   if (win.kind === "plano" && payload.id) {
     return <PlanoForm planoId={String(payload.id)} />;
+  }
+  if (win.kind === "procedimento" && payload.id) {
+    return <ProcedimentoNaJanela id={String(payload.id)} onClose={onClose} />;
+  }
+  if (win.kind === "padrao" && payload.id) {
+    return <PadraoJanela id={String(payload.id)} />;
   }
   if (win.kind === "laudo") {
     return (

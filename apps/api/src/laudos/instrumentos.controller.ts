@@ -209,6 +209,14 @@ export class CreateCertificadoDto {
   laboratorioAcreditacao?: string;
 
   @IsOptional()
+  @IsString()
+  rastreabilidade?: string;
+
+  @IsOptional()
+  @IsString()
+  emissorFornecedorId?: string;
+
+  @IsOptional()
   @IsNumber()
   fatorAbrangencia?: number;
 

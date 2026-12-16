@@ -68,6 +68,18 @@ export class RascunhoDto {
   @IsOptional() @IsObject() certificadoCfg?: Record<string, unknown>;
   @IsOptional() @IsString() criterioReferencia?: string | null;
   @IsOptional() @IsString() criterioVersao?: string | null;
+  @IsOptional() @IsInt() validadePadraoValor?: number | null;
+  @IsOptional() @IsString() validadePadraoUnidade?: string | null;
+}
+
+class DuplicarDto {
+  @IsString()
+  @MinLength(1)
+  codigo!: string;
+
+  @IsOptional()
+  @IsString()
+  versaoId?: string;
 }
 
 export class PublicarDto {
@@ -97,6 +109,22 @@ export class ProcedimentosController {
   @Get()
   list(@CurrentUser() user: AuthUser, @Query("tipo") tipo?: TipoLaudo, @Query("inativos") inativos?: string) {
     return this.procedimentos.list(user.estabelecimentoId, tipo, inativos === "1" || inativos === "true");
+  }
+
+  @Get("arvore")
+  arvore(
+    @CurrentUser() user: AuthUser,
+    @Query("q") q?: string,
+    @Query("modeloId") modeloId?: string,
+    @Query("somenteNaoPublicados") somenteNaoPublicados?: string,
+    @Query("situacao") situacao?: string,
+  ) {
+    return this.procedimentos.arvore(user.estabelecimentoId, {
+      q,
+      modeloId,
+      somenteNaoPublicados: somenteNaoPublicados === "1" || somenteNaoPublicados === "true",
+      situacao,
+    });
   }
 
   @Get(":id")
@@ -198,5 +226,21 @@ export class ProcedimentosController {
   @Post(":id/planos")
   vincularPlano(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: VincularPlanoDto) {
     return this.procedimentos.vincularPlano(user, id, body.planoTesteId);
+  }
+
+  @Get(":id/planos")
+  planos(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.procedimentos.planosVinculados(user.estabelecimentoId, id);
+  }
+
+  @Get(":id/log")
+  log(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.procedimentos.log(user.estabelecimentoId, id);
+  }
+
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO)
+  @Post(":id/duplicar")
+  duplicar(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: DuplicarDto) {
+    return this.procedimentos.duplicar(user, id, body);
   }
 }

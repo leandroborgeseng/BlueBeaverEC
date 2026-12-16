@@ -17,6 +17,7 @@ export type WindowKind =
   | "fornecedor"
   | "colaborador"
   | "procedimento"
+  | "padrao"
   | "plano"
   | "log"
   | "propriedades"

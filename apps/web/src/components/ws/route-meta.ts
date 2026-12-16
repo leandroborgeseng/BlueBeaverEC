@@ -18,7 +18,7 @@ const TITLES: Record<string, { title: string; module: string }> = {
   "/equipamentos/ficha-vida": { title: "Ficha Vida", module: "Equipamentos" },
   "/laudos": { title: "Laudos", module: "Equipamentos" },
   "/laudos/novo": { title: "Novo Laudo", module: "Equipamentos" },
-  "/procedimentos-laudo": { title: "Procedimentos de Laudo", module: "Equipamentos" },
+  "/procedimentos-laudo": { title: "Procedimentos de Manutenção", module: "Equipamentos" },
   "/os": { title: "Ordens de Serviço", module: "Ordens de Serviço" },
   "/os/area": { title: "Área de trabalho", module: "Ordens de Serviço" },
   "/os/nova": { title: "Nova OS", module: "Ordens de Serviço" },

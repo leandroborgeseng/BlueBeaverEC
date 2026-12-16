@@ -17,6 +17,7 @@ import {
   podeEditarModulo,
   resolverHeranca,
   rotuloProcedimento,
+  rotuloVersaoProcedimento,
   temPermissao,
   temPermissaoEspecial,
   validarFormaArvore,
@@ -60,6 +61,8 @@ export type RascunhoInput = {
   certificadoCfg?: Record<string, unknown> | null;
   criterioReferencia?: string | null;
   criterioVersao?: string | null;
+  validadePadraoValor?: number | null;
+  validadePadraoUnidade?: string | null;
 };
 
 const SELECT_VERSAO_RESUMO = {
@@ -236,6 +239,8 @@ export class ProcedimentosService {
           itens: [],
           arvore: arvore as object,
           certificadoCfg: (base?.certificadoCfg as object) ?? undefined,
+          validadePadraoValor: base?.validadePadraoValor ?? null,
+          validadePadraoUnidade: base?.validadePadraoUnidade ?? null,
           createdById: user.userId,
           createdByNome: autor,
           atualizadoEm: new Date(),
@@ -286,10 +291,13 @@ export class ProcedimentosService {
         ...(data.certificadoCfg !== undefined ? { certificadoCfg: (data.certificadoCfg ?? {}) as object } : {}),
         ...(data.criterioReferencia !== undefined ? { criterioReferencia: data.criterioReferencia?.trim() || null } : {}),
         ...(data.criterioVersao !== undefined ? { criterioVersao: data.criterioVersao?.trim() || null } : {}),
+        ...(data.validadePadraoValor !== undefined ? { validadePadraoValor: data.validadePadraoValor } : {}),
+        ...(data.validadePadraoUnidade !== undefined ? { validadePadraoUnidade: data.validadePadraoUnidade?.trim() || null } : {}),
         atualizadoEm: agora,
       },
     });
     if (r.count !== 1) throw new ConflictException(MSG_CONFLITO_RASCUNHO);
+    await this.registrarAlteracoes(user, proc.id, v as unknown as Record<string, unknown>, data);
     const salvo = await this.prisma.procedimentoLaudoVersao.findUnique({ where: { id: v.id } });
     const aviso = avisoTituloIncoerente(salvo?.tipoDocumento, (salvo?.certificadoCfg as { tituloImpresso?: string } | null)?.tituloImpresso ?? null);
     return { ...salvo, avisos: aviso ? [aviso] : [] };
@@ -613,5 +621,263 @@ export class ProcedimentosService {
     const proc = await this.prisma.procedimentoLaudo.findFirst({ where: { id, estabelecimentoId } });
     if (!proc) throw new NotFoundException("Procedimento não encontrado");
     return proc;
+  }
+
+  /** RN-L3: árvore modelo → procedimentos → versões, com os rótulos de publicação. */
+  async arvore(
+    estabelecimentoId: string,
+    filtro: { q?: string; modeloId?: string; somenteNaoPublicados?: boolean; situacao?: string } = {},
+  ) {
+    const situacao = (filtro.situacao ?? "ATIVO").toUpperCase();
+    const procs = await this.prisma.procedimentoLaudo.findMany({
+      where: {
+        estabelecimentoId,
+        ...(situacao === "DESATIVADO" ? { ativo: false } : situacao === "AMBOS" ? {} : { ativo: true }),
+        ...(filtro.modeloId ? { OR: [{ id: filtro.modeloId }, { paiId: filtro.modeloId }] } : {}),
+      },
+      include: {
+        historico: {
+          orderBy: { versao: "desc" },
+          select: { id: true, versao: true, status: true, publicadoEm: true, tituloLaudo: true, codigo: true },
+        },
+        pai: { select: { id: true, codigo: true, nome: true } },
+      },
+    });
+    const q = filtro.q?.trim().toLowerCase() ?? "";
+    const lista = procs
+      .filter((p) => {
+        if (!q) return true;
+        const blob = `${p.codigo ?? ""} ${p.nome}`.toLowerCase();
+        return blob.includes(q);
+      })
+      .map((p) => {
+        const versoes = (p.historico ?? [])
+          .filter((v) => (filtro.somenteNaoPublicados ? v.status === StatusProcedimentoVersao.RASCUNHO : true))
+          .map((v) => ({
+            id: v.id,
+            versao: v.versao,
+            status: v.status,
+            rotulo: rotuloVersaoProcedimento(v),
+            publicadoEm: v.publicadoEm,
+          }));
+        return {
+          id: p.id,
+          codigo: p.codigo,
+          nome: p.nome,
+          tipo: p.tipo,
+          ativo: p.ativo,
+          generico: p.generico,
+          paiId: p.paiId,
+          rascunhoId: versoes.find((v) => v.status === StatusProcedimentoVersao.RASCUNHO)?.id ?? null,
+          versaoPublicadaId: p.versaoPublicadaId,
+          versoes,
+        };
+      })
+      .filter((p) => (filtro.somenteNaoPublicados ? p.versoes.length > 0 : true));
+    const ids = new Set(lista.map((p) => p.id));
+    const porPai = new Map<string, typeof lista>();
+    for (const p of lista) {
+      const chave = p.paiId && ids.has(p.paiId) ? p.paiId : "";
+      const arr = porPai.get(chave) ?? [];
+      arr.push(p);
+      porPai.set(chave, arr);
+    }
+    const montar = (id: string): Array<(typeof lista)[number] & { filhos: unknown[] }> =>
+      (porPai.get(id) ?? [])
+        .sort((a, b) => (a.codigo ?? a.nome).localeCompare(b.codigo ?? b.nome, "pt-BR"))
+        .map((p) => ({ ...p, filhos: montar(p.id) }));
+    return { procedimentos: montar("") };
+  }
+
+  /** RN-L6: procedimento novo em rascunho v1.0 com a árvore da versão escolhida. */
+  async duplicar(user: AuthUser, id: string, data: { codigo: string; versaoId?: string | null }) {
+    if (!podeEditarModulo(user.perfil, user.permissoesModulos, "laudos")) throw new ForbiddenException();
+    const proc = await this.findOwned(user.estabelecimentoId, id);
+    const codigo = data.codigo?.trim();
+    if (!codigo) throw new BadRequestException("Informe o código do procedimento.");
+    await this.assertCodigoLivre(user.estabelecimentoId, codigo, null);
+    const origem = data.versaoId
+      ? await this.versao(user.estabelecimentoId, id, data.versaoId)
+      : proc.versaoPublicadaId
+        ? await this.prisma.procedimentoLaudoVersao.findFirst({ where: { id: proc.versaoPublicadaId, procedimentoId: proc.id } })
+        : await this.prisma.procedimentoLaudoVersao.findFirst({
+            where: { procedimentoId: proc.id, status: StatusProcedimentoVersao.RASCUNHO },
+          });
+    if (!origem) throw new NotFoundException("Versão de origem não encontrada");
+    const autor = await this.autorNome(user);
+    const titulo = `${origem.tituloLaudo ?? proc.nome} (cópia)`;
+    const criado = await this.prisma
+      .$transaction(async (tx) => {
+        const novo = await tx.procedimentoLaudo.create({
+          data: {
+            estabelecimentoId: user.estabelecimentoId,
+            nome: titulo,
+            codigo,
+            tipo: origem.tipo ?? proc.tipo,
+            generico: origem.generico ?? proc.generico ?? false,
+            validadeMeses: origem.validadeMeses ?? proc.validadeMeses,
+            itens: [],
+            versao: 1,
+            paiId: origem.paiId ?? null,
+          },
+        });
+        const versao = await tx.procedimentoLaudoVersao.create({
+          data: {
+            estabelecimentoId: user.estabelecimentoId,
+            procedimentoId: novo.id,
+            versao: 1,
+            status: StatusProcedimentoVersao.RASCUNHO,
+            nome: titulo,
+            codigo,
+            tituloLaudo: titulo,
+            tipo: origem.tipo ?? proc.tipo,
+            tipoDocumento: origem.tipoDocumento ?? null,
+            generico: origem.generico ?? false,
+            norma: origem.norma ?? null,
+            paiId: origem.paiId ?? null,
+            validadeMeses: origem.validadeMeses ?? proc.validadeMeses,
+            validadePadraoValor: origem.validadePadraoValor ?? null,
+            validadePadraoUnidade: origem.validadePadraoUnidade ?? null,
+            criterioReferencia: origem.criterioReferencia ?? null,
+            criterioVersao: origem.criterioVersao ?? null,
+            itens: [],
+            arvore: (origem.arvore as object) ?? { nos: [] },
+            certificadoCfg: (origem.certificadoCfg as object) ?? undefined,
+            createdById: user.userId,
+            createdByNome: autor,
+            atualizadoEm: new Date(),
+          },
+        });
+        return { ...novo, rascunho: versao };
+      })
+      .catch((e) => this.mapUnique(e, codigo));
+    await this.prisma.logAcesso.create({
+      data: {
+        usuarioId: user.userId,
+        acao: "PROCEDIMENTO_DUPLICADO",
+        detalhe: JSON.stringify({
+          estabelecimentoId: user.estabelecimentoId,
+          procedimentoId: criado.id,
+          origemId: proc.id,
+          versaoOrigemId: origem.id,
+          codigo,
+          campo: "procedimento",
+          antes: proc.codigo,
+          depois: codigo,
+          autor,
+          versao: 1,
+        }),
+      },
+    });
+    return criado;
+  }
+
+  /** Aba Plano de Manutenção: só leitura dos planos já vinculados. */
+  async planosVinculados(estabelecimentoId: string, id: string) {
+    const proc = await this.findOwned(estabelecimentoId, id);
+    const [cabecalhos, itens, legados] = await Promise.all([
+      this.prisma.planoManutencao.findMany({
+        where: { estabelecimentoId, procedimentoId: proc.id },
+        select: { id: true, codigo: true, descricao: true, status: true },
+        orderBy: { codigo: "asc" },
+      }),
+      this.prisma.planoManutencaoItem.findMany({
+        where: { procedimentoId: proc.id },
+        select: { id: true, planoId: true, equipamentoId: true },
+      }),
+      this.prisma.planoTeste.findMany({
+        where: { procedimentoId: proc.id },
+        select: { id: true, tipoTeste: true, procedimentoCodigo: true },
+      }),
+    ]);
+    return { cabecalhos, itens, legados };
+  }
+
+  /** RN-L12: campo, valor anterior, valor novo, autor, data e versão. */
+  async log(estabelecimentoId: string, id: string) {
+    const proc = await this.findOwned(estabelecimentoId, id);
+    const acoes = [
+      "PROCEDIMENTO_PUBLICADO",
+      "PROCEDIMENTO_INATIVADO",
+      "PROCEDIMENTO_REATIVADO",
+      "PROCEDIMENTO_ALTERADO",
+      "PROCEDIMENTO_DUPLICADO",
+    ];
+    const rows = await this.prisma.logAcesso.findMany({
+      where: { acao: { in: acoes } },
+      orderBy: { createdAt: "desc" },
+      take: 400,
+    });
+    const usuarios = await this.prisma.usuario.findMany({ select: { id: true, nome: true } });
+    const nomes = new Map(usuarios.map((u) => [u.id, u.nome]));
+    const itens = rows
+      .map((r) => {
+        let det: Record<string, unknown> = {};
+        try {
+          det = JSON.parse(r.detalhe ?? "{}") as Record<string, unknown>;
+        } catch {
+          det = {};
+        }
+        return { r, det };
+      })
+      .filter(({ det }) => det.procedimentoId === proc.id || det.origemId === proc.id)
+      .map(({ r, det }) => ({
+        id: r.id,
+        createdAt: r.createdAt,
+        acao: r.acao,
+        autor: (det.autor as string) || nomes.get(r.usuarioId ?? "") || "—",
+        versao: det.versao ?? null,
+        campo: (det.campo as string) ?? r.acao,
+        antes: det.antes ?? null,
+        depois: det.depois ?? null,
+      }));
+    return { items: itens };
+  }
+
+  private async registrarAlteracoes(user: AuthUser, procedimentoId: string, antes: Record<string, unknown>, data: RascunhoInput) {
+    const campos: Array<[string, unknown, unknown]> = [];
+    const pegar = (campo: string, novo: unknown, anterior: unknown) => {
+      if (novo === undefined) return;
+      const a = anterior ?? null;
+      const b = novo ?? null;
+      if (JSON.stringify(a) !== JSON.stringify(b)) campos.push([campo, a, b]);
+    };
+    pegar("codigo", data.codigo?.trim(), antes.codigo);
+    pegar("tituloLaudo", data.tituloLaudo?.trim(), antes.tituloLaudo);
+    pegar("tipoDocumento", data.tipoDocumento, antes.tipoDocumento);
+    pegar("generico", data.generico, antes.generico);
+    pegar("validadeMeses", data.validadeMeses, antes.validadeMeses);
+    pegar("norma", data.norma === undefined ? undefined : data.norma?.trim() || null, antes.norma);
+    pegar("paiId", data.paiId === undefined ? undefined : data.paiId || null, antes.paiId);
+    pegar("arvore", data.arvore, antes.arvore);
+    pegar("certificadoCfg", data.certificadoCfg, antes.certificadoCfg);
+    pegar("criterioReferencia", data.criterioReferencia === undefined ? undefined : data.criterioReferencia?.trim() || null, antes.criterioReferencia);
+    pegar("criterioVersao", data.criterioVersao === undefined ? undefined : data.criterioVersao?.trim() || null, antes.criterioVersao);
+    pegar("validadePadraoValor", data.validadePadraoValor, antes.validadePadraoValor);
+    pegar("validadePadraoUnidade", data.validadePadraoUnidade === undefined ? undefined : data.validadePadraoUnidade?.trim() || null, antes.validadePadraoUnidade);
+    if (!campos.length) return;
+    const autor = await this.autorNome(user);
+    const curto = (v: unknown) => {
+      const s = typeof v === "string" ? v : JSON.stringify(v);
+      if (s == null) return null;
+      return s.length > 500 ? `${s.slice(0, 500)}…` : s;
+    };
+    await this.prisma.logAcesso.create({
+      data: {
+        usuarioId: user.userId,
+        acao: "PROCEDIMENTO_ALTERADO",
+        detalhe: JSON.stringify({
+          estabelecimentoId: user.estabelecimentoId,
+          procedimentoId,
+          versaoId: antes.id,
+          versao: antes.versao,
+          autor,
+          alteracoes: campos.map(([campo, a, b]) => ({ campo, antes: curto(a), depois: curto(b) })),
+          campo: campos.map(([c]) => c).join(", "),
+          antes: curto(campos[0][1]),
+          depois: curto(campos[0][2]),
+        }),
+      },
+    });
   }
 }

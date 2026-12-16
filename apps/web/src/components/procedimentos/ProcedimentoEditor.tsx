@@ -13,6 +13,7 @@ import {
   itensDaArvore,
   localizarNo,
   rotuloProcedimento,
+  rotuloVersaoProcedimento,
   type ArvoreProcedimento,
   type CertificadoCfg,
   type NoArvore,
@@ -33,6 +34,8 @@ type Versao = {
   tipoDocumento: "LAUDO" | "CERTIFICADO" | null;
   generico: boolean | null;
   validadeMeses: number;
+  validadePadraoValor?: number | null;
+  validadePadraoUnidade?: string | null;
   norma: string | null;
   paiId: string | null;
   arvore: ArvoreProcedimento | null;
@@ -60,7 +63,7 @@ type Detalhe = {
 type Previa = { bloqueios: string[]; avisos: string[] };
 type ProcResumo = { id: string; rotulo: string; versaoPublicadaId: string | null };
 
-const ABAS = ["Geral", "Checklist", "Certificado", "Anexos", "Bibliografia", "Versões"] as const;
+const ABAS = ["Geral", "Checklist", "Certificado", "Plano", "Anexos", "Bibliografia", "Versões"] as const;
 const TIPOS = [["RECEBIMENTO", "Recebimento"], ["PREVENTIVA", "Preventiva"], ["CALIBRACAO", "Calibração"], ["TSE", "TSE"], ["QUALIFICACAO", "Qualificação"]];
 const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
 const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -135,6 +138,8 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
           ...(v.tipoDocumento ? { tipoDocumento: v.tipoDocumento } : {}),
           generico: !!v.generico,
           validadeMeses: v.validadeMeses,
+          validadePadraoValor: v.validadePadraoValor ?? null,
+          validadePadraoUnidade: v.validadePadraoUnidade ?? "",
           norma: v.norma ?? "",
           paiId: v.paiId ?? "",
           arvore: v.arvore ?? { nos: [] },
@@ -219,6 +224,21 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
     }
   };
 
+  const duplicar = async () => {
+    const codigo = window.prompt("Código do procedimento novo (rascunho v1.0)");
+    if (!codigo?.trim() || !v) return;
+    try {
+      const r = await api<{ codigo: string }>(`/procedimentos-laudo/${procId}/duplicar`, {
+        method: "POST",
+        body: JSON.stringify({ codigo: codigo.trim(), versaoId: v.id }),
+      });
+      setErro(null);
+      window.alert(`Procedimento ${r.codigo} criado em rascunho.`);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro");
+    }
+  };
+
   const abrirPublicar = async () => {
     await salvar();
     await validar();
@@ -263,7 +283,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
     <section aria-labelledby="ed-titulo" style={{ color: TEXTO }}>
       <header style={{ position: "sticky", top: 0, zIndex: 10, background: "white", borderBottom: `1px solid ${BORDA_FORTE}`, padding: "10px 0", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
         <h2 id="ed-titulo" style={{ margin: 0, fontSize: 18, flex: "1 1 260px", overflowWrap: "anywhere" }}>
-          {v.codigo || "SEM CÓDIGO"} – {v.tituloLaudo || det.nome} · v{v.versao}
+          {v.codigo || "SEM CÓDIGO"} – {v.tituloLaudo || det.nome} · {rotuloVersaoProcedimento(v)}
         </h2>
         <Chip v={v} />
         {!ro && <span role="status" style={{ fontSize: 13, color: TEXTO_SUAVE }}>{sujo ? "Alterações não salvas" : salvoEm ? `Salvo às ${hora(salvoEm)}` : ""}</span>}
@@ -279,6 +299,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
           </button>
         )}
         {ro && <button type="button" style={botao("primario")} onClick={() => void editar()}>Editar (cria v{Math.max(...det.historico.map((h) => h.versao), v.versao) + 1} em rascunho)</button>}
+        <button type="button" style={botao()} onClick={() => void duplicar()}>Duplicar</button>
         <button type="button" style={botao()} onClick={() => void fechar()}>Fechar</button>
         {!podePublicar && !ro && <p id="pub-sem-perm" style={{ ...ajuda, flexBasis: "100%" }}>Publicar exige a permissão especial “Publicar procedimentos”, concedida pelo administrador.</p>}
       </header>
@@ -335,6 +356,15 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
                 </select>
                 <p style={ajuda}>O tipo é definido na criação.</p></div>
               <div><label htmlFor="g-val" style={rotulo}>Validade em meses*</label><input id="g-val" type="number" min={1} style={campo} value={v.validadeMeses} disabled={ro} onChange={(e) => mudar({ validadeMeses: Math.max(1, Number(e.target.value) || 1) })} /></div>
+              <div><label htmlFor="g-vp" style={rotulo}>Validade do padrão</label><input id="g-vp" type="number" min={1} style={campo} value={v.validadePadraoValor ?? ""} disabled={ro} onChange={(e) => mudar({ validadePadraoValor: e.target.value ? Number(e.target.value) : null })} /></div>
+              <div><label htmlFor="g-vu" style={rotulo}>Unidade da validade</label>
+                <select id="g-vu" style={campo} value={v.validadePadraoUnidade ?? ""} disabled={ro} onChange={(e) => mudar({ validadePadraoUnidade: e.target.value || null })}>
+                  <option value="">—</option>
+                  <option value="dias">dias</option>
+                  <option value="meses">meses</option>
+                  <option value="anos">anos</option>
+                </select>
+              </div>
               <div><label htmlFor="g-norma" style={rotulo}>Norma / referência</label><input id="g-norma" style={campo} value={v.norma ?? ""} disabled={ro} onChange={(e) => mudar({ norma: e.target.value })} /></div>
               <div><label htmlFor="g-pai" style={rotulo}>Procedimento-pai (herança)</label>
                 <select id="g-pai" style={campo} value={v.paiId ?? ""} disabled={ro} onChange={(e) => mudar({ paiId: e.target.value || null })}>
@@ -483,6 +513,8 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
           </div>
         )}
 
+        {aba === "Plano" && <PlanosVinculados procId={procId} />}
+
         {aba === "Anexos" && (
           <ListaTexto
             titulo="Anexos do procedimento"
@@ -503,7 +535,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
               {det.historico.map((h) => (
                 <li key={h.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", minHeight: 44, borderBottom: "1px solid oklch(0.92 0.005 250)" }}>
                   <span style={{ flex: 1 }}>
-                    {rotuloProcedimento({ codigo: h.codigo ?? det.codigo, titulo: h.tituloLaudo ?? det.nome, versao: h.versao, publicadoEm: h.publicadoEm })}
+                    {h.codigo ?? det.codigo} – {h.tituloLaudo ?? det.nome} · {rotuloVersaoProcedimento(h)}
                     {h.publicadoPorNome ? ` · ${h.publicadoPorNome}` : h.createdByNome ? ` · ${h.createdByNome}` : ""}
                   </span>
                   <Chip v={h.status ? h : { ...h, status: "PUBLICADO" }} />
@@ -647,6 +679,39 @@ function HerancaPainel({ pai, arvorePai, heranca, onChange, somenteLeitura }: {
           </fieldset>
         );
       })}
+    </div>
+  );
+}
+
+function PlanosVinculados({ procId }: { procId: string }) {
+  const [dados, setDados] = useState<{ cabecalhos: Array<{ id: string; codigo: number; descricao: string; status: string }>; itens: unknown[]; legados: Array<{ id: string; tipoTeste: string; procedimentoCodigo: string | null }> } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    api<NonNullable<typeof dados>>(`/procedimentos-laudo/${procId}/planos`)
+      .then(setDados)
+      .catch((e: Error) => setErro(e.message));
+  }, [procId]);
+  if (erro) return <p role="alert">{erro}</p>;
+  if (!dados) return <p aria-busy="true">Carregando planos…</p>;
+  const vazio = dados.cabecalhos.length + dados.itens.length + dados.legados.length === 0;
+  return (
+    <div>
+      <p style={ajuda}>Planos já vinculados a este procedimento. O gancho que abre a próxima OS continua no fluxo do laudo (L2).</p>
+      {vazio && <p>Nenhum plano vinculado.</p>}
+      {dados.cabecalhos.length > 0 && (
+        <ul>
+          {dados.cabecalhos.map((p) => (
+            <li key={p.id}>{p.codigo} — {p.descricao} ({p.status})</li>
+          ))}
+        </ul>
+      )}
+      {dados.legados.length > 0 && (
+        <ul>
+          {dados.legados.map((p) => (
+            <li key={p.id}>{p.procedimentoCodigo ?? p.tipoTeste}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

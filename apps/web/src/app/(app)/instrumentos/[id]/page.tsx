@@ -53,6 +53,8 @@ interface Cert {
   statusCertificado: string;
   pontos: Ponto[];
   observacoes?: string | null;
+  rastreabilidade?: string | null;
+  emissorFornecedorId?: string | null;
 }
 
 interface Padrao {
@@ -314,6 +316,8 @@ export default function InstrumentoDetailPage() {
           dataValidade: String(fd.get("dataValidade")),
           laboratorioEmissor: String(fd.get("laboratorioEmissor") || "") || undefined,
           laboratorioAcreditacao: String(fd.get("laboratorioAcreditacao") || "") || undefined,
+          rastreabilidade: String(fd.get("rastreabilidade") || "") || undefined,
+          emissorFornecedorId: String(fd.get("emissorFornecedorId") || "") || undefined,
           fatorAbrangencia: kCert,
           probabilidadeAbrangencia: probCert,
           observacoes: String(fd.get("observacoes") || "") || undefined,
@@ -577,6 +581,9 @@ export default function InstrumentoDetailPage() {
                         </div>
                       )}
                       <div style={{ fontSize: 12 }}>
+                        Emissor: {certSelecionado.laboratorioEmissor || "—"} · Rastreabilidade: {certSelecionado.rastreabilidade || "—"}
+                      </div>
+                      <div style={{ fontSize: 12 }}>
                         k = {certSelecionado.fatorAbrangencia ?? "não informado"} · probabilidade de abrangência:{" "}
                         {textoProb(certSelecionado.probabilidadeAbrangencia)}
                       </div>
@@ -699,8 +706,16 @@ export default function InstrumentoDetailPage() {
                   <input name="dataValidade" type="date" required defaultValue={modo.cert?.dataValidade?.slice(0, 10) ?? ""} style={fieldStyle} />
                 </div>
                 <div>
-                  <FieldLabel>Laboratório</FieldLabel>
+                  <FieldLabel>Emissor / laboratório</FieldLabel>
                   <input name="laboratorioEmissor" placeholder="Lab emissor" defaultValue={modo.cert?.laboratorioEmissor ?? ""} style={fieldStyle} />
+                </div>
+                <div>
+                  <FieldLabel>Rastreabilidade</FieldLabel>
+                  <input name="rastreabilidade" placeholder="Cadeia do certificado" defaultValue={modo.cert?.rastreabilidade ?? ""} style={fieldStyle} />
+                </div>
+                <div>
+                  <FieldLabel>Emissor cadastrado (id)</FieldLabel>
+                  <input name="emissorFornecedorId" placeholder="Opcional" defaultValue={modo.cert?.emissorFornecedorId ?? ""} style={fieldStyle} />
                 </div>
                 <div>
                   <FieldLabel>Acreditação (RBC)</FieldLabel>

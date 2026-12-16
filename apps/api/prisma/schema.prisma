@@ -18,6 +18,24 @@ enum TipoDocumentoEmitido {
   CERTIFICADO
 }
 
+enum StatusAnaliseLaudo {
+  AGUARDANDO_ANALISE
+  APROVADO
+  REPROVADO
+}
+
+enum DistribuicaoIncerteza {
+  NORMAL
+  RETANGULAR
+  TRIANGULAR
+  U
+}
+
+enum PapelPadraoLaudo {
+  MEDICAO
+  AMBIENTAL
+}
+
 enum PerfilAcesso {
   ENGENHEIRO
   GESTOR
@@ -129,6 +147,8 @@ model Estabelecimento {
   slaUrgenteHoras         Int      @default(4)
   diasAlertaCertificado   Int      @default(60)
   bloquearPadraoVencido   Boolean  @default(true)
+  /// Laudos novos exigem análise. Legado (fluxoAnalise false) não muda.
+  laudoExigeAnalise       Boolean  @default(true)
   /// R$/h de mão de obra. Sem valor, horas registram sem custo.
   valorHoraMaoDeObra      Decimal? @db.Decimal(14, 2)
   ativo                   Boolean  @default(true)
@@ -346,6 +366,7 @@ model Fornecedor {
   fabricantes     FornecedorFabricante[]
   atendimentos    AtendimentoExterno[]
   planosServicoExterno PlanoManutencao[] @relation("PlanoFornecedorExterno")
+  certificadosEmitidos CertificadoPadrao[] @relation("CertificadoEmissor")
 
   @@unique([estabelecimentoId, nome])
 }
@@ -733,6 +754,7 @@ model OrdemServico {
   procedimentoCongelado ProcedimentoLaudo?  @relation("OsProcedimentoPlano", fields: [procedimentoId], references: [id], onDelete: SetNull)
   ocorrenciasPlanoNovo PlanoManutencaoOcorrencia[]
   itemOsAberta         PlanoManutencaoItem? @relation("ItemOsAberta")
+  laudos               Laudo[]
 
   @@unique([estabelecimentoId, numero])
   @@index([estabelecimentoId, status])
@@ -1266,6 +1288,9 @@ model ProcedimentoLaudoVersao {
   itensResolvidos    Json?
   /// Aba Certificado (7a–7f)
   certificadoCfg     Json?
+  /// Validade padrão do certificado (número + Dias/Semanas/Meses/Anos)
+  validadePadraoValor   Int?
+  validadePadraoUnidade String?
   publicadoEm        DateTime?
   publicadoPorId     String?
   publicadoPorNome   String?
@@ -1321,6 +1346,7 @@ model InstrumentoPadrao {
   laudos          Laudo[]
   certificados    CertificadoPadrao[]
   preferencias    PadraoPreferencial[]
+  usosEmLaudo     LaudoPadrao[]
 
   @@unique([estabelecimentoId, nSerie])
   @@index([estabelecimentoId, ativo])
@@ -1358,6 +1384,10 @@ model CertificadoPadrao {
   /// Probabilidade de abrangência (%) do certificado; null = não informada (nunca assumir 95)
   probabilidadeAbrangencia Float?
   observacoes            String?
+  /// Texto livre do Effort ("Rastreabilidade")
+  rastreabilidade        String?
+  /// Emissor como fornecedor (lookup). laboratorioEmissor continua o texto livre.
+  emissorFornecedorId    String?
   anexoNome              String?
   anexoMime              String?  @default("application/pdf")
   anexoConteudo          Bytes?
@@ -1370,7 +1400,9 @@ model CertificadoPadrao {
   updatedAt              DateTime @updatedAt
 
   instrumento InstrumentoPadrao         @relation(fields: [instrumentoId], references: [id], onDelete: Cascade)
+  emissor     Fornecedor?                @relation("CertificadoEmissor", fields: [emissorFornecedorId], references: [id], onDelete: SetNull)
   pontos      CertificadoPadraoPonto[]
+  usosEmLaudo LaudoPadrao[]
   revisaoDe   CertificadoPadrao?        @relation("CertificadoRevisao", fields: [revisaoDeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   revisoes    CertificadoPadrao[]       @relation("CertificadoRevisao")
 
@@ -1379,6 +1411,7 @@ model CertificadoPadrao {
   @@index([estabelecimentoId])
   @@index([instrumentoId, vigente])
   @@index([dataValidade])
+  @@index([emissorFornecedorId])
 }
 
 /// Pontos metrológicos do certificado do padrão (necessário para U e correção).
@@ -1434,6 +1467,19 @@ model Laudo {
   procedimentoSnapshot  Json?
   instrumentoSnapshot   Json?
   visivelPortal         Boolean              @default(false)
+  /// null = legado ou rascunho. O ciclo de análise em si fica para o L2.
+  statusAnalise         StatusAnaliseLaudo?
+  fluxoAnalise          Boolean              @default(false)
+  enviadoAnaliseEm      DateTime?
+  enviadoAnalisePorId   String?
+  analisadoEm           DateTime?
+  analisadoPorId        String?
+  analisadoPorNome      String?
+  parecerAnalise        String?
+  revisaoNumero         Int                  @default(0)
+  calculoVersao         String?
+  condicoesAmbientais   Json?
+  osId                  String?
   finalizadoPorId       String?
   finalizadoPorNome     String?
   finalizadoEm          DateTime?
@@ -1447,7 +1493,11 @@ model Laudo {
   instrumento        InstrumentoPadrao? @relation(fields: [instrumentoId], references: [id])
   responsavelTecnico Colaborador?       @relation("LaudoResponsavelTecnico", fields: [responsavelTecnicoId], references: [id])
   planoTeste         PlanoTeste?        @relation(fields: [planoTesteId], references: [id], onDelete: SetNull)
+  os                 OrdemServico?      @relation(fields: [osId], references: [id], onDelete: SetNull)
   anexos             LaudoAnexo[]
+  padroes            LaudoPadrao[]
+  medicoes           LaudoMedicao[]
+  eventosAnalise     LaudoAnaliseEvento[]
   ocorrenciasPlano   PlanoOcorrencia[]
   revisoes           LaudoRevisao[]
 
@@ -1456,6 +1506,83 @@ model Laudo {
   @@index([estabelecimentoId, statusDocumento])
   @@index([equipamentoId])
   @@index([procedimentoVersaoId])
+  @@index([osId])
+  @@index([estabelecimentoId, statusAnalise])
+}
+
+/// Padrões usados num laudo. O fluxo que grava estas linhas é o L2; a tabela entra aditiva no L1.
+model LaudoPadrao {
+  id                  String           @id @default(cuid())
+  laudoId             String
+  instrumentoId       String
+  certificadoPadraoId String?
+  papel               PapelPadraoLaudo @default(MEDICAO)
+  tipoPadrao          String?
+  snapshot            Json
+  createdAt           DateTime         @default(now())
+
+  laudo        Laudo              @relation(fields: [laudoId], references: [id], onDelete: Cascade)
+  instrumento  InstrumentoPadrao  @relation(fields: [instrumentoId], references: [id], onDelete: Cascade)
+  certificado  CertificadoPadrao? @relation(fields: [certificadoPadraoId], references: [id], onDelete: SetNull)
+  medicoes     LaudoMedicao[]
+
+  @@unique([laudoId, instrumentoId])
+  @@index([instrumentoId])
+  @@index([certificadoPadraoId])
+}
+
+/// Leituras por ponto. Gravadas pelo L2; o JSON de respostas continua como espelho.
+model LaudoMedicao {
+  id                 String    @id @default(cuid())
+  laudoId            String
+  itemId             String
+  pontoId            String
+  ordem              Int       @default(0)
+  laudoPadraoId      String?
+  certificadoPontoId String?
+  leituras           Json      @default("[]")
+  vn                 Float?
+  media              Float?
+  desvioPadrao       Float?
+  mediaCorrigida     Float?
+  uA                 Float?
+  uPadrao            Float?
+  uResolucao         Float?
+  uOutras            Float?
+  uc                 Float?
+  veff               Float?
+  fatorK             Float?
+  uk                 Float?
+  erro               Float?
+  erroRelativoPct    Float?
+  limiteMin          Float?
+  limiteMax          Float?
+  conformidade       String?
+  memoria            Json?
+  updatedAt          DateTime  @updatedAt
+
+  laudo       Laudo        @relation(fields: [laudoId], references: [id], onDelete: Cascade)
+  laudoPadrao LaudoPadrao? @relation(fields: [laudoPadraoId], references: [id], onDelete: SetNull)
+
+  @@unique([laudoId, itemId, pontoId])
+  @@index([laudoPadraoId])
+}
+
+/// Histórico do ciclo de análise. O L1 só cria a tabela; o L2 grava os eventos.
+model LaudoAnaliseEvento {
+  id        String   @id @default(cuid())
+  laudoId   String
+  acao      String
+  de        String?
+  para      String?
+  parecer   String?
+  autorId   String
+  autorNome String
+  createdAt DateTime @default(now())
+
+  laudo Laudo @relation(fields: [laudoId], references: [id], onDelete: Cascade)
+
+  @@index([laudoId, createdAt])
 }
 
 model LaudoRevisao {
