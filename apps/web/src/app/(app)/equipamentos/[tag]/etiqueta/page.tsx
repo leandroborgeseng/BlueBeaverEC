@@ -26,11 +26,20 @@ export default function EtiquetaPage() {
       .catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
   }, [tag]);
 
-  if (erro) return <Err>{erro}</Err>;
-  if (!data) return <div style={{ color: "oklch(0.5 0.02 250)" }}>Gerando etiqueta…</div>;
+  if (erro) {
+    return (
+      <div className="bb-screen" role="alert">
+        <Err>{erro}</Err>
+        <button type="button" className="bb-btn" onClick={() => window.location.reload()}>
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+  if (!data) return <div className="bb-screen bb-skel" aria-label="Gerando etiqueta" />;
 
   return (
-    <div>
+    <div className="bb-screen">
       <PageHeader
         title={`Etiqueta · ${data.tag}`}
         subtitle="QR autenticado: a leitura exige login. O código não é uma URL pública."

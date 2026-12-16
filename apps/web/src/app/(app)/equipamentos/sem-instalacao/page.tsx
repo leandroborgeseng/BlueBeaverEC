@@ -102,6 +102,12 @@ export default function SemInstalacaoPage() {
     <WinScreen
       title="Equipamentos Sem Data de Instalação"
       error={erro}
+      onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
+      onLimpar={() => {
+        setQ("");
+        setSetorId("");
+        setApplied({ q: "", setorId: "" });
+      }}
       toolbar={
         <>
           <ToolBtn disabled={busy} onClick={() => void salvar()}>
@@ -122,7 +128,7 @@ export default function SemInstalacaoPage() {
               />
             </FItem>
             <FItem label="Setor:" labelWidth={50} grow>
-              <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                 <option value="" />
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>

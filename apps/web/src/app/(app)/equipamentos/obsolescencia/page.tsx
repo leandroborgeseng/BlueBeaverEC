@@ -64,6 +64,13 @@ export default function ObsolescenciaPage() {
     <WinScreen
       title="Obsolescência"
       error={erro}
+      onLimpar={() => setQ("")}
+      onRetry={() => {
+        setErro(null);
+        void api<Row[]>("/equipamentos/obsoletos")
+          .then(setItems)
+          .catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+      }}
       toolbar={
         <>
           <ToolBtn

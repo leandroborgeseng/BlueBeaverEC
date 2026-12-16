@@ -8,7 +8,6 @@ import {
   Btn,
   DataTable,
   Empty,
-  Err,
   FieldLabel,
   FilterBar,
   PageHeader,
@@ -16,6 +15,7 @@ import {
   td,
   th,
 } from "@/components/ui/aion-ui";
+import { ChipsBar, ErroCarga, TelaWs } from "@/components/ws/tela";
 
 interface EquipamentoRow {
   id: string;
@@ -57,18 +57,20 @@ export default function FichaVidaHubPage() {
   }, [load]);
 
   return (
-    <div>
+    <TelaWs titulo="Ficha Vida" onAtualizar={() => void load()}>
       <PageHeader
         title="Ficha Vida"
         subtitle="Selecione um equipamento para ver histórico unificado, confiabilidade e custos"
       />
 
-      {erro && <Err>{erro}</Err>}
+      {erro && <ErroCarga texto={`Não foi possível carregar a Ficha Vida. ${erro}`} onRetry={() => void load()} />}
 
       <FilterBar>
         <div style={{ gridColumn: "span 2" }}>
-          <FieldLabel>Buscar equipamento</FieldLabel>
+          <FieldLabel htmlFor="fv-q">Buscar equipamento</FieldLabel>
           <input
+            id="fv-q"
+            aria-label="Procurar texto"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && void load()}
@@ -79,10 +81,17 @@ export default function FichaVidaHubPage() {
         <div>
           <FieldLabel>&nbsp;</FieldLabel>
           <Btn onClick={() => void load()} style={{ width: "100%" }}>
-            Buscar
+            Procurar
           </Btn>
         </div>
+        <div>
+          <FieldLabel>&nbsp;</FieldLabel>
+          <button type="button" className="bb-btn" onClick={() => setQ("")} style={{ width: "100%" }}>
+            Limpar
+          </button>
+        </div>
       </FilterBar>
+      <ChipsBar filtros={q.trim() ? { texto: q.trim() } : {}} onClear={() => setQ("")} onRemove={() => setQ("")} />
 
       <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.5 0.02 250)", margin: "0 0 10px" }}>
         {total} equipamento(s)
@@ -126,12 +135,12 @@ export default function FichaVidaHubPage() {
           {items.length === 0 && (
             <tr>
               <td colSpan={6}>
-                <Empty text="Nenhum equipamento encontrado" />
+                <Empty text={q.trim() ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />
               </td>
             </tr>
           )}
         </tbody>
       </DataTable>
-    </div>
+    </TelaWs>
   );
 }
