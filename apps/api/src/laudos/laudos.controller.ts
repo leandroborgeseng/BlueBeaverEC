@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, Res, UseGuards } from "@nestjs/common";
 import { Type } from "class-transformer";
 import {
   IsArray,
@@ -69,6 +69,10 @@ class CreateLaudoDto {
   @IsInt()
   @Min(1)
   validadeMeses?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  fluxoAnalise?: boolean;
 }
 
 class PromoverAssinaturaDto {
@@ -141,11 +145,54 @@ class VisivelPortalDto {
   visivel!: boolean;
 }
 
+class DefinirPadroesDto {
+  @IsArray()
+  padroes!: Array<{ instrumentoId: string; papel?: "MEDICAO" | "AMBIENTAL"; tipoPadrao?: string | null }>;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  versaoRegistro?: number;
+}
+
+class AprovarAnaliseDto {
+  @IsOptional()
+  @IsString()
+  parecer?: string;
+
+  @IsOptional()
+  @IsEnum(ResultadoLaudo)
+  resultado?: ResultadoLaudo;
+
+  @IsOptional()
+  @IsString()
+  justificativaRessalva?: string;
+}
+
+class ReprovarAnaliseDto {
+  @IsString()
+  @MinLength(1)
+  parecer!: string;
+}
+
+class DevolverAnaliseDto {
+  @IsString()
+  @MinLength(1)
+  motivo!: string;
+}
+
 @Controller("laudos")
 @UseGuards(JwtAuthGuard)
 @RequirePermission("laudos", PERMISSAO_NIVEL.LEITURA)
 export class LaudosController {
   constructor(private readonly laudos: LaudosService) {}
+
+  /** Fila de análise. Rota estática antes de `:id`. */
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)
+  @Get("aguardando-analise")
+  fila(@CurrentUser() user: AuthUser) {
+    return this.laudos.filaAnalise(user);
+  }
 
   @Get()
   list(
@@ -168,6 +215,16 @@ export class LaudosController {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${nome.replace(/"/g, "")}"`);
     res.send(pdf);
+  }
+
+  @Get(":id/padroes")
+  padroes(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.laudos.listarPadroes(user, id);
+  }
+
+  @Get(":id/eventos")
+  eventos(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.laudos.eventosAnalise(user, id);
   }
 
   @Get(":id")
@@ -200,10 +257,39 @@ export class LaudosController {
     return this.laudos.atualizarPadraoRascunho(user, id);
   }
 
-  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO)
+  @Put(":id/padroes")
+  definirPadroes(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: DefinirPadroesDto) {
+    return this.laudos.definirPadroes(user, id, body);
+  }
+
+  /** Emissão: técnico envia o fluxo novo para análise. Laudo legado continua exigindo aprovação dentro do serviço. */
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO)
   @Post(":id/finalizar")
   finalizar(@CurrentUser() user: AuthUser, @Param("id") id: string) {
     return this.laudos.finalizar(user, id);
+  }
+
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)
+  @Post(":id/aprovar")
+  aprovar(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: AprovarAnaliseDto) {
+    return this.laudos.aprovarAnalise(user, id, {
+      parecer: body.parecer,
+      resultado: body.resultado === ResultadoLaudo.APROVADO_COM_RESSALVAS ? "APROVADO_COM_RESSALVAS" : body.resultado === ResultadoLaudo.APROVADO ? "APROVADO" : undefined,
+      justificativaRessalva: body.justificativaRessalva,
+    });
+  }
+
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)
+  @Post(":id/reprovar")
+  reprovar(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: ReprovarAnaliseDto) {
+    return this.laudos.reprovarAnalise(user, id, body.parecer);
+  }
+
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)
+  @Post(":id/devolver")
+  devolver(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: DevolverAnaliseDto) {
+    return this.laudos.devolverAnalise(user, id, body.motivo);
   }
 
   @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)

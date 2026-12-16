@@ -248,8 +248,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -263,8 +263,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -278,8 +278,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2153,8 +2153,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2168,8 +2168,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2183,8 +2183,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2198,8 +2198,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2213,8 +2213,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2228,8 +2228,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2243,8 +2243,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2258,8 +2258,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2273,8 +2273,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2288,8 +2288,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2303,8 +2303,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2318,8 +2318,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2333,8 +2333,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2348,8 +2348,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2363,8 +2363,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2373,6 +2373,21 @@
     "route": "/laudos/:id",
     "method": "PATCH",
     "handler": "LaudosController.patch",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/:id/aprovar",
+    "method": "POST",
+    "handler": "LaudosController.aprovar",
     "isPublic": false,
     "results": {
       "ADMIN": "PERMITIDO",
@@ -2393,10 +2408,40 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/:id/devolver",
+    "method": "POST",
+    "handler": "LaudosController.devolver",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
       "TECNICO": "NEGADO",
       "TECNICO_RESTRITO": "NEGADO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/:id/eventos",
+    "method": "GET",
+    "handler": "LaudosController.eventos",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
     }
   },
   {
@@ -2408,8 +2453,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2423,8 +2468,38 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/:id/padroes",
+    "method": "GET",
+    "handler": "LaudosController.padroes",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/laudos/:id/padroes",
+    "method": "PUT",
+    "handler": "LaudosController.definirPadroes",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -2438,8 +2513,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -2468,10 +2543,25 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/laudos/:id/reprovar",
+    "method": "POST",
+    "handler": "LaudosController.reprovar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
       "TECNICO": "NEGADO",
       "TECNICO_RESTRITO": "NEGADO",
       "SOLICITANTE": "NEGADO",
-      "AUDITORIA": "PERMITIDO"
+      "AUDITORIA": "NEGADO"
     }
   },
   {
@@ -2505,6 +2595,21 @@
     }
   },
   {
+    "route": "/laudos/aguardando-analise",
+    "method": "GET",
+    "handler": "LaudosController.fila",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
     "route": "/laudos/preventiva/:id/gerar-os-corretiva",
     "method": "POST",
     "handler": "LaudosController.gerarPreventiva",
@@ -2513,8 +2618,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4463,8 +4568,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4478,8 +4583,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4493,8 +4598,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4523,8 +4628,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4538,8 +4643,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4568,8 +4673,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4583,8 +4688,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4598,8 +4703,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4613,8 +4718,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4628,8 +4733,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4643,8 +4748,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4673,8 +4778,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4688,8 +4793,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4703,8 +4808,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4718,8 +4823,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4733,8 +4838,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }
@@ -4748,8 +4853,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
     }
@@ -4763,8 +4868,8 @@
       "ADMIN": "PERMITIDO",
       "GESTOR": "PERMITIDO",
       "ENGENHEIRO": "PERMITIDO",
-      "TECNICO": "NEGADO",
-      "TECNICO_RESTRITO": "NEGADO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "PERMITIDO"
     }

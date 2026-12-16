@@ -5,6 +5,7 @@ import OsListaScreen from "@/components/screens/OsListaScreen";
 import EquipamentosScreen from "@/components/screens/EquipamentosScreen";
 import PlanosManutencaoScreen from "@/components/screens/PlanosManutencaoScreen";
 import ProcedimentosScreen from "@/components/screens/ProcedimentosScreen";
+import FilaAnaliseScreen from "@/components/screens/FilaAnaliseScreen";
 import InstrumentosPage from "@/app/(app)/instrumentos/page";
 import NovaOsPage from "@/app/(app)/os/nova/page";
 import NovoPlanoPage from "@/app/(app)/gestao/planos-manutencao/novo/page";
@@ -79,6 +80,7 @@ export const SCREEN_BY_KEY: Record<string, ComponentType> = {
   "/equipamentos": EquipamentosScreen,
   "/gestao/planos-manutencao": PlanosManutencaoScreen,
   "/procedimentos-laudo": ProcedimentosScreen,
+  "/laudos/analise": FilaAnaliseScreen,
   "/instrumentos": InstrumentosPage,
   "/os/nova": NovaOsPage,
   "/gestao/planos-manutencao/novo": NovoPlanoPage,

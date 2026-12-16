@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrioridadeOS, ResultadoLaudo, StatusDocumentoLaudo, TipoLaudo, TipoOS } from "@prisma/client";
-import { PERMISSAO_NIVEL, temPermissao, tituloDocumentoEmitido, type CertificadoCfg } from "@aion/shared";
+import { PERMISSAO_NIVEL, dataCivilDeInstante, temPermissao, tituloDocumentoEmitido, type CertificadoCfg } from "@aion/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { OsService } from "../os/os.service";
 import { ContratosService } from "../contratos/contratos.service";
@@ -22,6 +22,7 @@ import {
   statusCertificadoNaData,
 } from "./laudo-regras";
 import { mensagemBloqueioPadraoLaudoNovo } from "./padrao-regras";
+import { LaudoFluxoService } from "./laudo-fluxo.service";
 import {
   tituloDocumentoTecnico,
   type ItemChecklistModelo,
@@ -106,6 +107,8 @@ export class LaudosService {
       resultado?: ResultadoLaudo;
       justificativaRessalva?: string;
       validadeMeses?: number;
+      /** L2a: numeração AAAANNNNN, executor e fila de análise. Sem a flag, o laudo continua legado. */
+      fluxoAnalise?: boolean;
     },
   ) {
     const equipamento = await this.prisma.equipamento.findUnique({
@@ -165,7 +168,9 @@ export class LaudosService {
     const validadeMeses =
       data.validadeMeses ?? planoTeste?.periodicidadeMeses ?? versaoProc?.validadeMeses ?? procedimento?.validadeMeses ?? 12;
 
-    const numero = await this.nextNumero(user.estabelecimentoId, data.tipo);
+    const numero = data.fluxoAnalise
+      ? await this.nextNumeroFluxo(user.estabelecimentoId, dataExecucao)
+      : await this.nextNumero(user.estabelecimentoId, data.tipo);
     // B3/B8/B9: o laudo congela a versão publicada usada (itens, regras, tipo do documento)
     const procSnap = versaoProc
       ? {
@@ -223,6 +228,7 @@ export class LaudosService {
         tipoDocumento: versaoProc?.tipoDocumento ?? null,
         procedimentoSnapshot: procSnap as object,
         instrumentoSnapshot: instrumentoSnap as object | undefined,
+        ...(data.fluxoAnalise ? { fluxoAnalise: true, tecnicoUsuarioId: user.userId } : {}),
       },
       include: { equipamento: true, procedimento: true },
     });
@@ -306,14 +312,17 @@ export class LaudosService {
   }
 
   async finalizar(user: AuthUser, id: string) {
-    if (!temPermissao(user.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)) {
-      throw new ForbiddenException("Só pessoa autorizada finaliza o relatório de serviço");
-    }
     const laudo = await this.prisma.laudo.findFirst({
       where: { id, estabelecimentoId: user.estabelecimentoId },
       include: { equipamento: true, planoTeste: true, procedimento: true },
     });
     if (!laudo) throw new NotFoundException();
+    if (laudo.fluxoAnalise) {
+      return new LaudoFluxoService(this.prisma).finalizar(user, id);
+    }
+    if (!temPermissao(user.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)) {
+      throw new ForbiddenException("Só pessoa autorizada finaliza o relatório de serviço");
+    }
     if (laudo.statusDocumento === StatusDocumentoLaudo.FINAL) {
       throw new BadRequestException("Relatório já está final");
     }
@@ -420,15 +429,18 @@ export class LaudosService {
     id: string,
     data: { justificativa: string; respostas?: RespostaItem[]; resultado?: ResultadoLaudo; justificativaRessalva?: string },
   ) {
-    if (!temPermissao(user.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)) {
-      throw new ForbiddenException("Só pessoa autorizada retifica relatório final");
-    }
-    if (!data.justificativa?.trim()) throw new BadRequestException("Justificativa de retificação obrigatória");
     const laudo = await this.prisma.laudo.findFirst({
       where: { id, estabelecimentoId: user.estabelecimentoId },
       include: { procedimento: true },
     });
     if (!laudo) throw new NotFoundException();
+    if (laudo.fluxoAnalise) {
+      return new LaudoFluxoService(this.prisma).retificar(user, id, data);
+    }
+    if (!temPermissao(user.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)) {
+      throw new ForbiddenException("Só pessoa autorizada retifica relatório final");
+    }
+    if (!data.justificativa?.trim()) throw new BadRequestException("Justificativa de retificação obrigatória");
     if (laudo.statusDocumento !== StatusDocumentoLaudo.FINAL) {
       throw new BadRequestException("Retificação aplica-se a documento final");
     }
@@ -820,14 +832,17 @@ export class LaudosService {
   }
 
   async reabrirCertificado(user: AuthUser, id: string, justificativa: string) {
-    if (!temPermissao(user.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)) {
-      throw new ForbiddenException("Sem permissão para reabrir certificado");
-    }
-    if (!justificativa?.trim()) throw new BadRequestException("Justificativa obrigatória");
     const l = await this.prisma.laudo.findFirst({
       where: { id, estabelecimentoId: user.estabelecimentoId },
     });
     if (!l) throw new NotFoundException("Documento não encontrado");
+    if (l.fluxoAnalise) {
+      return new LaudoFluxoService(this.prisma).reabrir(user, id, justificativa);
+    }
+    if (!temPermissao(user.permissoesModulos, "laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)) {
+      throw new ForbiddenException("Sem permissão para reabrir certificado");
+    }
+    if (!justificativa?.trim()) throw new BadRequestException("Justificativa obrigatória");
     const meta = (l.metadados as Record<string, unknown>) ?? {};
     const autor = await this.autorNome(user);
     await this.prisma.laudoRevisao.create({
@@ -1142,6 +1157,46 @@ export class LaudosService {
   private async autorNome(user: AuthUser) {
     const u = await this.prisma.usuario.findUnique({ where: { id: user.userId }, select: { nome: true } });
     return u?.nome || user.email;
+  }
+
+  definirPadroes(user: AuthUser, id: string, body: { padroes: Array<{ instrumentoId: string; papel?: "MEDICAO" | "AMBIENTAL"; tipoPadrao?: string | null }>; versaoRegistro?: number }) {
+    return new LaudoFluxoService(this.prisma).definirPadroes(user, id, body);
+  }
+
+  listarPadroes(user: AuthUser, id: string) {
+    return new LaudoFluxoService(this.prisma).listarPadroes(user, id);
+  }
+
+  filaAnalise(user: AuthUser) {
+    return new LaudoFluxoService(this.prisma).fila(user);
+  }
+
+  aprovarAnalise(user: AuthUser, id: string, body: { parecer?: string; resultado?: "APROVADO" | "APROVADO_COM_RESSALVAS"; justificativaRessalva?: string }) {
+    return new LaudoFluxoService(this.prisma).aprovar(user, id, body);
+  }
+
+  reprovarAnalise(user: AuthUser, id: string, parecer?: string) {
+    return new LaudoFluxoService(this.prisma).reprovar(user, id, parecer);
+  }
+
+  devolverAnalise(user: AuthUser, id: string, motivo?: string) {
+    return new LaudoFluxoService(this.prisma).devolver(user, id, motivo);
+  }
+
+  eventosAnalise(user: AuthUser, id: string) {
+    return new LaudoFluxoService(this.prisma).eventos(user, id);
+  }
+
+  private async nextNumeroFluxo(estabelecimentoId: string, dataExecucao: Date) {
+    const civil = dataCivilDeInstante(dataExecucao) ?? "";
+    const ano = civil.slice(0, 4) || String(dataExecucao.getUTCFullYear());
+    const chave = `LAUDO_FLUXO_${ano}`;
+    const row = await this.prisma.contadorSequencia.upsert({
+      where: { estabelecimentoId_chave: { estabelecimentoId, chave } },
+      create: { estabelecimentoId, chave, valor: 1 },
+      update: { valor: { increment: 1 } },
+    });
+    return `${ano}${String(row.valor).padStart(5, "0")}`;
   }
 
   private async nextNumero(estabelecimentoId: string, tipo: TipoLaudo) {
