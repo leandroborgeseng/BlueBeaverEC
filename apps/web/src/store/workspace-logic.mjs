@@ -40,6 +40,16 @@ function nid(prefix) {
   return `${prefix}-${seq}`;
 }
 
+function rememberId(id) {
+  const match = /-(\d+)$/.exec(String(id ?? ""));
+  if (match) seq = Math.max(seq, Number(match[1]));
+}
+
+function rememberIds(state) {
+  for (const tab of state?.tabs || []) rememberId(tab.id);
+  for (const win of state?.windows || []) rememberId(win.id);
+}
+
 export function createState() {
   return {
     tabs: [],
@@ -95,13 +105,17 @@ export function mountedPanes(state) {
 }
 
 export function openTab(state, input) {
+  rememberIds(state);
   const existing = state.tabs.find((t) => t.key === input.key);
   if (existing) {
     if (state.activeTabId === existing.id && !existing.detached) return state;
     return focusTab(state, existing.id);
   }
+  const used = new Set(state.tabs.map((t) => t.id));
+  let id = nid("tab");
+  while (used.has(id)) id = nid("tab");
   const tab = {
-    id: nid("tab"),
+    id,
     key: input.key,
     title: input.title,
     href: input.href || input.key,
@@ -184,6 +198,7 @@ export function clampWindow(win, area) {
 }
 
 export function openWindow(state, input) {
+  rememberIds(state);
   const key = input.key || recordKey(input.kind, input.payload) || `uniq:${input.kind}:${nid("k").slice(2)}`;
   const existing = state.windows.find((w) => w.key === key);
   if (existing) {
@@ -581,6 +596,8 @@ export function restoreSession(snapshot, opts = {}) {
   for (const t of snapshot.tabs || []) {
     if (t.scrollTop != null) scrolls[t.key] = t.scrollTop;
   }
+  for (const tab of tabs) rememberId(tab.id);
+  for (const win of windows) rememberId(win.id);
   const saved = new Date(snapshot.savedAt || now);
   const hora = `${String(saved.getHours()).padStart(2, "0")}:${String(saved.getMinutes()).padStart(2, "0")}`;
   const n = tabs.filter((t) => !t.detached).length + windows.length;

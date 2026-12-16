@@ -83,7 +83,7 @@ function byPrefix(pathname: string) {
 export function tabKey(pathname: string, search = "") {
   const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const keep = new URLSearchParams();
-  for (const name of ["tab", "aba"]) {
+  for (const name of ["tab", "aba", "id"]) {
     const value = q.get(name);
     if (value) keep.set(name, value);
   }
