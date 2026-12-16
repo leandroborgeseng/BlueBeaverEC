@@ -582,7 +582,7 @@ export default function EquipamentosScreen() {
                 />
               </FItem>
               <FItem label="Criticidade:" labelWidth={80}>
-                <select value={criticidade} onChange={(e) => setCriticidade(e.target.value)} style={{ ...winFld, width: 140 }}>
+                <select aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value)} style={{ ...winFld, width: 140 }}>
                   <option value="">&lt;Nenhum&gt;</option>
                   <option value="ALTA">Alta</option>
                   <option value="MEDIA">Média</option>
@@ -597,6 +597,7 @@ export default function EquipamentosScreen() {
             <FRow>
               <FItem label="Modelo:" grow>
                 <select
+                  aria-label="Modelo"
                   value={modeloId}
                   onChange={(e) => setModeloId(e.target.value)}
                   style={{ ...winFld, flex: 1 }}
@@ -613,6 +614,7 @@ export default function EquipamentosScreen() {
             <FRow>
               <FItem label="Fabricante:" grow>
                 <select
+                  aria-label="Fabricante"
                   value={fabricanteId}
                   onChange={(e) => {
                     setFabricanteId(e.target.value);
@@ -632,6 +634,7 @@ export default function EquipamentosScreen() {
             <FRow>
               <FItem label="Setor:" grow>
                 <select
+                  aria-label="Setor"
                   value={setorAreaId}
                   onChange={(e) => {
                     setSetorAreaId(e.target.value);
@@ -648,7 +651,7 @@ export default function EquipamentosScreen() {
                 </select>
               </FItem>
               <FItem label="Localização:" grow>
-                <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+                <select aria-label="Localização" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                   <option value="" />
                   {localizacoesFiltradas.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -658,7 +661,7 @@ export default function EquipamentosScreen() {
                 </select>
               </FItem>
               <FItem label="Situação:" labelWidth={70}>
-                <select value={situacao} onChange={(e) => setSituacao(e.target.value)} style={{ ...winFld, width: 180 }}>
+                <select aria-label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={{ ...winFld, width: 180 }}>
                   <option value="">Todos</option>
                   <option value="ATIVO">Em operação</option>
                   <option value="EM_GARANTIA">Em garantia</option>
@@ -670,7 +673,7 @@ export default function EquipamentosScreen() {
             </FRow>
             <FRow>
               <FItem label="Centro Custo:" grow>
-                <select value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+                <select aria-label="Centro Custo" value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                   <option value="" />
                   {centros.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -707,6 +710,7 @@ export default function EquipamentosScreen() {
               </FItem>
               <FItem label="Visualizar:" labelWidth={70}>
                 <select
+                  aria-label="Visualizar"
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
