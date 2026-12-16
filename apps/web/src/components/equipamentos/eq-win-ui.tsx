@@ -3,10 +3,10 @@
 import { type CSSProperties, type ReactNode } from "react";
 
 export const ORANGE = "var(--aion-primary)";
-export const ROW_STRIPE = "#e8eef5";
-export const ROW_SEL = "#c5d4ea";
-export const GRAY = "#ececec";
-export const HEADER_BG = "#7a7a7a";
+export const ROW_STRIPE = "var(--bb-surface-alt)";
+export const ROW_SEL = "var(--bb-row-selected)";
+export const GRAY = "var(--bb-bg-desktop)";
+export const HEADER_BG = "var(--bb-header)";
 
 export function padCount(n: number) {
   return String(n).padStart(4, "0");
@@ -125,14 +125,16 @@ export function zebraRow(index: number, selected: boolean, extra?: CSSProperties
   return {
     background: selected ? ROW_SEL : index % 2 === 1 ? ROW_STRIPE : "#fff",
     cursor: "pointer",
-    color: "#222",
+    color: "var(--bb-text)",
+    boxShadow: selected ? "inset 3px 0 0 var(--bb-row-selected-bar)" : undefined,
     ...extra,
   };
 }
 
 export const td: CSSProperties = {
-  padding: "4px 8px",
-  borderBottom: "1px solid #f0f0f0",
+  padding: "0 8px",
+  height: "var(--bb-row-h)",
+  borderBottom: "1px solid var(--bb-border)",
   whiteSpace: "nowrap",
 };
 
@@ -200,11 +202,12 @@ function toolBtn(disabled: boolean): CSSProperties {
 
 const th: CSSProperties = {
   background: HEADER_BG,
-  color: "white",
+  color: "var(--bb-text)",
   textAlign: "left",
   padding: "5px 8px",
   fontWeight: 600,
   position: "sticky",
   top: 0,
   zIndex: 1,
+  height: "var(--bb-row-h)",
 };

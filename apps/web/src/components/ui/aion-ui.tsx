@@ -297,6 +297,7 @@ export function Btn({
   disabled,
   style,
   size = "md",
+  title,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -306,6 +307,7 @@ export function Btn({
   disabled?: boolean;
   style?: CSSProperties;
   size?: "md" | "sm";
+  title?: string;
 }) {
   const base: CSSProperties = {
     display: "inline-flex",
@@ -346,7 +348,7 @@ export function Btn({
     );
   }
   return (
-    <button type={type} onClick={onClick} disabled={disabled} style={s}>
+    <button type={type} onClick={onClick} disabled={disabled} title={title} style={s}>
       {children}
     </button>
   );

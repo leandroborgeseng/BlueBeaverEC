@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+@import "../styles/workspace-tokens.css";
+@import "../styles/workspace.css";
 
 :root {
   --aion-bg: oklch(0.98 0.003 250);
@@ -20,7 +22,7 @@
   --aion-success: oklch(0.4 0.13 150);
   --aion-danger: oklch(0.45 0.15 25);
   --aion-warning: oklch(0.45 0.13 85);
-  --aion-rail: rgb(0, 102, 178);
+  --aion-rail: #1d4a80;
   --aion-rail-accent: #ffffff;
   --aion-topbar-height: 58px;
 

@@ -181,14 +181,32 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
         actions={<Btn href="/gestao/planos-manutencao" variant="ghost">Voltar</Btn>}
       />
       {erro && <Err>{erro}</Err>}
+      {Object.keys(campos).length > 0 && (
+        <div role="alert" style={{ background: "var(--bb-danger-bg)", color: "var(--bb-danger-text)", padding: "8px 12px", borderRadius: 6, marginBottom: 12 }}>
+          Corrija {Object.keys(campos).length} {Object.keys(campos).length === 1 ? "campo" : "campos"}:{" "}
+          {Object.keys(campos).map((k) => (
+            <button
+              key={k}
+              type="button"
+              style={{ background: "none", border: 0, color: "var(--bb-link)", fontWeight: 700, cursor: "pointer" }}
+              onClick={() => {
+                setAba("geral");
+                document.getElementById(`plano-${k}`)?.focus();
+              }}
+            >
+              {k} (Geral)
+            </button>
+          ))}
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 180px", gap: 12, marginBottom: 12 }}>
         <div>
           <FieldLabel>Código</FieldLabel>
           <input readOnly value={form.codigo ?? "automático"} style={fieldStyle} />
         </div>
         <div>
-          <FieldLabel>Descrição</FieldLabel>
-          <input value={form.descricao} onChange={(e) => set("descricao", e.target.value)} style={fieldStyle} disabled={!administra} />
+          <FieldLabel><span className="bb-req-label">Descrição</span></FieldLabel>
+          <input id="plano-descricao" aria-required="true" value={form.descricao} onChange={(e) => set("descricao", e.target.value)} style={{ ...fieldStyle, background: "var(--bb-required)", borderColor: "var(--bb-required-border)" }} disabled={!administra} />
           {hint("descricao")}
         </div>
         <div>
@@ -203,15 +221,24 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
         {(
           [
-            ["geral", "Geral"],
-            ["periodicidade", "Periodicidade"],
-            ["rh", "Recursos humanos"],
-            ["materiais", "Materiais"],
-            ["cobertura", "Cobertura"],
-            ["log", "Log"],
+            ["geral", "Geral", false],
+            ["periodicidade", "Periodicidade", false],
+            ["rh", "Recursos humanos", false],
+            ["materiais", "Materiais", false],
+            ["cobertura", "Cobertura", planoId === "novo"],
+            ["log", "Log", planoId === "novo"],
           ] as const
-        ).map(([k, label]) => (
-          <Btn key={k} size="sm" variant={aba === k ? "primary" : "ghost"} onClick={() => setAba(k)}>{label}</Btn>
+        ).map(([k, label, off]) => (
+          <Btn
+            key={k}
+            size="sm"
+            variant={aba === k ? "primary" : "ghost"}
+            disabled={off}
+            title={off ? "Disponível depois de salvar o plano." : undefined}
+            onClick={() => setAba(k)}
+          >
+            {label}
+          </Btn>
         ))}
       </div>
 

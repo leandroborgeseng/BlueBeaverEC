@@ -6,6 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import type { ModuloPermissao, NivelPermissao } from "@aion/shared";
 import { PERMISSAO_NIVEL, temPermissao } from "@aion/shared";
 import { irParaMobile, useSession } from "@/lib/session";
+import { useWorkspaceStore } from "@/store/windows";
 import { ICONS, Icon, type IconKey } from "./icons";
 
 type FlyItem = {
@@ -236,8 +237,6 @@ const RAIL: RailItem[] = [
   { key: "config", label: "Config", icon: "settings", href: "/config", modulo: "config" },
 ];
 
-const ACCENT = "#ffffff";
-
 function flyItemActive(item: FlyItem, pathname: string, search: string) {
   if (item.match?.includes(pathname)) return true;
   const [path, qs] = item.href.split("?");
@@ -321,36 +320,10 @@ function SideRailInner() {
   }, [pathname]);
 
   return (
-    <>
-      <aside
-        style={{
-          width: 76,
-          flexShrink: 0,
-          background: "rgb(0,102,178)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          padding: "16px 0",
-          position: "relative",
-          zIndex: 30,
-          borderRight: "1px solid rgba(255,255,255,0.15)",
-        }}
-      >
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 7,
-            overflow: "hidden",
-            marginBottom: 20,
-            boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
-            backgroundImage: "url(/bluebeaver-logo.png)",
-            backgroundSize: "auto 100%",
-            backgroundPosition: "left center",
-            backgroundRepeat: "no-repeat",
-          }}
-          title="Aion Engenharia Clínica"
-        />
+    <div className="bb-rail-slot">
+      <aside className="bb-rail" aria-label="Menu">
+        <div className="bb-rail-mark" />
+        <div className="bb-rail-logo" title="Aion Engenharia Clínica" />
 
         {visibleRail.map((r) => {
           const active = openRail === r.key || activeCat === r.key;
@@ -361,6 +334,7 @@ function SideRailInner() {
               type="button"
               aria-expanded={r.items ? expanded : undefined}
               aria-controls={r.items ? `flyout-${r.key}` : undefined}
+              className={`bb-rail-item${active ? " is-active" : ""}`}
               onClick={() => {
                 if (r.key === "campo") {
                   setOpenRail(null);
@@ -369,42 +343,20 @@ function SideRailInner() {
                 }
                 if (r.href) {
                   setOpenRail(null);
+                  useWorkspaceStore.getState().openTab({
+                    key: r.href,
+                    title: r.label.replace(/\n/g, " "),
+                    href: r.href,
+                    module: r.label.replace(/\n/g, " "),
+                  });
                   router.push(r.href);
                   return;
                 }
                 setOpenRail((v) => (v === r.key ? null : r.key));
               }}
-              onMouseEnter={(e) => {
-                if (!active) e.currentTarget.style.background = "rgba(255,255,255,0.14)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = active ? "rgba(255,255,255,0.16)" : "transparent";
-              }}
-              style={{
-                width: "100%",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                padding: "11px 4px",
-                cursor: "pointer",
-                color: ACCENT,
-                border: "none",
-                borderLeft: `2px solid ${active ? ACCENT : "transparent"}`,
-                background: active ? "rgba(255,255,255,0.16)" : "transparent",
-              }}
             >
               <Icon d={ICONS[r.icon]} size={19} />
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textAlign: "center",
-                  lineHeight: 1.2,
-                  whiteSpace: "pre-line",
-                  letterSpacing: "0.01em",
-                }}
-              >
+              <span>
                 {r.label}
               </span>
             </button>
@@ -439,7 +391,15 @@ function SideRailInner() {
                 <Link
                   key={`${f.href}-${f.label}`}
                   href={f.href}
-                  onClick={() => setOpenRail(null)}
+                  onClick={() => {
+                    setOpenRail(null);
+                    useWorkspaceStore.getState().openTab({
+                      key: f.href,
+                      title: f.label,
+                      href: f.href,
+                      module: visibleRail.find((x) => x.key === openRail)?.label.replace(/\n/g, " "),
+                    });
+                  }}
                   aria-current={selected ? "page" : undefined}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = "oklch(0.95 0.025 255)";
@@ -472,6 +432,6 @@ function SideRailInner() {
           </div>
         </>
       )}
-    </>
+    </div>
   );
 }

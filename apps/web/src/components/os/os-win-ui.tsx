@@ -14,9 +14,9 @@ export type OsDialogCtx = {
 };
 
 export const ORANGE = "var(--aion-primary)";
-export const YELLOW = "#fff4c2";
-export const GRAY = "#e8e8e8";
-export const BLUE = "#1a73e8";
+export const YELLOW = "var(--bb-required)";
+export const GRAY = "var(--bb-surface-alt)";
+export const BLUE = "var(--bb-link)";
 
 export function Overlay({ onClose, children, fixed }: { onClose: () => void; children: ReactNode; fixed?: boolean }) {
   return (
@@ -359,7 +359,13 @@ const comboBtn: CSSProperties = {
 };
 export const radio: CSSProperties = { display: "flex", gap: 4, alignItems: "center", fontSize: 12, marginLeft: 10 };
 export const table: CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 11 };
-export const th: CSSProperties = { background: "#8a8a8a", color: "white", textAlign: "left", padding: "4px 6px", fontWeight: 600 };
+export const th: CSSProperties = {
+  background: "var(--bb-header)",
+  color: "var(--bb-text)",
+  textAlign: "left",
+  padding: "4px 6px",
+  fontWeight: 600,
+};
 export const td: CSSProperties = { padding: "4px 6px", borderBottom: "1px solid #eee" };
 export const saveBtn: CSSProperties = {
   background: "#e8e8e8",

@@ -1,14 +1,40 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { EquipamentoEditor } from "@/components/shell/editors/EquipamentoEditor";
 import { LaudoEditor } from "@/components/shell/editors/LaudoEditor";
 import { OsEditor } from "@/components/shell/editors/OsEditor";
-import { useWindowStore, type FloatingWin } from "@/store/windows";
+import { PlanoForm } from "@/components/planos/PlanoForm";
+import { LogPanel, PropriedadesPanel } from "@/components/ws/RecordPanels";
+import { isRecordKind } from "@/store/workspace-logic.mjs";
+import { useWorkspaceStore, type FloatingWin } from "@/store/windows";
 
 export function FloatingWindowLayer() {
-  const { windows, close, minimize, move, toggleMaximize } = useWindowStore();
-  const drag = useRef<{ id: string; ox: number; oy: number } | null>(null);
+  const windows = useWorkspaceStore((s) => s.windows);
+  const activeWindowId = useWorkspaceStore((s) => s.activeWindowId);
+  const focus = useWorkspaceStore((s) => s.focus);
+  const requestClose = useWorkspaceStore((s) => s.requestClose);
+  const close = useWorkspaceStore((s) => s.close);
+  const minimize = useWorkspaceStore((s) => s.minimize);
+  const toggleMaximize = useWorkspaceStore((s) => s.toggleMaximize);
+  const move = useWorkspaceStore((s) => s.move);
+  const resize = useWorkspaceStore((s) => s.resize);
+  const toggleMode = useWorkspaceStore((s) => s.toggleMode);
+  const dismissWindowClose = useWorkspaceStore((s) => s.dismissWindowClose);
+  const dockWindow = useWorkspaceStore((s) => s.dockWindow);
+  const setDirty = useWorkspaceStore((s) => s.setDirty);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F2" || !activeWindowId) return;
+      const win = useWorkspaceStore.getState().windows.find((w) => w.id === activeWindowId);
+      if (!win || !isRecordKind(win.kind)) return;
+      e.preventDefault();
+      toggleMode(activeWindowId);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeWindowId, toggleMode]);
 
   return (
     <>
@@ -18,20 +44,28 @@ export function FloatingWindowLayer() {
           <WindowFrame
             key={w.id}
             win={w}
-            onClose={() => close(w.id)}
+            active={w.id === activeWindowId}
+            onFocus={() => focus(w.id)}
+            onClose={() => {
+              const back = w.returnFocusId;
+              requestClose(w.id);
+              if (!w.dirty && back) {
+                requestAnimationFrame(() => document.getElementById(back)?.focus());
+              }
+            }}
             onMinimize={() => minimize(w.id)}
             onMaximize={() => toggleMaximize(w.id)}
-            onPointerDown={(e) => {
-              if (w.maximized) return;
-              drag.current = { id: w.id, ox: e.clientX - w.x, oy: e.clientY - w.y };
+            onMove={(x, y) => move(w.id, x, y)}
+            onResize={(patch) => resize(w.id, patch)}
+            onToggleMode={() => toggleMode(w.id)}
+            onDiscard={() => {
+              const back = w.returnFocusId;
+              close(w.id);
+              if (back) requestAnimationFrame(() => document.getElementById(back)?.focus());
             }}
-            onPointerMove={(e) => {
-              if (!drag.current || drag.current.id !== w.id) return;
-              move(w.id, e.clientX - drag.current.ox, e.clientY - drag.current.oy);
-            }}
-            onPointerUp={() => {
-              drag.current = null;
-            }}
+            onCancelClose={() => dismissWindowClose(w.id)}
+            onDock={() => dockWindow(w.id)}
+            onDirty={(count) => setDirty(w.id, count > 0, count)}
           />
         ))}
     </>
@@ -40,152 +74,259 @@ export function FloatingWindowLayer() {
 
 function WindowFrame({
   win,
+  active,
+  onFocus,
   onClose,
   onMinimize,
   onMaximize,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
+  onMove,
+  onResize,
+  onToggleMode,
+  onDiscard,
+  onCancelClose,
+  onDock,
+  onDirty,
 }: {
   win: FloatingWin;
+  active: boolean;
+  onFocus: () => void;
   onClose: () => void;
   onMinimize: () => void;
   onMaximize: () => void;
-  onPointerDown: (e: React.PointerEvent) => void;
-  onPointerMove: (e: React.PointerEvent) => void;
-  onPointerUp: () => void;
+  onMove: (x: number, y: number) => void;
+  onResize: (patch: { x?: number; y?: number; width?: number; height?: number }) => void;
+  onToggleMode: () => void;
+  onDiscard: () => void;
+  onCancelClose: () => void;
+  onDock: () => void;
+  onDirty: (count: number) => void;
 }) {
-  const equipTag = win.kind === "equipamento" ? String(win.payload?.tag ?? "") : "";
-  const max = win.maximized;
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const titleId = `bb-win-title-${win.id}`;
+  const record = isRecordKind(win.kind);
+
+  function startResize(e: ReactPointerEvent, edge: string) {
+    e.stopPropagation();
+    e.preventDefault();
+    const origin = { cx: e.clientX, cy: e.clientY, x: win.x, y: win.y, width: win.width, height: win.height };
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - origin.cx;
+      const dy = ev.clientY - origin.cy;
+      let x = origin.x;
+      let y = origin.y;
+      let width = origin.width;
+      let height = origin.height;
+      if (edge.includes("e")) width = origin.width + dx;
+      if (edge.includes("s")) height = origin.height + dy;
+      if (edge.includes("w")) {
+        width = origin.width - dx;
+        x = origin.x + dx;
+      }
+      if (edge.includes("n")) {
+        height = origin.height - dy;
+        y = origin.y + dy;
+      }
+      onResize({ x, y, width, height });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  const box = win.maximized
+    ? { left: 0, top: 0, width: "100%", height: "100%" }
+    : { left: win.x, top: win.y, width: win.width, height: win.height };
 
   return (
     <div
-      style={{
-        position: "fixed",
-        left: max ? 76 : win.x,
-        top: max ? 58 : win.y,
-        width: max ? "calc(100vw - 76px)" : win.width,
-        height: max ? "calc(100vh - 58px - 48px)" : win.height,
-        background: "white",
-        border: "1px solid oklch(0.88 0.01 250)",
-        borderRadius: max ? 0 : 10,
-        boxShadow: "0 24px 48px -20px rgba(16,24,40,0.45)",
-        zIndex: 45,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}
+      className={`bb-win${active ? " is-active" : ""}${win.maximized ? " is-max" : ""}`}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={titleId}
+      aria-current={active ? "true" : undefined}
+      style={{ ...box, zIndex: win.z }}
+      onPointerDown={onFocus}
     >
       <div
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onDoubleClick={onMaximize}
-        style={{
-          height: 40,
-          display: "flex",
-          alignItems: "center",
-          padding: "0 12px",
-          borderBottom: "1px solid oklch(0.91 0.006 255)",
-          cursor: max ? "default" : "grab",
-          background: "white",
-          userSelect: "none",
+        className="bb-win-title"
+        onPointerDown={(e) => {
+          if (win.maximized) return;
+          drag.current = { dx: e.clientX - win.x, dy: e.clientY - win.y };
         }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          onMove(e.clientX - drag.current.dx, e.clientY - drag.current.dy);
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onDoubleClick={onMaximize}
       >
-        {win.kind === "os" ? (
-          <span
-            style={{
-              background: "var(--aion-primary)",
-              color: "white",
-              fontSize: 12,
-              fontWeight: 700,
-              padding: "3px 10px",
-              borderRadius: 3,
-              letterSpacing: "0.02em",
-            }}
-          >
-            {String(win.payload?.codigo ? `OS - ${win.payload.codigo}` : win.title)}
-          </span>
-        ) : (
-          <strong style={{ fontSize: 13.5, fontWeight: 700, color: "oklch(0.25 0.02 250)" }}>
-            {win.title}
-          </strong>
+        <strong id={titleId}>{win.title}</strong>
+        {record && <span className={`bb-mode ${win.mode === "alterar" ? "is-alterar" : "is-consultar"}`}>{win.mode === "alterar" ? "ALTERAR" : "CONSULTAR"}</span>}
+        {win.dirty && (
+          <span className="bb-dirty" title="não salvo" aria-label="não salvo" />
         )}
-        <div
-          style={{ marginLeft: "auto", display: "flex", gap: 4 }}
-          onPointerDown={(e) => e.stopPropagation()}
-          onDoubleClick={(e) => e.stopPropagation()}
-        >
-          <button type="button" onClick={onMinimize} style={btn} title="Minimizar">
+        {win.dirtyCount > 0 && (
+          <span style={{ fontSize: 12, color: "var(--bb-unsaved)", fontWeight: 600 }}>
+            {win.dirtyCount} {win.dirtyCount === 1 ? "alteração não salva" : "alterações não salvas"}
+          </span>
+        )}
+        <div className="bb-win-ctrls" data-bb-chrome="" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+          {win.kind === "aba" && (
+            <button type="button" title="Encaixar como aba" onClick={onDock}>
+              ▣
+            </button>
+          )}
+          <button type="button" title="Minimizar" onClick={onMinimize}>
             —
           </button>
-          <button
-            type="button"
-            onClick={onMaximize}
-            style={btn}
-            title={max ? "Restaurar" : "Maximizar"}
-          >
-            {max ? "❐" : "□"}
+          <button type="button" title={win.maximized ? "Restaurar" : "Maximizar"} onClick={onMaximize}>
+            {win.maximized ? "❐" : "□"}
           </button>
-          <button type="button" onClick={onClose} style={btn} title="Fechar">
+          <button type="button" className="bb-win-close" title="Fechar" onClick={onClose}>
             ×
           </button>
         </div>
       </div>
-      <div
-        style={{
-          padding: win.kind === "os" ? 0 : 16,
-          overflow: win.kind === "os" ? "hidden" : "auto",
-          flex: 1,
-          fontSize: 13,
-          display: "flex",
-          flexDirection: "column",
-          minHeight: 0,
-        }}
-      >
-        {win.kind === "equipamento" && equipTag ? (
-          <EquipamentoEditor key={equipTag} tag={equipTag} windowId={win.id} onDone={onClose} />
-        ) : win.kind === "os" && win.payload?.numero != null ? (
-          <OsEditor
-            numero={Number(win.payload.numero)}
-            codigo={String(win.payload.codigo ?? win.title)}
-            onDone={onClose}
-          />
-        ) : win.kind === "laudo" ? (
-          <LaudoEditor
-            key={String(win.payload?.id ?? win.payload?.tipo ?? "novo")}
-            laudoId={win.payload?.id != null ? String(win.payload.id) : undefined}
-            tipo={win.payload?.tipo != null ? String(win.payload.tipo) : undefined}
-            equipamentoTag={
-              win.payload?.equipamentoTag != null ? String(win.payload.equipamentoTag) : undefined
-            }
-            osNumero={
-              win.payload?.osNumero != null && win.payload.osNumero !== ""
-                ? Number(win.payload.osNumero)
-                : undefined
-            }
-            windowId={win.id}
-            onDone={onClose}
-          />
-        ) : win.payload ? (
-          <pre style={{ margin: 0, whiteSpace: "pre-wrap", color: "var(--aion-text)" }}>
-            {JSON.stringify(win.payload, null, 2)}
-          </pre>
-        ) : (
-          <p style={{ color: "var(--aion-muted)" }}>
-            Janela `{win.kind}` — conteúdo será ligado às fichas reais nas próximas sprints.
-          </p>
-        )}
+      {record && (
+        <div data-bb-chrome="" style={{ display: "flex", gap: 6, padding: "4px 8px", borderBottom: "1px solid var(--bb-border)" }}>
+          <button type="button" className="bb-tbtn is-alterar" onClick={onToggleMode} aria-keyshortcuts="F2" title="Alterar Registro (F2)">
+            {win.mode === "alterar" ? "Consultar (F2)" : "Alterar (F2)"}
+          </button>
+        </div>
+      )}
+      <div className={`bb-win-body ${win.mode === "consultar" ? "bb-consultar" : "bb-alterar"}`}>
+        <FieldLock mode={win.mode} enabled={record} onDirty={onDirty}>
+          <WindowBody win={win} onClose={onClose} />
+        </FieldLock>
       </div>
+      {!win.maximized &&
+        (["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const).map((edge) => (
+          <div key={edge} className={`bb-win-resize ${edge}`} onPointerDown={(e) => startResize(e, edge)} />
+        ))}
+      {win.askClose && (
+        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby={`close-${win.id}`}>
+          <div className="bb-dialog">
+            <h2 id={`close-${win.id}`}>Salvar alterações em ‘{win.title}’?</h2>
+            <p>Descartar fecha sem gravar. Cancelar volta para a janela.</p>
+            <div className="bb-dialog-actions">
+              <button type="button" className="bb-btn" onClick={onCancelClose}>
+                Cancelar
+              </button>
+              <button type="button" className="bb-btn is-danger" onClick={onDiscard}>
+                Descartar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-const btn: React.CSSProperties = {
-  width: 28,
-  height: 28,
-  borderRadius: 8,
-  border: "1px solid var(--aion-border)",
-  background: "white",
-  cursor: "pointer",
-};
+function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void }) {
+  const payload = win.payload ?? {};
+  if (win.kind === "aba") {
+    return <div id={`bb-slot-${String(payload.tabId ?? "")}`} style={{ flex: 1, minHeight: 280, height: "100%" }} />;
+  }
+  if (win.kind === "log") {
+    return <LogPanel ownerKind={String(payload.ownerKind ?? "")} ownerId={String(payload.ownerId ?? "")} />;
+  }
+  if (win.kind === "propriedades") {
+    return <PropriedadesPanel ownerKind={String(payload.ownerKind ?? "")} ownerId={String(payload.ownerId ?? "")} />;
+  }
+  if (win.kind === "equipamento" && payload.tag) {
+    return <EquipamentoEditor key={String(payload.tag)} tag={String(payload.tag)} windowId={win.id} onDone={onClose} />;
+  }
+  if (win.kind === "os" && payload.numero != null) {
+    return <OsEditor numero={Number(payload.numero)} codigo={String(payload.codigo ?? win.title)} onDone={onClose} />;
+  }
+  if (win.kind === "plano" && payload.id) {
+    return <PlanoForm planoId={String(payload.id)} />;
+  }
+  if (win.kind === "laudo") {
+    return (
+      <LaudoEditor
+        key={String(payload.id ?? payload.tipo ?? "novo")}
+        laudoId={payload.id != null ? String(payload.id) : undefined}
+        tipo={payload.tipo != null ? String(payload.tipo) : undefined}
+        equipamentoTag={payload.equipamentoTag != null ? String(payload.equipamentoTag) : undefined}
+        osNumero={payload.osNumero != null && payload.osNumero !== "" ? Number(payload.osNumero) : undefined}
+        windowId={win.id}
+        onDone={onClose}
+      />
+    );
+  }
+  if (payload && Object.keys(payload).length) {
+    return <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>{JSON.stringify(payload, null, 2)}</pre>;
+  }
+  return <p style={{ color: "var(--bb-text-muted)" }}>Janela {win.kind}.</p>;
+}
+
+function FieldLock({
+  mode,
+  enabled,
+  onDirty,
+  children,
+}: {
+  mode: "consultar" | "alterar";
+  enabled: boolean;
+  onDirty: (count: number) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || !enabled) return;
+    const controls = root.querySelectorAll<HTMLElement>("input, textarea, select");
+    controls.forEach((el) => {
+      if (el.closest("[data-bb-chrome]")) return;
+      const field = el as HTMLInputElement;
+      if (mode === "consultar") {
+        if (!el.dataset.bbLock) el.dataset.bbLock = field.disabled ? "was-disabled" : "locked";
+        if (field.type === "checkbox" || field.type === "radio" || el.tagName === "SELECT") field.disabled = true;
+        else if (field.type !== "button" && field.type !== "hidden") field.readOnly = true;
+      } else if (el.dataset.bbLock === "locked") {
+        delete el.dataset.bbLock;
+        field.disabled = false;
+        field.readOnly = false;
+      }
+    });
+    root.querySelectorAll("button").forEach((btn) => {
+      const label = (btn.textContent ?? "").trim();
+      if (/^Salvar/.test(label)) btn.setAttribute("data-bb-save", "");
+    });
+  });
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || !enabled) return;
+    const mark = () => {
+      const n = root.querySelectorAll(".bb-dirty-field").length;
+      onDirty(n);
+    };
+    const onInput = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || el.closest("[data-bb-chrome]")) return;
+      el.classList.add("bb-dirty-field");
+      mark();
+    };
+    root.addEventListener("input", onInput);
+    root.addEventListener("change", onInput);
+    return () => {
+      root.removeEventListener("input", onInput);
+      root.removeEventListener("change", onInput);
+    };
+  }, [enabled, onDirty]);
+
+  return (
+    <div ref={ref} className={mode === "consultar" ? "bb-consultar" : "bb-alterar"}>
+      {children}
+    </div>
+  );
+}

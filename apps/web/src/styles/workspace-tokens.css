@@ -1,0 +1,94 @@
+/* Tokens do workspace (DESIGN.md §2) + marca Aion (AionScope aion-sala-design/tokens.css).
+   O menu lateral usa o azul Aion, não o azul-marinho do protótipo. */
+
+:root {
+  --aion-azul: #2c66ab;
+  --aion-azul-escuro: #1d4a80;
+  --aion-azul-claro: #dce8f7;
+  --aion-verde: #97c752;
+  --aion-verde-texto: #3e7a1e;
+  --faixa-topo: linear-gradient(90deg, #97c752, #2c66ab);
+
+  /* Menu: fundo escuro, item ativo no azul, indicador verde com respiro escuro (contraste ≥ 3:1). */
+  --aion-rail: var(--aion-azul-escuro);
+  --aion-rail-active: var(--aion-azul);
+  --aion-rail-indicator: var(--aion-verde);
+  --aion-rail-text: #ffffff;
+  --aion-rail-hover: #416794;
+
+  --bb-bg-desktop: #e6eaf0;
+  --bb-surface: #ffffff;
+  --bb-surface-alt: #f4f6f9;
+  --bb-surface-sunken: #eef1f4;
+  --bb-header: #e3e8ef;
+  --bb-winbar: #dce2ea;
+  --bb-rail: var(--aion-azul-escuro);
+  --bb-rail-active: var(--aion-azul);
+  --bb-rail-text: var(--aion-rail-text);
+  --bb-rail-muted: #c9d6e3;
+  --bb-text: #1f2933;
+  --bb-text-muted: #52606d;
+  --bb-text-disabled: #5f6b78;
+  --bb-primary: var(--aion-primary);
+  --bb-primary-hover: var(--aion-primary-hover);
+  --bb-accent: #e8590c;
+  --bb-link: #1d5fa8;
+  --bb-focus: #1d5fa8;
+  --bb-border: #d9dee5;
+  --bb-border-control: #7b8794;
+  --bb-row-hover: #eaf1fa;
+  --bb-row-selected: #ffe7d4;
+  --bb-row-selected-bar: #d24100;
+  --bb-required: #fff5c7;
+  --bb-required-border: #8a6a00;
+  --bb-required-mark: #b42318;
+  --bb-unsaved: #b54708;
+  --bb-success: #1e7b3a;
+  --bb-success-bg: #ddf3e4;
+  --bb-success-text: #14592a;
+  --bb-danger: #b42318;
+  --bb-danger-bg: #fde4e1;
+  --bb-danger-text: #8f1d14;
+  --bb-warning: #b54708;
+  --bb-warning-bg: #fef0c7;
+  --bb-warning-text: #7a4a00;
+  --bb-info: #1d5fa8;
+  --bb-info-bg: #e1ecf8;
+  --bb-info-text: #174a85;
+  --bb-neutral-bg: #e9ecf0;
+  --bb-neutral-text: #3e4a57;
+  --bb-font: "IBM Plex Sans", "Source Sans 3", system-ui, sans-serif;
+  --bb-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --bb-fs-xs: 12px;
+  --bb-fs-base: 13px;
+  --bb-fs-md: 14px;
+  --bb-fs-lg: 16px;
+  --bb-lh: 1.35;
+  --bb-ctl-h: 26px;
+  --bb-row-h: 26px;
+  --bb-pad-x: 8px;
+  --bb-topbar-h: 44px;
+  --bb-rail-w: 76px;
+  --bb-tabs-h: 34px;
+  --bb-winbar-h: 34px;
+  --bb-toolbar-h: 34px;
+  --bb-radius-s: 3px;
+  --bb-radius: 4px;
+  --bb-radius-win: 6px;
+  --bb-shadow-win: 0 18px 40px -12px rgba(16, 24, 40, 0.4), 0 2px 6px rgba(16, 24, 40, 0.12);
+  --bb-shadow-win-idle: 0 8px 18px -12px rgba(16, 24, 40, 0.35);
+  --z-workspace: 1;
+  --z-win-base: 100;
+  --z-win-modal: 900;
+  --z-popover: 950;
+  --z-panel: 960;
+  --z-toast: 980;
+  --z-winbar: 990;
+}
+
+.densidade-confortavel {
+  --bb-ctl-h: 32px;
+  --bb-row-h: 32px;
+  --bb-fs-base: 14px;
+  --bb-pad-x: 10px;
+}
