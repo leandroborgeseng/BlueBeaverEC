@@ -32,6 +32,7 @@ interface EquipDetail {
   patrimonio?: string | null;
   nSerie?: string | null;
   observacao?: string | null;
+  versaoRegistro?: number;
   registroAnvisa?: string | null;
   validadeAnvisa?: string | null;
   dataEndOfService?: string | null;
@@ -135,6 +136,15 @@ export function EquipamentoEditor({
   const [dataEndOfLife, setDataEndOfLife] = useState("");
   const [tipoPlanoId, setTipoPlanoId] = useState("");
   const [tiposPlano, setTiposPlano] = useState<Lookup[]>([]);
+  const [versaoRegistro, setVersaoRegistro] = useState(1);
+  const [verDiff, setVerDiff] = useState(false);
+  const [conflito, setConflito] = useState<{
+    message?: string;
+    versaoAtual?: number;
+    alteradoPor?: string;
+    alteradoEm?: string | null;
+    diferencas?: string[];
+  } | null>(null);
 
   const [novaTag, setNovaTag] = useState("");
   const [justificativaTag, setJustificativaTag] = useState("");
@@ -160,6 +170,7 @@ export function EquipamentoEditor({
     setNome(eq.nome ?? "");
     setTagEdit(eq.tag ?? "");
     setObservacao(eq.observacao ?? "");
+    setVersaoRegistro(eq.versaoRegistro ?? 1);
     setPatrimonio(eq.patrimonio ?? "");
     setNSerie(eq.nSerie ?? "");
     const setor = eq.setorId ?? eq.setor?.id ?? "";
@@ -227,7 +238,7 @@ export function EquipamentoEditor({
 
   const readonly = data?.situacao === "ARQUIVADO";
 
-  async function salvar() {
+  async function salvar(forcar = false) {
     try {
       const tagInformada = tagEdit.trim();
       if (!tagInformada) {
@@ -240,6 +251,8 @@ export function EquipamentoEditor({
           tag: tagInformada,
           nome,
           observacao,
+          versaoRegistro,
+          ...(forcar ? { forcar: true } : {}),
           patrimonio: patrimonio || null,
           nSerie: nSerie || null,
           setorId: setorId || undefined,
@@ -264,11 +277,14 @@ export function EquipamentoEditor({
         }),
       });
       window.dispatchEvent(new CustomEvent("bb-equipamento-atualizado"));
+      setConflito(null);
+      setVerDiff(false);
       if (windowId && updated.tag !== tag) {
         updateWindow(windowId, {
           title: `${updated.tag} — ${updated.nome}`,
           payload: { tag: updated.tag },
         });
+        setVersaoRegistro(updated.versaoRegistro ?? versaoRegistro + 1);
         setMsg("Salvo");
         setErro(null);
         return;
@@ -277,8 +293,31 @@ export function EquipamentoEditor({
       setMsg("Salvo");
       setErro(null);
     } catch (e) {
+      const err = e as Error & {
+        body?: {
+          code?: string;
+          message?: string;
+          versaoAtual?: number;
+          alteradoPor?: string;
+          alteradoEm?: string | null;
+          diferencas?: string[];
+        };
+      };
+      if (err.body?.code === "VERSAO") {
+        setVerDiff(false);
+        setConflito(err.body);
+        setErro(null);
+        return;
+      }
       setErro(e instanceof Error ? e.message : "Erro");
     }
+  }
+
+  async function recarregarFicha() {
+    const eq = await api<EquipDetail>(`/equipamentos/${encodeURIComponent(tag)}`);
+    applyForm(eq);
+    setConflito(null);
+    setVerDiff(false);
   }
 
   async function confirmarArquivar() {
@@ -329,6 +368,35 @@ export function EquipamentoEditor({
 
       {erro && <Err>{erro}</Err>}
       {msg && <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.4 0.14 150)" }}>{msg}</div>}
+      {conflito && (
+        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="eq-conflito">
+          <div className="bb-dialog">
+            <h2 id="eq-conflito">{conflito.message}</h2>
+            <p>
+              Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}
+              {conflito.alteradoEm ? ` às ${new Date(conflito.alteradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}.
+            </p>
+            {verDiff && (
+              <ul>
+                {(conflito.diferencas?.length ? conflito.diferencas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
+                  <li key={linha}>{linha}</li>
+                ))}
+              </ul>
+            )}
+            <div className="bb-dialog-actions">
+              <button type="button" className="bb-btn" onClick={() => void recarregarFicha()}>
+                Recarregar
+              </button>
+              <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>
+                Ver diferenças
+              </button>
+              <button type="button" className="bb-btn is-primary" onClick={() => void salvar(true)}>
+                Manter as minhas e salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {Boolean(data.checklistRecebimentoPendente) && (
         <div

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { validationItems } from "@/store/workspace-logic.mjs";
 import { EquipLookup } from "@/components/ws/EquipLookup";
 import { useWorkspaceStore } from "@/store/windows";
@@ -224,18 +224,30 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
     return () => window.removeEventListener("bb-ws-save", onSave);
   });
 
+  const chave = planoId === "novo" ? "plano:novo" : `plano:${planoId}`;
+  const rascunhoPronto = useRef(false);
+
   useEffect(() => {
-    const chave = planoId === "novo" ? "plano:novo" : `plano:${planoId}`;
+    rascunhoPronto.current = false;
     const atual = useWorkspaceStore.getState().drafts[chave];
-    if (atual && !form.descricao && !form.oficina) {
-      setOferta(atual);
-      return;
-    }
-    const tab = useWorkspaceStore.getState().tabs.find((t) => t.key === "/gestao/planos-manutencao/novo");
-    const campos = planoId === "novo" ? { descricao: form.descricao, oficina: form.oficina } : {};
-    writeDraft(chave, campos);
-    if (tab && planoId === "novo") writeDraft(tab.id, campos);
-  }, [form.descricao, form.oficina, planoId, writeDraft]);
+    setOferta(atual?.fields.descricao || atual?.fields.oficina ? atual : null);
+    const id = window.setTimeout(() => {
+      rascunhoPronto.current = true;
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [chave]);
+
+  useEffect(() => {
+    if (planoId !== "novo") return;
+    if (!rascunhoPronto.current && !form.descricao && !form.oficina) return;
+    const timer = window.setTimeout(() => {
+      const campos = { descricao: form.descricao, oficina: form.oficina };
+      writeDraft(chave, campos);
+      const tab = useWorkspaceStore.getState().tabs.find((t) => t.key === "/gestao/planos-manutencao/novo");
+      if (tab) writeDraft(tab.id, campos);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [form.descricao, form.oficina, planoId, chave, writeDraft]);
 
   const banner = validationItems(campos, ABA_CAMPO);
   useEffect(() => {

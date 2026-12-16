@@ -344,6 +344,8 @@ function FieldLock({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const onDirtyRef = useRef(onDirty);
+  onDirtyRef.current = onDirty;
 
   useEffect(() => {
     const root = ref.current;
@@ -371,23 +373,28 @@ function FieldLock({
   useEffect(() => {
     const root = ref.current;
     if (!root || !enabled) return;
+    let timer = 0;
     const mark = () => {
       const n = root.querySelectorAll(".bb-dirty-field").length;
-      onDirty(n);
+      onDirtyRef.current(n);
     };
     const onInput = (e: Event) => {
       const el = e.target as HTMLElement | null;
       if (!el || el.closest("[data-bb-chrome]")) return;
       el.classList.add("bb-dirty-field");
-      mark();
+      // O store não pode atualizar dentro do input: o re-render devolve o value
+      // controlado antes do onChange do React e o caractere some. O ● espera o evento acabar.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(mark, 0);
     };
     root.addEventListener("input", onInput);
     root.addEventListener("change", onInput);
     return () => {
+      window.clearTimeout(timer);
       root.removeEventListener("input", onInput);
       root.removeEventListener("change", onInput);
     };
-  }, [enabled, onDirty]);
+  }, [enabled]);
 
   return (
     <div ref={ref} className={mode === "consultar" ? "bb-consultar" : "bb-alterar"}>
