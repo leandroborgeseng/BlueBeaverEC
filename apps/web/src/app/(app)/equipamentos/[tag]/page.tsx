@@ -16,6 +16,7 @@ import {
   type TipoMovimentacaoEquipamento,
 } from "@aion/shared";
 import { labelCondicaoUso, labelStatusOS } from "@/lib/os-ui";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -307,8 +308,14 @@ export default function EquipamentoPagina() {
     }
   }
 
-  if (erro && !data) return <Err>{erro}</Err>;
-  if (!data) return <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando ficha…</div>;
+  if (erro && !data) {
+    return (
+      <TelaWs titulo="Equipamento" onAtualizar={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
+        <div className="bb-screen" role="alert"><Err>{erro}</Err></div>
+      </TelaWs>
+    );
+  }
+  if (!data) return <div className="bb-screen" style={{ padding: 16, color: "var(--bb-text-muted)" }}>Carregando ficha…</div>;
 
   const readonly = data.situacao === "ARQUIVADO";
   const tabs: Array<{ id: Tab; label: string }> = [
@@ -321,7 +328,8 @@ export default function EquipamentoPagina() {
   ];
 
   return (
-    <div>
+    <TelaWs titulo={data.tag} onAtualizar={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
+    <div className="bb-screen">
       <PageHeader
         title={`${data.tag} · ${data.nome}`}
         subtitle={`${data.setor?.nome ?? "—"} · ${data.fabricante?.nome ?? ""} ${data.modelo?.nome ?? ""}`}
@@ -581,7 +589,7 @@ export default function EquipamentoPagina() {
               </div>
               <div>
                 <FieldLabel>Localização</FieldLabel>
-                <select name="setorId" defaultValue={data.setor?.id} disabled={readonly} style={fieldStyle}>
+                <select aria-label="Localização" name="setorId" defaultValue={data.setor?.id} disabled={readonly} style={fieldStyle}>
                   {setores.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.nome}
@@ -596,7 +604,7 @@ export default function EquipamentoPagina() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
               <div>
                 <FieldLabel>Propriedade</FieldLabel>
-                <select name="propriedade" defaultValue={data.propriedade} disabled={readonly} style={fieldStyle}>
+                <select aria-label="Propriedade" name="propriedade" defaultValue={data.propriedade} disabled={readonly} style={fieldStyle}>
                   {(Object.keys(LABEL_PROPRIEDADE) as PropriedadeEquipamento[]).map((k) => (
                     <option key={k} value={k}>
                       {LABEL_PROPRIEDADE[k]}
@@ -613,7 +621,7 @@ export default function EquipamentoPagina() {
               </div>
               <div>
                 <FieldLabel>Condição operacional</FieldLabel>
-                <select name="condicaoUso" defaultValue={data.condicaoUso} disabled={readonly} style={fieldStyle}>
+                <select aria-label="Condição operacional" name="condicaoUso" defaultValue={data.condicaoUso} disabled={readonly} style={fieldStyle}>
                   {(Object.keys(LABEL_CONDICAO_USO) as CondicaoUsoEquipamento[]).map((k) => (
                     <option key={k} value={k}>
                       {LABEL_CONDICAO_USO[k]}
@@ -623,7 +631,7 @@ export default function EquipamentoPagina() {
               </div>
               <div>
                 <FieldLabel>Situação (ciclo)</FieldLabel>
-                <select name="situacao" defaultValue={data.situacao} disabled={readonly} style={fieldStyle}>
+                <select aria-label="Situação (ciclo)" name="situacao" defaultValue={data.situacao} disabled={readonly} style={fieldStyle}>
                   {(Object.keys(LABEL_SITUACAO_CICLO) as SituacaoEquipamento[]).map((k) => (
                     <option key={k} value={k}>
                       {LABEL_SITUACAO_CICLO[k]}
@@ -643,7 +651,7 @@ export default function EquipamentoPagina() {
               </div>
               <div>
                 <FieldLabel>Criticidade</FieldLabel>
-                <select name="criticidadeEquipamento" defaultValue={data.criticidade ?? ""} disabled={readonly} style={fieldStyle}>
+                <select aria-label="Criticidade" name="criticidadeEquipamento" defaultValue={data.criticidade ?? ""} disabled={readonly} style={fieldStyle}>
                   <option value="">Herdar do tipo</option>
                   <option value="BAIXA">Baixa</option>
                   <option value="MEDIA">Média</option>
@@ -680,7 +688,7 @@ export default function EquipamentoPagina() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
               <div>
                 <FieldLabel>Centro de custo</FieldLabel>
-                <select name="centroCustoId" defaultValue={data.centroCustoId ?? data.centroCusto?.id ?? ""} disabled={readonly} style={fieldStyle}>
+                <select aria-label="Centro de custo" name="centroCustoId" defaultValue={data.centroCustoId ?? data.centroCusto?.id ?? ""} disabled={readonly} style={fieldStyle}>
                   <option value="">Nenhum</option>
                   {centros.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -720,7 +728,7 @@ export default function EquipamentoPagina() {
             </div>
             <div>
               <FieldLabel>Responsável pela criticidade</FieldLabel>
-              <select name="criticidadeResponsavelId" defaultValue={data.criticidadeResponsavel?.id ?? ""} disabled={readonly} style={fieldStyle}>
+              <select aria-label="Responsável pela criticidade" name="criticidadeResponsavelId" defaultValue={data.criticidadeResponsavel?.id ?? ""} disabled={readonly} style={fieldStyle}>
                 <option value="">—</option>
                 {cols.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -768,7 +776,7 @@ export default function EquipamentoPagina() {
               <form onSubmit={(e) => void enviarDoc(e)} style={{ display: "grid", gap: 10 }}>
                 <strong>Anexar foto ou manual</strong>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 10 }}>
-                  <select name="tipo" style={fieldStyle}>
+                  <select aria-label="Tipo" name="tipo" style={fieldStyle}>
                     <option value="FOTO">Foto</option>
                     <option value="MANUAL">Manual</option>
                     <option value="GARANTIA">Garantia</option>
@@ -818,7 +826,7 @@ export default function EquipamentoPagina() {
               <form onSubmit={(e) => void enviarMov(e)} style={{ display: "grid", gap: 10 }}>
                 <strong>Nova movimentação</strong>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select name="tipo" style={fieldStyle}>
+                  <select aria-label="Tipo" name="tipo" style={fieldStyle}>
                     {(Object.keys(LABEL_MOVIMENTACAO) as TipoMovimentacaoEquipamento[]).map((k) => (
                       <option key={k} value={k}>
                         {LABEL_MOVIMENTACAO[k]}
@@ -828,7 +836,7 @@ export default function EquipamentoPagina() {
                   <input name="data" type="date" style={fieldStyle} />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select name="destinoSetorId" style={fieldStyle}>
+                  <select aria-label="Setor de destino" name="destinoSetorId" style={fieldStyle}>
                     <option value="">Setor destino</option>
                     {setores.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -839,7 +847,7 @@ export default function EquipamentoPagina() {
                   <input name="destinoLocalizacao" placeholder="Localização física destino" style={fieldStyle} />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select name="responsavelId" style={fieldStyle}>
+                  <select aria-label="Responsável" name="responsavelId" style={fieldStyle}>
                     <option value="">Responsável (lista)</option>
                     {cols.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -906,7 +914,7 @@ export default function EquipamentoPagina() {
               >
                 <strong>Registrar evento com evidência</strong>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select name="tipo" style={fieldStyle}>
+                  <select aria-label="Tipo" name="tipo" style={fieldStyle}>
                     <option value="RECEBIMENTO">Recebimento</option>
                     <option value="ENTRADA_OPERACAO">Entrada em operação</option>
                     <option value="DESATIVACAO">Desativação</option>
@@ -936,5 +944,6 @@ export default function EquipamentoPagina() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }

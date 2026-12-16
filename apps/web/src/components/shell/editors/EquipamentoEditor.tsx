@@ -345,11 +345,12 @@ export function EquipamentoEditor({
     setMsg(`TAG alterada para ${updated.tag}`);
   }
 
-  if (erro && !data) return <Err>{erro}</Err>;
-  if (!data) return <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando ficha…</div>;
+  if (erro && !data) return <div className="bb-screen" role="alert"><Err>{erro}</Err></div>;
+  if (!data) return <div className="bb-screen" style={{ padding: 16, color: "var(--bb-text-muted)" }}>Carregando ficha…</div>;
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="bb-screen" style={{ display: "grid", gap: 12 }}>
+      <h1 className="bb-screen-title">{tag} · {nome}</h1>
       <div style={{ display: "flex", gap: 4, borderBottom: "1px solid oklch(0.91 0.006 255)", marginBottom: 4 }}>
         {(["geral", "plano", "recebimento", "regulatorio", "historico"] as Tab[]).map((t) => (
           <button key={t} type="button" style={tabStyle(tab === t)} onClick={() => setTab(t)}>
@@ -479,7 +480,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Setor</FieldLabel>
-              <select
+              <select aria-label="Setor"
                 value={setorAreaId}
                 disabled={readonly}
                 onChange={(e) => {
@@ -498,7 +499,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Localização</FieldLabel>
-              <select
+              <select aria-label="Localização"
                 value={setorId}
                 disabled={readonly}
                 onChange={(e) => setSetorId(e.target.value)}
@@ -534,7 +535,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Centro de custo</FieldLabel>
-              <select
+              <select aria-label="Centro de custo"
                 value={centroCustoId}
                 disabled={readonly}
                 onChange={(e) => setCentroCustoId(e.target.value)}
@@ -550,7 +551,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Fornecedor</FieldLabel>
-              <select
+              <select aria-label="Fornecedor"
                 value={fornecedorId}
                 disabled={readonly}
                 onChange={(e) => setFornecedorId(e.target.value)}
@@ -569,7 +570,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Fabricante</FieldLabel>
-              <select
+              <select aria-label="Fabricante"
                 value={fabricanteId}
                 disabled={readonly}
                 onChange={(e) => {
@@ -588,7 +589,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Modelo</FieldLabel>
-              <select
+              <select aria-label="Modelo"
                 value={modeloId}
                 disabled={readonly || !fabricanteId}
                 onChange={(e) => setModeloId(e.target.value)}
@@ -607,7 +608,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Situação (propriedade)</FieldLabel>
-              <select
+              <select aria-label="Situação (propriedade)"
                 value={propriedade}
                 disabled={readonly}
                 onChange={(e) => setPropriedade(e.target.value as PropriedadeEquipamento)}
@@ -631,7 +632,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Criticidade</FieldLabel>
-              <select
+              <select aria-label="Criticidade"
                 value={criticidade}
                 disabled={readonly}
                 onChange={(e) => setCriticidade(e.target.value)}
@@ -725,7 +726,7 @@ export function EquipamentoEditor({
                   {data.tipoEquipamentoPlano?.nome ?? "Sem plano vinculado"}
                 </div>
               ) : (
-                <select
+                <select aria-label="Tipo de equipamento (plano)"
                   value={tipoPlanoId}
                   onChange={(e) => setTipoPlanoId(e.target.value)}
                   style={fieldStyle}

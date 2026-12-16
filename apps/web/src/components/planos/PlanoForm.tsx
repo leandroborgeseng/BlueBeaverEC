@@ -263,7 +263,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
   const hint = (k: string) => campos[k] ? <span style={{ color: "var(--aion-danger)", fontSize: 12 }}>{campos[k]}</span> : null;
 
   return (
-    <div style={{ paddingBottom: 72 }}>
+    <div className="bb-screen" style={{ paddingBottom: 72 }}>
       <PageHeader
         title={planoId === "novo" ? "Novo plano de manutenção" : `Plano ${form.codigo ?? ""}`}
         subtitle="Código só leitura. A situação vale para a geração das OS."
@@ -345,7 +345,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
         </div>
         <div>
           <FieldLabel>Situação</FieldLabel>
-          <select value={form.status} onChange={(e) => set("status", e.target.value)} style={fieldStyle} disabled={!administra}>
+          <select aria-label="Situação" value={form.status} onChange={(e) => set("status", e.target.value)} style={fieldStyle} disabled={!administra}>
             <option value="ATIVO">Ativo</option>
             <option value="PAUSADO">Pausado</option>
             <option value="INATIVO">Inativo</option>
@@ -383,7 +383,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             Abrir OS como externa
           </label>
           <FieldLabel>Abrangência</FieldLabel>
-          <select value={form.abrangencia} onChange={(e) => set("abrangencia", e.target.value)} style={fieldStyle} disabled={!administra}>
+          <select aria-label="Abrangência" value={form.abrangencia} onChange={(e) => set("abrangencia", e.target.value)} style={fieldStyle} disabled={!administra}>
             {ABRANGENCIAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           {hint("abrangencia")}
@@ -391,23 +391,23 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
               <div>
                 <FieldLabel>Setores a inspecionar</FieldLabel>
-                <select value={form.rondaSetores} onChange={(e) => set("rondaSetores", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <select aria-label="Setores a inspecionar" value={form.rondaSetores} onChange={(e) => set("rondaSetores", e.target.value)} style={fieldStyle} disabled={!administra}>
                   {FILTROS_RONDA_SETOR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 {form.rondaSetores === "SELECIONADOS" && (
-                  <select multiple value={rondaSetores} onChange={(e) => setRondaSetores([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
+                  <select aria-label="Setores selecionados da ronda" multiple value={rondaSetores} onChange={(e) => setRondaSetores([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
                     {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                   </select>
                 )}
               </div>
               <div>
                 <FieldLabel>Equipamentos a inspecionar</FieldLabel>
-                <select value={form.rondaEquipamentos} onChange={(e) => set("rondaEquipamentos", e.target.value)} style={fieldStyle} disabled={!administra}>
+                <select aria-label="Equipamentos a inspecionar" value={form.rondaEquipamentos} onChange={(e) => set("rondaEquipamentos", e.target.value)} style={fieldStyle} disabled={!administra}>
                   {FILTROS_RONDA_EQ.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 {form.rondaEquipamentos === "SELECIONADOS" && (
                   <>
-                    <select multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
+                    <select aria-label="Equipamentos selecionados da ronda" multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
                       {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
                     </select>
                     <EquipLookup
@@ -426,7 +426,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
             <div>
               <FieldLabel>Oficina</FieldLabel>
-              <select value={form.oficina} onChange={(e) => set("oficina", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Oficina" value={form.oficina} onChange={(e) => set("oficina", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">Selecione</option>
                 {nomesDominio(dom, "OFICINA", [form.oficina]).map((n) => <option key={n}>{n}</option>)}
               </select>
@@ -434,13 +434,13 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             </div>
             <div>
               <FieldLabel>Tipo de atividade</FieldLabel>
-              <select value={form.tipoAtividade} onChange={(e) => set("tipoAtividade", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Tipo de atividade" value={form.tipoAtividade} onChange={(e) => set("tipoAtividade", e.target.value)} style={fieldStyle} disabled={!administra}>
                 {TIPOS.map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div>
               <FieldLabel>Responsável</FieldLabel>
-              <select value={form.responsavelId} onChange={(e) => set("responsavelId", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Responsável" value={form.responsavelId} onChange={(e) => set("responsavelId", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">Selecione</option>
                 {colabs.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>
@@ -448,7 +448,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             </div>
             <div>
               <FieldLabel>Prioridade</FieldLabel>
-              <select value={form.prioridade} onChange={(e) => set("prioridade", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Prioridade" value={form.prioridade} onChange={(e) => set("prioridade", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="BAIXA">Baixa</option>
                 <option value="MEDIA">Média</option>
                 <option value="ALTA">Alta</option>
@@ -457,42 +457,42 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             </div>
             <div>
               <FieldLabel>Ocorrência</FieldLabel>
-              <select value={form.ocorrenciaPadrao} onChange={(e) => set("ocorrenciaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Ocorrência" value={form.ocorrenciaPadrao} onChange={(e) => set("ocorrenciaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {nomesDominio(dom, "OCORRENCIA", [form.ocorrenciaPadrao]).map((n) => <option key={n}>{n}</option>)}
               </select>
             </div>
             <div>
               <FieldLabel>Causa</FieldLabel>
-              <select value={form.causaPadrao} onChange={(e) => set("causaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Causa" value={form.causaPadrao} onChange={(e) => set("causaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {nomesDominio(dom, "CAUSA", [form.causaPadrao]).map((n) => <option key={n}>{n}</option>)}
               </select>
             </div>
             <div>
               <FieldLabel>Pendência</FieldLabel>
-              <select value={form.pendenciaPadrao} onChange={(e) => set("pendenciaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Pendência" value={form.pendenciaPadrao} onChange={(e) => set("pendenciaPadrao", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {nomesDominio(dom, "PENDENCIA", [form.pendenciaPadrao]).map((n) => <option key={n}>{n}</option>)}
               </select>
             </div>
             <div>
               <FieldLabel>Procedimento</FieldLabel>
-              <select value={form.procedimentoId} onChange={(e) => set("procedimentoId", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Procedimento" value={form.procedimentoId} onChange={(e) => set("procedimentoId", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {procs.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </select>
             </div>
             <div>
               <FieldLabel>Serviço externo</FieldLabel>
-              <select value={form.fornecedorServicoExternoId} onChange={(e) => set("fornecedorServicoExternoId", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Serviço externo" value={form.fornecedorServicoExternoId} onChange={(e) => set("fornecedorServicoExternoId", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {forns.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
               </select>
             </div>
             <div>
               <FieldLabel>Contrato</FieldLabel>
-              <select value={form.contratoId} onChange={(e) => set("contratoId", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Contrato" value={form.contratoId} onChange={(e) => set("contratoId", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {contratos.map((c) => <option key={c.id} value={c.id}>{c.numero ?? c.descricao ?? c.id}</option>)}
               </select>
@@ -524,7 +524,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             </label>
             <div style={{ display: "flex", gap: 8 }}>
               <input type="number" min={1} value={form.periodicidadeValor} onChange={(e) => set("periodicidadeValor", Number(e.target.value))} style={fieldStyle} disabled={!administra} />
-              <select value={form.periodicidadeUnidade} onChange={(e) => set("periodicidadeUnidade", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Unidade da periodicidade" value={form.periodicidadeUnidade} onChange={(e) => set("periodicidadeUnidade", e.target.value)} style={fieldStyle} disabled={!administra}>
                 {UNIDADES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
@@ -534,7 +534,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             <FieldLabel>Periodicidade ideal</FieldLabel>
             <div style={{ display: "flex", gap: 8 }}>
               <input type="number" value={form.periodicidadeIdealValor} onChange={(e) => set("periodicidadeIdealValor", e.target.value === "" ? "" : Number(e.target.value))} style={fieldStyle} disabled={!administra} />
-              <select value={form.periodicidadeIdealUnidade} onChange={(e) => set("periodicidadeIdealUnidade", e.target.value)} style={fieldStyle} disabled={!administra}>
+              <select aria-label="Periodicidade ideal" value={form.periodicidadeIdealUnidade} onChange={(e) => set("periodicidadeIdealUnidade", e.target.value)} style={fieldStyle} disabled={!administra}>
                 <option value="">—</option>
                 {UNIDADES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
@@ -543,7 +543,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             {([["regraSabado", "Sábado"], ["regraDomingo", "Domingo"], ["regraFeriado", "Feriado"]] as const).map(([k, label]) => (
               <div key={k} style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: 8, marginBottom: 6 }}>
                 <span>{label}</span>
-                <select value={form[k]} onChange={(e) => set(k, e.target.value)} style={fieldStyle} disabled={!administra}>
+                <select aria-label="Datas especiais" value={form[k]} onChange={(e) => set(k, e.target.value)} style={fieldStyle} disabled={!administra}>
                   {REGRAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>
@@ -554,7 +554,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
               Indisponível: a próxima data só avança com laudo aprovado
             </label>
             <FieldLabel>Parâmetro para programar próxima manutenção</FieldLabel>
-            <select value={form.parametroProxima} onChange={(e) => set("parametroProxima", e.target.value)} style={fieldStyle} disabled={!administra}>
+            <select aria-label="Parâmetro para programar próxima manutenção" value={form.parametroProxima} onChange={(e) => set("parametroProxima", e.target.value)} style={fieldStyle} disabled={!administra}>
               {PARAMETROS.filter(([v]) => v !== "ABERTURA_ULTIMO_DIA_MES" || ultimoDiaOk).map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
               ))}
@@ -563,7 +563,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             <p style={{ color: "var(--aion-muted)", fontSize: 13 }}>Periodicidade por contador: disponível em versão futura.</p>
             <FieldLabel>Observadores</FieldLabel>
             <div style={{ display: "flex", gap: 8 }}>
-              <select id="obs-colab" style={fieldStyle} defaultValue="">
+              <select aria-label="Observadores" id="obs-colab" style={fieldStyle} defaultValue="">
                 <option value="">Colaborador</option>
                 {colabs.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>
@@ -596,7 +596,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       {aba === "rh" && (
         <Panel title="Recursos humanos">
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <select value={servico} onChange={(e) => setServico(e.target.value)} style={fieldStyle}>
+            <select aria-label="Serviço" value={servico} onChange={(e) => setServico(e.target.value)} style={fieldStyle}>
               <option value="">Serviço</option>
               {nomesDominio(dom, "SERVICO").map((n) => <option key={n}>{n}</option>)}
             </select>
@@ -622,7 +622,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       {aba === "materiais" && (
         <Panel title="Materiais">
           <div style={{ display: "flex", gap: 8 }}>
-            <select value={produto} onChange={(e) => setProduto(e.target.value)} style={fieldStyle}>
+            <select aria-label="Produto" value={produto} onChange={(e) => setProduto(e.target.value)} style={fieldStyle}>
               <option value="">Produto</option>
               {estoque.map((e) => <option key={e.id} value={e.id}>{e.codigo ?? ""} {e.descricao}</option>)}
             </select>
@@ -664,7 +664,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
                   }}
                 />
               ) : (
-                <select value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
+                <select aria-label="Setor da cobertura" value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
                   <option value="">Setor</option>
                   {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                 </select>
