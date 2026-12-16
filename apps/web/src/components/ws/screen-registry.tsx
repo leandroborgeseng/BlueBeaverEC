@@ -30,6 +30,37 @@ import PadroesPage from "@/app/(app)/equipamentos/padroes-preferenciais/page";
 import SemInstalacaoPage from "@/app/(app)/equipamentos/sem-instalacao/page";
 import TransportePage from "@/app/(app)/equipamentos/transporte/page";
 import ConsolidarPage from "@/app/(app)/equipamentos/consolidar-modelos/page";
+import PortalAbrirPage from "@/app/(app)/portal/abrir-solicitacao/page";
+import PortalCronogramaPage from "@/app/(app)/portal/cronograma/page";
+import PortalDocumentosPage from "@/app/(app)/portal/documentos/page";
+import PortalInventarioPage from "@/app/(app)/portal/inventario/page";
+import PortalOsAbertasPage from "@/app/(app)/portal/os-abertas/page";
+import QualidadePage from "@/app/(app)/qualidade/page";
+import QualidadeAlertasPage from "@/app/(app)/qualidade/alertas/page";
+import QualidadeDocumentosPage from "@/app/(app)/qualidade/documentos/page";
+import QualidadeOcorrenciasPage from "@/app/(app)/qualidade/ocorrencias/page";
+import QualidadeTreinamentosPage from "@/app/(app)/qualidade/treinamentos/page";
+import AvaliacaoPage from "@/app/(app)/gestao/avaliacao-maturidade/page";
+import CapexPage from "@/app/(app)/gestao/capex/page";
+import ConformidadePage from "@/app/(app)/gestao/conformidade/page";
+import CronogramaManutencaoPage from "@/app/(app)/gestao/cronograma-manutencao/page";
+import DashboardExecutivoPage from "@/app/(app)/gestao/dashboard-executivo/page";
+import IndicadoresPage from "@/app/(app)/gestao/indicadores/page";
+import JornadaPage from "@/app/(app)/gestao/jornada-evolucao/page";
+import MapeamentoPlanosPage from "@/app/(app)/gestao/mapeamento-planos/page";
+import PrevistasPage from "@/app/(app)/gestao/planos-manutencao/previstas/page";
+import PrevistoRealizadoPage from "@/app/(app)/gestao/planos-manutencao/previsto-realizado/page";
+import EstoquePage from "@/app/(app)/estoque/page";
+import FinanceiroPage from "@/app/(app)/financeiro/page";
+import ContratosPage from "@/app/(app)/contratos/page";
+import FornecedoresPage from "@/app/(app)/fornecedores/page";
+import AtendimentosExternosPage from "@/app/(app)/atendimentos-externos/page";
+import AuditoriasPage from "@/app/(app)/auditorias/page";
+import FeriadosPage from "@/app/(app)/config/feriados/page";
+import BibliotecaPopsPage from "@/app/(app)/biblioteca-pops/page";
+import LaudosPage from "@/app/(app)/laudos/page";
+import NovoLaudoPage from "@/app/(app)/laudos/novo/page";
+import CertificadosPage from "@/app/(app)/certificados/page";
 
 function cadastro(tab: CadastroTab, abaKey: string): ComponentType {
   return function TelaCadastro() {
@@ -79,4 +110,35 @@ export const SCREEN_BY_KEY: Record<string, ComponentType> = {
   "/equipamentos/sem-instalacao": SemInstalacaoPage,
   "/equipamentos/transporte": TransportePage,
   "/equipamentos/consolidar-modelos": ConsolidarPage,
+  "/portal/abrir-solicitacao": PortalAbrirPage,
+  "/portal/cronograma": PortalCronogramaPage,
+  "/portal/documentos": PortalDocumentosPage,
+  "/portal/inventario": PortalInventarioPage,
+  "/portal/os-abertas": PortalOsAbertasPage,
+  "/qualidade": QualidadePage,
+  "/qualidade/alertas": QualidadeAlertasPage,
+  "/qualidade/documentos": QualidadeDocumentosPage,
+  "/qualidade/ocorrencias": QualidadeOcorrenciasPage,
+  "/qualidade/treinamentos": QualidadeTreinamentosPage,
+  "/gestao/avaliacao-maturidade": AvaliacaoPage,
+  "/gestao/capex": CapexPage,
+  "/gestao/conformidade": ConformidadePage,
+  "/gestao/cronograma-manutencao": CronogramaManutencaoPage,
+  "/gestao/dashboard-executivo": DashboardExecutivoPage,
+  "/gestao/indicadores": IndicadoresPage,
+  "/gestao/jornada-evolucao": JornadaPage,
+  "/gestao/mapeamento-planos": MapeamentoPlanosPage,
+  "/gestao/planos-manutencao/previstas": PrevistasPage,
+  "/gestao/planos-manutencao/previsto-realizado": PrevistoRealizadoPage,
+  "/estoque": EstoquePage,
+  "/financeiro": FinanceiroPage,
+  "/contratos": ContratosPage,
+  "/fornecedores": FornecedoresPage,
+  "/atendimentos-externos": AtendimentosExternosPage,
+  "/auditorias": AuditoriasPage,
+  "/config/feriados": FeriadosPage,
+  "/biblioteca-pops": BibliotecaPopsPage,
+  "/laudos": LaudosPage,
+  "/laudos/novo": NovoLaudoPage,
+  "/certificados": CertificadosPage,
 };
