@@ -29,8 +29,11 @@ export default function RelatoriosEquipamentosPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
 
-  useEffect(() => {
+  function load() {
+    setCarregando(true);
+    setErro(null);
     Promise.all([
       api<Tpl[]>("/relatorios/templates"),
       api<Array<{ id: string; nome: string }>>("/setor-areas").catch(() => [] as Array<{ id: string; nome: string }>),
@@ -49,7 +52,12 @@ export default function RelatoriosEquipamentosPage() {
         setSetorAreas(a);
         setLocalizacoes(l);
       })
-      .catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+      .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
+      .finally(() => setCarregando(false));
+  }
+
+  useEffect(() => {
+    load();
   }, []);
 
   const locsFiltradas = useMemo(
@@ -90,11 +98,21 @@ export default function RelatoriosEquipamentosPage() {
     <WinScreen
       title="Relatórios"
       error={erro}
-      toolbar={msg ? <span style={{ fontSize: 12, color: "#2a7a2a" }}>{msg}</span> : undefined}
+      carregando={carregando && templates.length === 0}
+      onRetry={load}
+      onLimpar={setorAreaId || localizacaoId ? () => { setSetorAreaId(""); setLocalizacaoId(""); } : undefined}
+      toolbar={
+        <>
+          <ToolBtn title="Atualizar" onClick={load}>Atualizar</ToolBtn>
+          {msg ? <span style={{ fontSize: 12, color: "var(--bb-success-text)" }}>{msg}</span> : null}
+        </>
+      }
       filters={
         <FRow>
           <FItem label="Setor:" grow>
             <select
+              id="eq-rel-setor"
+              aria-label="Setor"
               value={setorAreaId}
               onChange={(e) => {
                 setSetorAreaId(e.target.value);
@@ -112,6 +130,8 @@ export default function RelatoriosEquipamentosPage() {
           </FItem>
           <FItem label="Localização:" grow>
             <select
+              id="eq-rel-loc"
+              aria-label="Localização"
               value={localizacaoId}
               onChange={(e) => setLocalizacaoId(e.target.value)}
               style={{ ...winFld, flex: 1 }}
@@ -152,18 +172,18 @@ export default function RelatoriosEquipamentosPage() {
           ))}
         </tbody>
       </table>
-      {templates.length === 0 && !erro && (
-        <div style={{ padding: 24, color: "#777", fontSize: 13 }}>Nenhum relatório disponível.</div>
+      {templates.length === 0 && !erro && !carregando && (
+        <div style={{ padding: 24, color: "var(--bb-text-muted)", fontSize: 13 }}>Nenhum registro encontrado.</div>
       )}
     </WinScreen>
   );
 }
 
 const th = {
-  background: "#7a7a7a",
-  color: "white",
+  background: "var(--bb-header)",
+  color: "var(--bb-text)",
   textAlign: "left" as const,
   padding: "5px 8px",
   fontWeight: 600,
 };
-const tdCell = { padding: "8px", borderBottom: "1px solid #f0f0f0" };
+const tdCell = { padding: "4px 8px", borderBottom: "1px solid var(--bb-border)", color: "var(--bb-text)" };

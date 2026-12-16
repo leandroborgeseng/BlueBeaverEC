@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import { useCan } from "@/lib/session";
 import {
   LABEL_OS_DOMINIO,
@@ -109,12 +110,17 @@ export default function OsDominiosPage() {
   }
 
   return (
-    <div>
+    <TelaWs titulo="Domínios da OS" onAtualizar={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
       <PageHeader
         title="Domínios da OS"
         subtitle="Listas usadas nos combos da ficha (ocorrência, causa, motivo de baixa, oficina, etc.)"
       />
       {erro && <Err>{erro}</Err>}
+      {erro && (
+        <button type="button" className="bb-btn" onClick={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
+          Tentar de novo
+        </button>
+      )}
       {msg && (
         <div
           style={{
@@ -233,6 +239,6 @@ export default function OsDominiosPage() {
           )}
         </Surface>
       </div>
-    </div>
+    </TelaWs>
   );
 }

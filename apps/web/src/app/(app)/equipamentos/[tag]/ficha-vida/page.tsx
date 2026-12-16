@@ -31,11 +31,20 @@ export default function FichaVidaPage() {
       .catch((e) => setErro(e.message));
   }, [tag]);
 
-  if (erro) return <Err>{erro}</Err>;
-  if (!ficha) return <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando…</div>;
+  if (erro) {
+    return (
+      <div className="bb-screen" role="alert">
+        <Err>{erro}</Err>
+        <button type="button" className="bb-btn" onClick={() => window.location.reload()}>
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+  if (!ficha) return <div className="bb-screen bb-skel" aria-label="Carregando ficha" />;
 
   return (
-    <div>
+    <div className="bb-screen">
       <PageHeader
         title={`Ficha Vida · ${ficha.equipamento.tag}`}
         subtitle={`${ficha.equipamento.nome} · criticidade ${ficha.equipamento.criticidade} · vida útil ${ficha.equipamento.vidaUtilAnos} anos`}

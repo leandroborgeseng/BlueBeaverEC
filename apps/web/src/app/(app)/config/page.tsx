@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useWindowStore } from "@/store/windows";
+import { ChipsBar, ErroCarga, GradeSkeleton, TBtn, TelaWs } from "@/components/ws/tela";
 import { MODULOS, normalizarPermissoesEspeciais, temPermissaoEspecial } from "@aion/shared";
 import { useSession } from "@/lib/session";
 import { api } from "@/lib/api";
@@ -10,7 +12,6 @@ import {
   Btn,
   DataTable,
   Empty,
-  Err,
   FieldLabel,
   PageHeader,
   Panel,
@@ -133,6 +134,10 @@ export default function ConfigPage() {
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogErro, setDialogErro] = useState<string | null>(null);
   const [setores, setSetores] = useState<SetorOpt[]>([]);
+  const [qUser, setQUser] = useState("");
+  const [selUser, setSelUser] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const open = useWindowStore((s) => s.open);
   const sessao = useSession();
   // E2/Q1: só ADMIN (sem personificação) concede "Publicar procedimentos"
   const adminConcede = sessao?.perfil === "ADMIN" && !sessao?.impersonadoPor;
@@ -150,23 +155,43 @@ export default function ConfigPage() {
   }
 
   async function load() {
-    const [o, u, p, l, s] = await Promise.all([
-      api<typeof org>("/config/organizacao"),
-      api<UsuarioRow[]>("/config/usuarios"),
-      api<typeof perfis>("/config/perfis"),
-      api<typeof logs>("/config/logs-acesso"),
-      api<SetorOpt[]>("/setores").catch(() => [] as SetorOpt[]),
-    ]);
-    setOrg(o);
-    setUsuarios(u);
-    setPerfis(p);
-    setLogs(l);
-    setSetores(s);
+    setCarregando(true);
+    try {
+      const [o, u, p, l, s] = await Promise.all([
+        api<typeof org>("/config/organizacao"),
+        api<UsuarioRow[]>("/config/usuarios"),
+        api<typeof perfis>("/config/perfis"),
+        api<typeof logs>("/config/logs-acesso"),
+        api<SetorOpt[]>("/setores").catch(() => [] as SetorOpt[]),
+      ]);
+      setOrg(o);
+      setUsuarios(u);
+      setPerfis(p);
+      setLogs(l);
+      setSetores(s);
+      setErro(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setCarregando(false);
+    }
   }
 
   useEffect(() => {
-    void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+    void load();
   }, []);
+
+  const usuariosVisiveis = useMemo(() => {
+    const t = qUser.trim().toLowerCase();
+    if (!t) return usuarios;
+    return usuarios.filter(
+      (u) =>
+        u.usuario.nome.toLowerCase().includes(t) ||
+        u.usuario.email.toLowerCase().includes(t) ||
+        u.perfil.toLowerCase().includes(t),
+    );
+  }, [usuarios, qUser]);
+  const usuarioSel = usuarios.find((u) => u.usuarioId === selUser) ?? null;
 
   async function saveOrg(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -294,12 +319,59 @@ export default function ConfigPage() {
   }
 
   return (
-    <div>
+    <TelaWs
+      titulo="Usuários"
+      onAtualizar={() => void load()}
+      acoes={
+        <>
+          <TBtn tone="novo" title="Novo usuário" onClick={() => { setTab("users"); setShowCreateUser(true); }}>
+            Novo
+          </TBtn>
+          <TBtn
+            tone="alterar"
+            disabled={!usuarioSel}
+            title={usuarioSel ? "Alterar Registro (F2)" : "Selecione um usuário na grade"}
+            onClick={() => usuarioSel && openEdit(usuarioSel)}
+          >
+            Alterar
+          </TBtn>
+          <TBtn
+            disabled={!usuarioSel}
+            title={usuarioSel ? "Propriedades" : "Selecione um usuário na grade"}
+            onClick={() =>
+              usuarioSel &&
+              open({
+                kind: "propriedades",
+                title: `Propriedades · ${usuarioSel.usuario.nome}`,
+                payload: { ownerKind: "usuario", ownerId: usuarioSel.usuarioId },
+              })
+            }
+          >
+            Propriedades
+          </TBtn>
+          <TBtn
+            disabled={!usuarioSel}
+            title={usuarioSel ? "Log" : "Selecione um usuário na grade"}
+            onClick={() =>
+              usuarioSel &&
+              open({
+                kind: "log",
+                title: `Log · ${usuarioSel.usuario.nome}`,
+                payload: { ownerKind: "usuario", ownerId: usuarioSel.usuarioId },
+              })
+            }
+          >
+            Log
+          </TBtn>
+        </>
+      }
+    >
       <PageHeader
         title="Configurações"
         subtitle="Organização · usuários · RBAC por módulo · logs de acesso. Trocar o perfil de uma conta de teste não apaga histórico de OS."
       />
-      {erro && <Err>{erro}</Err>}
+      {erro && <ErroCarga texto={`Não foi possível carregar Configurações. ${erro}`} onRetry={() => void load()} />}
+      {carregando && usuarios.length === 0 && <GradeSkeleton />}
       {msg && !erro && (
         <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.13 150)" }}>{msg}</div>
       )}
@@ -385,6 +457,12 @@ export default function ConfigPage() {
             </Btn>
           }
         >
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+            <label htmlFor="cfg-user-q" style={{ fontSize: 13 }}>Procurar texto:</label>
+            <input id="cfg-user-q" aria-label="Procurar usuário" value={qUser} onChange={(e) => setQUser(e.target.value)} style={{ ...fieldStyle, maxWidth: 280 }} />
+            <button type="button" className="bb-btn" onClick={() => setQUser("")}>Limpar</button>
+          </div>
+          <ChipsBar filtros={qUser.trim() ? { texto: qUser.trim() } : {}} onClear={() => setQUser("")} onRemove={() => setQUser("")} />
           {showCreateUser && (
             <form
               onSubmit={(e) => void createUser(e)}
@@ -448,15 +526,15 @@ export default function ConfigPage() {
               </tr>
             </thead>
             <tbody>
-              {usuarios.length === 0 ? (
+              {usuariosVisiveis.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={td}>
-                    <Empty />
+                    <Empty text={qUser.trim() ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />
                   </td>
                 </tr>
               ) : (
-                usuarios.map((u) => (
-                  <tr key={u.id}>
+                usuariosVisiveis.map((u) => (
+                  <tr key={u.id} className={selUser === u.usuarioId ? "is-sel" : undefined} onClick={() => setSelUser(u.usuarioId)} onDoubleClick={() => openEdit(u)} style={{ cursor: "pointer" }}>
                     <td style={td}>
                       <strong>{u.usuario.nome}</strong>
                     </td>
@@ -710,6 +788,6 @@ export default function ConfigPage() {
           </>
         )}
       </FormDialog>
-    </div>
+    </TelaWs>
   );
 }

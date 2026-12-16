@@ -5,6 +5,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -202,7 +203,7 @@ export default function TriagemPage() {
   const pendentes = items.filter((s) => s.status === "PENDENTE").length;
 
   return (
-    <div>
+    <TelaWs titulo="Triagem de Solicitações" onAtualizar={() => void load().catch((e) => setErro(e.message))}>
       <PageHeader
         title="Triagem de Solicitações"
         subtitle={
@@ -293,6 +294,6 @@ export default function TriagemPage() {
         onConfirm={(j) => confirmarRecusa(j)}
         onCancel={() => setRecusarId(null)}
       />
-    </div>
+    </TelaWs>
   );
 }

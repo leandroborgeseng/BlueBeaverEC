@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { SlaChip } from "@/components/os/SlaChip";
-import { Badge, Empty, Err, KpiCard, PageHeader, Panel } from "@/components/ui/aion-ui";
+import { Badge, Empty, KpiCard, PageHeader, Panel } from "@/components/ui/aion-ui";
+import { ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
 
 interface Kpis {
   equipamentosAtivos: number;
@@ -65,43 +66,49 @@ export default function DashboardPage() {
   const [atrasadas, setAtrasadas] = useState<OsSlaRow[]>([]);
   const [slaAbertas, setSlaAbertas] = useState<OsSlaRow[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
   const [padroes, setPadroes] = useState<PadroesAlertas | null>(null);
 
-  useEffect(() => {
-    api<PadroesAlertas>("/dashboard/padroes-alertas")
-      .then(setPadroes)
-      .catch(() => setPadroes(null));
-  }, []);
+  async function load() {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const [k, s, es, r, c, a, sla, p] = await Promise.all([
+        api<Kpis>("/dashboard/kpis"),
+        api<Array<{ situacao: string; total: number }>>("/dashboard/os-por-situacao"),
+        api<Array<{ situacao: string; total: number }>>("/dashboard/equipamentos-status"),
+        api<
+          Array<{
+            codigo: string;
+            status: string;
+            slaLimite?: string;
+            equipamento: { tag: string; nome?: string };
+          }>
+        >("/dashboard/os-recentes?limit=5"),
+        api<
+          Array<{ numero: string; alertaSeveridade: string | null; vigenciaFim: string; fornecedor: { nome: string } }>
+        >("/dashboard/contratos-vencendo?dias=30"),
+        api<OsSlaRow[]>("/dashboard/os-atrasadas"),
+        api<OsSlaRow[]>("/dashboard/os-sla"),
+        api<PadroesAlertas>("/dashboard/padroes-alertas").catch(() => null),
+      ]);
+      setKpis(k);
+      setOsSituacao(s);
+      setEquipStatus(es);
+      setRecentes(r);
+      setContratos(c);
+      setAtrasadas(a);
+      setSlaAbertas(sla);
+      setPadroes(p);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setCarregando(false);
+    }
+  }
 
   useEffect(() => {
-    Promise.all([
-      api<Kpis>("/dashboard/kpis"),
-      api<Array<{ situacao: string; total: number }>>("/dashboard/os-por-situacao"),
-      api<Array<{ situacao: string; total: number }>>("/dashboard/equipamentos-status"),
-      api<
-        Array<{
-          codigo: string;
-          status: string;
-          slaLimite?: string;
-          equipamento: { tag: string; nome?: string };
-        }>
-      >("/dashboard/os-recentes?limit=5"),
-      api<
-        Array<{ numero: string; alertaSeveridade: string | null; vigenciaFim: string; fornecedor: { nome: string } }>
-      >("/dashboard/contratos-vencendo?dias=30"),
-      api<OsSlaRow[]>("/dashboard/os-atrasadas"),
-      api<OsSlaRow[]>("/dashboard/os-sla"),
-    ])
-      .then(([k, s, es, r, c, a, sla]) => {
-        setKpis(k);
-        setOsSituacao(s);
-        setEquipStatus(es);
-        setRecentes(r);
-        setContratos(c);
-        setAtrasadas(a);
-        setSlaAbertas(sla);
-      })
-      .catch((e) => setErro(e.message));
+    void load();
   }, []);
 
   const maxBar = Math.max(1, ...osSituacao.map((x) => x.total));
@@ -115,7 +122,7 @@ export default function DashboardPage() {
   });
 
   return (
-    <div>
+    <TelaWs titulo="Início" onAtualizar={() => void load()}>
       <PageHeader
         title="Visão geral"
         subtitle={
@@ -127,7 +134,8 @@ export default function DashboardPage() {
           </>
         }
       />
-      {erro && <Err>{erro}</Err>}
+      {erro && <ErroCarga texto={`Não foi possível carregar o início. ${erro}`} onRetry={() => void load()} />}
+      {carregando && !kpis && <GradeSkeleton />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, marginBottom: 22 }}>
         <KpiCard
@@ -227,7 +235,7 @@ export default function DashboardPage() {
                       maxWidth: 48,
                     }}
                   />
-                  <div style={{ fontSize: 10.5, color: "oklch(0.5 0.02 250)", marginTop: 8, lineHeight: 1.2 }}>
+                  <div style={{ fontSize: 12, color: "var(--bb-text-muted)", marginTop: 8, lineHeight: 1.2 }}>
                     {prettyStatus(row.situacao)}
                   </div>
                 </div>
@@ -362,7 +370,7 @@ export default function DashboardPage() {
           )}
         </Panel>
       </div>
-    </div>
+    </TelaWs>
   );
 }
 

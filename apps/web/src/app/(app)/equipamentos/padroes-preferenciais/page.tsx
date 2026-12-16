@@ -116,6 +116,8 @@ export default function PadroesPreferenciaisPage() {
     <WinScreen
       title="Padrões Preferenciais"
       error={erro}
+      onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
+      onLimpar={() => setQ("")}
       toolbar={
         <>
           {podeEditar && (
@@ -167,13 +169,14 @@ export default function PadroesPreferenciaisPage() {
             <td style={td}>
               {tipo}
               {instrumentos.find((i) => i.id === escolha[tipo])?.certificadoStatus === "VENCIDO" && (
-                <span style={{ marginLeft: 8, fontSize: 11, padding: "1px 6px", borderRadius: 4, background: "#fde8e8", color: "#8a1f1f" }}>
+                <span style={{ marginLeft: 8, fontSize: 12, padding: "1px 6px", borderRadius: 4, background: "var(--bb-danger-bg)", color: "var(--bb-danger-text)" }}>
                   Certificado vencido
                 </span>
               )}
             </td>
             <td style={{ ...td, whiteSpace: "normal" }}>
               <select
+                aria-label={`Padrão preferencial de ${tipo}`}
                 value={escolha[tipo] ?? ""}
                 disabled={!podeEditar}
                 onChange={(e) => setEscolha((prev) => ({ ...prev, [tipo]: e.target.value }))}

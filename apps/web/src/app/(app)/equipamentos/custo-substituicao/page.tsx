@@ -134,6 +134,13 @@ export default function CustoSubstituicaoPage() {
     <WinScreen
       title="Custo de Substituição"
       error={erro}
+      onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
+      onLimpar={() => {
+        setQ("");
+        setFabricanteId("");
+        setApenasAtivos(true);
+        setApplied({ q: "", fabricanteId: "", apenasAtivos: true });
+      }}
       toolbar={
         <>
           <ToolBtn disabled={busy} onClick={() => void salvar()}>
@@ -158,7 +165,7 @@ export default function CustoSubstituicaoPage() {
               <input value={q} onChange={(e) => setQ(e.target.value)} style={{ ...winFld, flex: 1 }} />
             </FItem>
             <FItem label="Fabricante:" labelWidth={80} grow>
-              <select value={fabricanteId} onChange={(e) => setFabricanteId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+              <select aria-label="Fabricante" value={fabricanteId} onChange={(e) => setFabricanteId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                 <option value="">&lt;Nenhum&gt;</option>
                 {fabricantes.map((f) => (
                   <option key={f.id} value={f.id}>

@@ -134,6 +134,15 @@ export default function TransportePage() {
     <WinScreen
       title="Transporte"
       error={erro}
+      onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
+      onLimpar={() => {
+        setQ("");
+        setTipo("");
+        setSetorId("");
+        setDe("");
+        setAte("");
+        setApplied({ q: "", tipo: "", setorId: "", de: "", ate: "" });
+      }}
       toolbar={
         <>
           {podeEditar && <ToolBtn onClick={() => setNovo(true)}>Novo</ToolBtn>}
@@ -153,7 +162,7 @@ export default function TransportePage() {
               />
             </FItem>
             <FItem label="Tipo:" labelWidth={48}>
-              <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ ...winFld, width: 200 }}>
+              <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ ...winFld, width: 200 }}>
                 <option value="">Todos</option>
                 {TIPOS.map((k) => (
                   <option key={k} value={k}>
@@ -163,7 +172,7 @@ export default function TransportePage() {
               </select>
             </FItem>
             <FItem label="Setor:" labelWidth={48}>
-              <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, width: 200 }}>
+              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, width: 200 }}>
                 <option value="">Todos</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -241,7 +250,7 @@ export default function TransportePage() {
             </label>
             <label style={lab}>
               Tipo
-              <select name="tipo" required style={fld}>
+              <select name="tipo" aria-label="Tipo da movimentação" required style={fld}>
                 {TIPOS.map((k) => (
                   <option key={k} value={k}>
                     {LABEL_MOVIMENTACAO[k]}
@@ -255,7 +264,7 @@ export default function TransportePage() {
             </label>
             <label style={lab}>
               Setor destino
-              <select name="destinoSetorId" style={fld}>
+              <select name="destinoSetorId" aria-label="Setor de destino" style={fld}>
                 <option value="">—</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -270,7 +279,7 @@ export default function TransportePage() {
             </label>
             <label style={lab}>
               Responsável (lista)
-              <select name="responsavelId" style={fld}>
+              <select name="responsavelId" aria-label="Responsável" style={fld}>
                 <option value="">—</option>
                 {cols.map((c) => (
                   <option key={c.id} value={c.id}>

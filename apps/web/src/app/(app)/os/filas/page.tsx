@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
 import { PageHeader, Surface } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 const CARDS = [
   {
@@ -29,7 +30,7 @@ const CARDS = [
 
 export default function OsFilasHubPage() {
   return (
-    <div>
+    <TelaWs titulo="Filas de OS">
       <PageHeader
         title="Filas de OS"
         subtitle="Três superfícies, um lugar — escolha a fila conforme a tarefa"
@@ -64,6 +65,6 @@ export default function OsFilasHubPage() {
           </Link>
         ))}
       </div>
-    </div>
+    </TelaWs>
   );
 }

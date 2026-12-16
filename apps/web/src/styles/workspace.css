@@ -839,9 +839,44 @@
   color: #fff;
 }
 
+.bb-screen-title {
+  margin: 0 0 4px;
+  font-size: var(--bb-fs-lg);
+  font-weight: 600;
+  color: var(--bb-text);
+}
+
+.bb-filters {
+  padding: 4px 0 8px;
+}
+
+.bb-screen h1 {
+  font-size: var(--bb-fs-lg);
+  font-weight: 600;
+  color: var(--bb-text);
+  letter-spacing: 0;
+}
+
 .bb-screen table thead th {
   background: var(--bb-header);
   color: var(--bb-text);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.bb-screen table tbody td {
+  color: var(--bb-text);
+}
+
+.bb-screen input:not([type="checkbox"]):not([type="radio"]),
+.bb-screen select,
+.bb-screen textarea {
+  font-family: inherit;
+  font-size: var(--bb-fs-base);
+  color: var(--bb-text);
+  border-color: var(--bb-border-control);
+  border-radius: var(--bb-radius-s);
 }
 
 .bb-screen tr.is-sel td {
