@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -127,6 +128,8 @@ export default function CapexPage() {
   }
 
   return (
+    <TelaWs titulo="CAPEX e Plano Diretor" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader title="CAPEX e Plano Diretor" subtitle="Scoring Anvisa/EoS/EoL · custo OS · geração automática" />
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
@@ -311,5 +314,6 @@ export default function CapexPage() {
         )}
       </FormDialog>
     </div>
+    </TelaWs>
   );
 }

@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
 import { Btn, DataTable, Empty, Err, FieldLabel, PageHeader, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 type Linha = {
   itemId: string;
@@ -73,6 +74,8 @@ export default function PrevistasPage() {
   }
 
   return (
+    <TelaWs titulo="Manutenções previstas">
+
     <div>
       <PageHeader
         title="Manutenções previstas"
@@ -142,5 +145,6 @@ export default function PrevistasPage() {
         </div>
       ))}
     </div>
+    </TelaWs>
   );
 }

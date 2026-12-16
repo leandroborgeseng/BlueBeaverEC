@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -166,6 +167,8 @@ export default function CronogramaManutencaoPage() {
   }
 
   return (
+    <TelaWs titulo="Cronograma de Manutenção" onAtualizar={() => void loadAgenda().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
+
     <div>
       <PageHeader
         title="Cronograma de Manutenção"
@@ -248,7 +251,7 @@ export default function CronogramaManutencaoPage() {
         </div>
         <div>
           <FieldLabel>Tipo</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             {TIPOS.map((t) => (
               <option key={t} value={t}>
                 {t === "TODOS" ? "Todos" : t}
@@ -258,7 +261,7 @@ export default function CronogramaManutencaoPage() {
         </div>
         <div>
           <FieldLabel>Situação</FieldLabel>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} style={fieldStyle}>
+          <select aria-label="Situação" value={status} onChange={(e) => setStatus(e.target.value)} style={fieldStyle}>
             {STATUS.map((s) => (
               <option key={s} value={s}>
                 {s === "TODOS" ? "Todas" : s.replace(/_/g, " ")}
@@ -268,7 +271,7 @@ export default function CronogramaManutencaoPage() {
         </div>
         <div>
           <FieldLabel>Executor</FieldLabel>
-          <select value={executorTipo} onChange={(e) => setExecutorTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Executor" value={executorTipo} onChange={(e) => setExecutorTipo(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             <option value="INTERNO">Interno</option>
             <option value="EXTERNO">Externo</option>
@@ -486,7 +489,7 @@ export default function CronogramaManutencaoPage() {
         <Surface style={{ marginTop: 16 }}>
           <div style={{ fontWeight: 700, marginBottom: 8 }}>Distribuir agenda entre 2 profissionais</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10, alignItems: "end" }}>
-            <select value={distA} onChange={(e) => setDistA(e.target.value)} style={fieldStyle}>
+            <select aria-label="Profissional A" value={distA} onChange={(e) => setDistA(e.target.value)} style={fieldStyle}>
               <option value="">Profissional A</option>
               {colabs.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -494,7 +497,7 @@ export default function CronogramaManutencaoPage() {
                 </option>
               ))}
             </select>
-            <select value={distB} onChange={(e) => setDistB(e.target.value)} style={fieldStyle}>
+            <select aria-label="Profissional B" value={distB} onChange={(e) => setDistB(e.target.value)} style={fieldStyle}>
               <option value="">Profissional B</option>
               {colabs.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -527,6 +530,7 @@ export default function CronogramaManutencaoPage() {
         </Surface>
       )}
     </div>
+    </TelaWs>
   );
 }
 
@@ -582,7 +586,7 @@ function PlanoForm({
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
         <div>
           <FieldLabel>Aplicar em</FieldLabel>
-          <select
+          <select aria-label="Aplicar em"
             value={escopo}
             onChange={(e) => setEscopo(e.target.value as "equipamento" | "modelo")}
             style={fieldStyle}
@@ -594,7 +598,7 @@ function PlanoForm({
         {escopo === "equipamento" ? (
           <div>
             <FieldLabel>Equipamento</FieldLabel>
-            <select value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
+            <select aria-label="Equipamento" value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
               <option value="">Selecione</option>
               {equips.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -606,7 +610,7 @@ function PlanoForm({
         ) : (
           <div>
             <FieldLabel>Modelo</FieldLabel>
-            <select value={modeloId} onChange={(e) => setModeloId(e.target.value)} style={fieldStyle}>
+            <select aria-label="Modelo" value={modeloId} onChange={(e) => setModeloId(e.target.value)} style={fieldStyle}>
               <option value="">Selecione</option>
               {modelos.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -618,7 +622,7 @@ function PlanoForm({
         )}
         <div>
           <FieldLabel>Tipo</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="PREVENTIVA">Preventiva</option>
             <option value="CALIBRACAO">Calibração</option>
             <option value="TSE">TSE</option>
@@ -645,7 +649,7 @@ function PlanoForm({
         </div>
         <div>
           <FieldLabel>Fonte da periodicidade</FieldLabel>
-          <select value={fonte} onChange={(e) => setFonte(e.target.value)} style={fieldStyle}>
+          <select aria-label="Fonte da periodicidade" value={fonte} onChange={(e) => setFonte(e.target.value)} style={fieldStyle}>
             <option value="PROCEDIMENTO">Procedimento</option>
             <option value="FABRICANTE">Fabricante</option>
             <option value="OUTRA">Outra</option>
@@ -657,7 +661,7 @@ function PlanoForm({
         </div>
         <div>
           <FieldLabel>Modo</FieldLabel>
-          <select value={modo} onChange={(e) => setModo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Modo" value={modo} onChange={(e) => setModo(e.target.value)} style={fieldStyle}>
             <option value="INTERVALO_EXECUCAO">Intervalo desde a execução</option>
             <option value="CALENDARIO_FIXO">Calendário fixo</option>
           </select>
@@ -678,7 +682,7 @@ function PlanoForm({
         </div>
         <div>
           <FieldLabel>Responsável</FieldLabel>
-          <select value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={fieldStyle}>
+          <select aria-label="Responsável" value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={fieldStyle}>
             <option value="">—</option>
             {colabs.map((c) => (
               <option key={c.id} value={c.id}>
@@ -689,7 +693,7 @@ function PlanoForm({
         </div>
         <div>
           <FieldLabel>Executor</FieldLabel>
-          <select value={executorTipo} onChange={(e) => setExecutorTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Executor" value={executorTipo} onChange={(e) => setExecutorTipo(e.target.value)} style={fieldStyle}>
             <option value="INTERNO">Interno</option>
             <option value="EXTERNO">Externo</option>
           </select>
@@ -697,7 +701,7 @@ function PlanoForm({
         {executorTipo === "EXTERNO" && (
           <div>
             <FieldLabel>Fornecedor</FieldLabel>
-            <select value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} style={fieldStyle}>
+            <select aria-label="Fornecedor" value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} style={fieldStyle}>
               <option value="">—</option>
               {fornecedores.map((f) => (
                 <option key={f.id} value={f.id}>

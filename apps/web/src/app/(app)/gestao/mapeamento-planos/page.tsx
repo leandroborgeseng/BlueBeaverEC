@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -94,6 +95,8 @@ export default function MapeamentoPlanosPage() {
   }
 
   return (
+    <TelaWs titulo="Mapeamento de Planos">
+
     <div>
       <PageHeader
         title="Mapeamento de Planos"
@@ -103,7 +106,7 @@ export default function MapeamentoPlanosPage() {
       <FilterBar>
         <div>
           <FieldLabel>Match</FieldLabel>
-          <select value={match} onChange={(e) => setMatch(e.target.value)} style={fieldStyle}>
+          <select aria-label="Match" value={match} onChange={(e) => setMatch(e.target.value)} style={fieldStyle}>
             <option value="sem_correspondencia">Sem correspondência</option>
             <option value="aproximado">Aproximado</option>
             <option value="exato">Exato</option>
@@ -157,7 +160,7 @@ export default function MapeamentoPlanosPage() {
                   <Badge tone={eq.planoMatchTipo ?? "warning"}>{eq.planoMatchTipo ?? "—"}</Badge>
                 </td>
                 <td style={td} onClick={(e) => e.stopPropagation()}>
-                  <select
+                  <select aria-label="Tipo de plano"
                     value={eq.tipoEquipamentoPlano?.id ?? ""}
                     disabled={busyTag === eq.tag}
                     onChange={(e) => void vincular(eq, e.target.value)}
@@ -178,5 +181,6 @@ export default function MapeamentoPlanosPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }
