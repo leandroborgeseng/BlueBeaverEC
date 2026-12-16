@@ -13,6 +13,7 @@ import {
   Surface,
   fieldStyle,
 } from "@/components/ui/aion-ui";
+import { EquipLookup } from "@/components/ws/EquipLookup";
 
 interface Colaborador {
   id: string;
@@ -34,6 +35,7 @@ export default function OsRapidaPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tag, setTag] = useState("");
 
   useEffect(() => {
     void Promise.all([
@@ -131,12 +133,13 @@ export default function OsRapidaPage() {
         >
           <div>
             <FieldLabel>TAG do equipamento</FieldLabel>
-            <input
-              name="equipamentoTag"
-              placeholder="TAG do equipamento"
+            <EquipLookup
+              codigo={tag}
               required
-              style={fieldStyle}
-              onBlur={(e) => void onTagBlur(e.target.value)}
+              onCodigo={(codigo, item) => {
+                setTag(codigo);
+                if (item) void onTagBlur(item.codigo);
+              }}
             />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { formatarLinhaAuditoria } from "@/store/workspace-logic.mjs";
 
 type LogRow = {
   id: string;
@@ -21,16 +22,7 @@ function fmt(iso: string) {
 }
 
 function resumoDe(alteracoes: unknown) {
-  if (!Array.isArray(alteracoes)) return alteracoes ? String(alteracoes) : "";
-  return alteracoes
-    .map((a) => {
-      if (!a || typeof a !== "object") return String(a);
-      const row = a as { campo?: string; para?: unknown };
-      const campo = row.campo ?? "campo";
-      const para = row.para == null ? "" : String(row.para);
-      return para ? `${campo}: ${para}` : campo;
-    })
-    .join(" · ");
+  return formatarLinhaAuditoria({ alteracoes });
 }
 
 export function LogPanel({
@@ -48,7 +40,7 @@ export function LogPanel({
     async function load() {
       try {
         if (ownerKind === "os") {
-          const data = await api<Array<{ id: string; acao: string; createdAt: string; justificativa?: string | null; usuario?: { nome?: string } | null }>>(
+          const data = await api<Array<{ id: string; acao: string; createdAt: string; justificativa?: string | null; campo?: string | null; valorAnterior?: string | null; valorNovo?: string | null; usuario?: { nome?: string } | null }>>(
             `/os/${ownerId}/log`,
           );
           if (cancel) return;
@@ -60,7 +52,12 @@ export function LogPanel({
               tipo: r.acao,
               tabela: "Ordem de serviço",
               item: ownerId,
-              resumo: r.justificativa ?? "",
+              resumo: formatarLinhaAuditoria({
+                campo: r.campo,
+                valorAnterior: r.valorAnterior,
+                valorNovo: r.valorNovo,
+                justificativa: r.justificativa,
+              }),
             })),
           );
         } else if (ownerKind === "procedimento") {

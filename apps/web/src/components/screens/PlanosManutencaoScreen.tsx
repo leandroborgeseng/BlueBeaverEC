@@ -7,6 +7,7 @@ import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
+import { chipsFrom, gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
 import {
   Badge,
   Btn,
@@ -80,6 +81,8 @@ export default function PlanosManutencaoScreen() {
   const [semResponsavel, setSemResponsavel] = useState(false);
   const [items, setItems] = useState<PlanoLinha[]>([]);
   const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [reload, setReload] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<PlanoDetalhe | null>(null);
   const [aba, setAba] = useState<"cobertura" | "modelo" | "ocorrencias" | "log">("cobertura");
@@ -105,15 +108,17 @@ export default function PlanosManutencaoScreen() {
 
   useEffect(() => {
     const t = setTimeout(() => {
+      setCarregando(true);
       api<{ items: PlanoLinha[] }>(`/planos-manutencao?${params}`)
         .then((r) => {
           setItems(r.items);
           setErro("");
         })
-        .catch((e: Error) => setErro(e.message));
+        .catch((e: Error) => setErro(e.message))
+        .finally(() => setCarregando(false));
     }, 200);
     return () => clearTimeout(t);
-  }, [params]);
+  }, [params, reload]);
 
   useEffect(() => {
     if (!sel) {
@@ -200,9 +205,22 @@ export default function PlanosManutencaoScreen() {
     <div className="bb-screen">
       <div className="bb-toolbar" role="toolbar" aria-label="Planos de Manutenção">
         {programa && (
-          <a className="bb-tbtn is-novo" href="/gestao/planos-manutencao/novo" title="Novo">
+          <button
+            type="button"
+            className="bb-tbtn is-novo"
+            title="Novo"
+            onClick={() =>
+              open({
+                kind: "plano",
+                title: "Novo plano",
+                key: "plano:novo",
+                payload: { id: "novo" },
+                mode: "alterar",
+              })
+            }
+          >
             Novo
-          </a>
+          </button>
         )}
         <button type="button" className="bb-tbtn is-alterar" disabled={!selecionado} title={selecionado ? "Alterar Registro (F2)" : "Selecione um plano na grade"} onClick={() => selecionado && abrirPlano(selecionado, "alterar")}>
           Alterar
@@ -248,7 +266,21 @@ export default function PlanosManutencaoScreen() {
         subtitle="Preventivas, calibração e ronda. Os planos por equipamento do cronograma continuam onde estão."
         actions={
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {programa && <Btn href="/gestao/planos-manutencao/novo">Novo plano</Btn>}
+            {programa && (
+              <Btn
+                onClick={() =>
+                  open({
+                    kind: "plano",
+                    title: "Novo plano",
+                    key: "plano:novo",
+                    payload: { id: "novo" },
+                    mode: "alterar",
+                  })
+                }
+              >
+                Novo plano
+              </Btn>
+            )}
             <Btn href="/gestao/planos-manutencao/planejamento" variant="secondary">Planejamento</Btn>
             <Btn href="/gestao/planos-manutencao/planejamento?aba=cronograma" variant="secondary">Cronograma</Btn>
             <Btn href="/gestao/planos-manutencao/previsto-realizado" variant="secondary">Previsto × realizado</Btn>
@@ -256,7 +288,17 @@ export default function PlanosManutencaoScreen() {
           </div>
         }
       />
-      {erro && <Err>{erro}</Err>}
+      {erro && (
+        <div role="alert">
+          <Err>Não foi possível carregar Planos de Manutenção. {erro}</Err>
+          <button type="button" className="bb-btn" onClick={() => setReload((n) => n + 1)}>Tentar de novo</button>
+        </div>
+      )}
+      {carregando && items.length === 0 && (
+        <div aria-busy="true">
+          {Array.from({ length: 8 }, (_, i) => <div key={i} className="bb-skel" style={{ margin: "6px 0" }} />)}
+        </div>
+      )}
       {aviso && <p style={{ color: "var(--aion-warning)" }}>{aviso}</p>}
       <FilterBar>
         <div>
@@ -322,10 +364,72 @@ export default function PlanosManutencaoScreen() {
           <input type="checkbox" checked={semResponsavel} onChange={(e) => setSemResponsavel(e.target.checked)} />
           Sem responsável
         </label>
+        <div>
+          <Btn
+            variant="secondary"
+            onClick={() => {
+              setQ("");
+              setTag("");
+              setPatrimonio("");
+              setNSerie("");
+              setModelo("");
+              setOficina("");
+              setAbrangencia("");
+              setExibir("");
+              setSituacao("");
+              setSemResponsavel(false);
+            }}
+          >
+            Limpar
+          </Btn>
+        </div>
       </FilterBar>
+      <div className="bb-chips">
+        {chipsFrom({ q, tag, patrimonio, nSerie, modelo, oficina, abrangencia, exibir, situacao, semResponsavel: semResponsavel ? "sim" : "" }).map((chip) => (
+          <span key={chip.key} className="bb-chip">
+            {chip.key}: {chip.value}
+            <button
+              type="button"
+              aria-label={`Remover filtro ${chip.key}`}
+              onClick={() => {
+                if (chip.key === "q") setQ("");
+                if (chip.key === "tag") setTag("");
+                if (chip.key === "patrimonio") setPatrimonio("");
+                if (chip.key === "nSerie") setNSerie("");
+                if (chip.key === "modelo") setModelo("");
+                if (chip.key === "oficina") setOficina("");
+                if (chip.key === "abrangencia") setAbrangencia("");
+                if (chip.key === "exibir") setExibir("");
+                if (chip.key === "situacao") setSituacao("");
+                if (chip.key === "semResponsavel") setSemResponsavel(false);
+              }}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 1fr) minmax(320px, 1.3fr)", gap: 16 }}>
-        <div>
+        <div
+          onKeyDown={(e) => {
+            if (e.defaultPrevented) return;
+            const target = e.target as HTMLElement;
+            const inField = target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA";
+            const action = matchShortcut({ key: e.key, alt: e.altKey, ctrl: e.ctrlKey, shift: e.shiftKey, inField });
+            if (action === "grade-baixo" || action === "grade-cima") {
+              e.preventDefault();
+              const next = gridMove(items.findIndex((p) => p.id === sel), items.length, action);
+              if (next >= 0) setSel(items[next].id);
+            } else if (action === "grade-alterar" && selecionado) {
+              e.preventDefault();
+              abrirPlano(selecionado, "alterar");
+            } else if (action === "grade-consultar" && selecionado) {
+              e.preventDefault();
+              abrirPlano(selecionado, "consultar");
+            }
+          }}
+        >
           {grupos.length === 0 && <Empty text="Nenhum plano com esses filtros." />}
           {grupos.map(([oficinaNome, planos]) => (
             <details key={oficinaNome} open style={{ marginBottom: 8 }}>

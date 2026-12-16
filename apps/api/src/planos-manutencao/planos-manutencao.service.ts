@@ -35,6 +35,7 @@ import {
   type ParametroProxima,
   type Unidade,
 } from "./regras";
+import { conflitoSeVersao, linhasAuditoria } from "../workspace/registro-versao";
 
 const CAMPOS = [
   "descricao", "status", "abrirComoExterna", "abrangencia", "rondaSetores", "rondaEquipamentos",
@@ -350,6 +351,23 @@ export class PlanosManutencaoService {
     assertPrograma(user);
     rejeitarFechamentoQualquerOs(input);
     const atual = await this.planoOu404(user.estabelecimentoId, id);
+    const editor = atual.atualizadoPorId
+      ? await this.prisma.usuario.findUnique({ where: { id: atual.atualizadoPorId }, select: { nome: true } })
+      : null;
+    const conflito = conflitoSeVersao(atual.versaoRegistro ?? 1, input.versaoRegistro, {
+      nome: editor?.nome,
+      em: atual.updatedAt,
+      forcar: input.forcar === true,
+    });
+    if (conflito) {
+      const antes = Object.fromEntries(CAMPOS.map((c) => [c, (atual as Record<string, unknown>)[c] ?? null]));
+      const depois = { ...antes };
+      for (const c of CAMPOS) if (input[c] !== undefined) depois[c] = input[c];
+      const diferencas = linhasAuditoria(antes, depois, [...CAMPOS]).map(
+        (l) => `${l.campo}: ${l.valorAnterior ?? "—"} → ${l.valorNovo ?? "—"}`,
+      );
+      throw new ConflictException({ ...conflito, diferencas });
+    }
     const merged = { ...atual, ...input };
     this.validar(merged as unknown as Record<string, unknown>);
     if (input.abrangencia && input.abrangencia !== atual.abrangencia) {
@@ -380,9 +398,27 @@ export class PlanosManutencaoService {
       data.contrato = input.contratoId ? { connect: { id: String(input.contratoId) } } : { disconnect: true };
       delete (data as { contratoId?: unknown }).contratoId;
     }
+    data.versaoRegistro = { increment: 1 };
+    data.atualizadoPorId = user.userId;
     const salvo = await this.prisma.planoManutencao.update({ where: { id }, data });
     const depois = Object.fromEntries(CAMPOS.map((c) => [c, (salvo as Record<string, unknown>)[c] ?? null]));
-    await this.registrar(id, "ALTERACAO", "PLANO", diffCampos(antes, depois, [...CAMPOS]), user.userId);
+    const linhas = linhasAuditoria(antes, depois, [...CAMPOS]);
+    await this.registrar(id, "ALTERACAO", "PLANO", linhas.length ? linhas : diffCampos(antes, depois, [...CAMPOS]), user.userId);
+    if (linhas.length) {
+      await this.prisma.registroAuditoria.createMany({
+        data: linhas.map((l) => ({
+          estabelecimentoId: user.estabelecimentoId,
+          entidade: "plano",
+          registroId: id,
+          campo: l.campo,
+          valorAnterior: l.valorAnterior,
+          valorNovo: l.valorNovo,
+          usuarioId: user.userId,
+          usuarioNome: editor?.nome ?? null,
+          versao: (atual.versaoRegistro ?? 1) + 1,
+        })),
+      });
+    }
     return salvo;
   }
 

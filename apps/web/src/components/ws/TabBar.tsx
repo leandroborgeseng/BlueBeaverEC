@@ -47,43 +47,46 @@ export function TabBar() {
   }
 
   return (
-    <div className="bb-tabs" role="tablist" aria-label="Abas abertas">
-      <div className="bb-tabs-scroll">
-        {visible.map((tab) => {
-          const on = tab.id === activeTabId;
-          return (
-            <div
-              key={tab.id}
-              className={`bb-tab${on ? " is-on" : ""}`}
-              role="tab"
-              aria-selected={on}
-              id={`ws-tab-${tab.id}`}
-              onAuxClick={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  requestCloseTab(tab.id);
-                }
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setMenu({ id: tab.id, x: e.clientX, y: e.clientY });
-              }}
-            >
-              <button type="button" className="bb-tab-title" onClick={() => activate(tab.id, tab.href)}>
-                {tab.title}
-              </button>
-              {tab.dirty && <span className="bb-dirty" title="não salvo" aria-label="não salvo" />}
+    <div className="bb-tabs" data-bb-region="abas" tabIndex={-1}>
+      <div className="bb-tabs-track">
+        <div className="bb-tabs-scroll" role="tablist" aria-label="Abas abertas">
+          {visible.map((tab) => {
+            const on = tab.id === activeTabId;
+            return (
               <button
+                key={tab.id}
                 type="button"
-                className="bb-tab-x"
-                aria-label={`Fechar ${tab.title}`}
-                onClick={() => requestCloseTab(tab.id)}
+                className={`bb-tab${on ? " is-on" : ""}`}
+                role="tab"
+                aria-selected={on}
+                id={`ws-tab-${tab.id}`}
+                onClick={() => activate(tab.id, tab.href)}
+                onAuxClick={(e) => {
+                  if (e.button === 1) {
+                    e.preventDefault();
+                    requestCloseTab(tab.id);
+                  }
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenu({ id: tab.id, x: e.clientX, y: e.clientY });
+                }}
               >
+                <span className="bb-tab-title">{tab.title}</span>
+                {tab.dirty && <span className="bb-dirty" title="não salvo" aria-label="não salvo" />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="bb-tab-closes">
+          {visible.map((tab) => (
+            <span key={tab.id} className="bb-tab-close-slot">
+              <button type="button" className="bb-tab-x" aria-label={`Fechar ${tab.title}`} onClick={() => requestCloseTab(tab.id)}>
                 ×
               </button>
-            </div>
-          );
-        })}
+            </span>
+          ))}
+        </div>
       </div>
       <button type="button" className="bb-icon-btn" aria-label="Abrir tela" title="Abrir tela" onClick={() => setAddOpen((v) => !v)}>
         +

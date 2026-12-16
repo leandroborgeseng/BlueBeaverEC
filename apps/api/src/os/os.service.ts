@@ -34,6 +34,7 @@ import {
 } from "@aion/shared";
 import { buildOsImpressaoPdf, type OsImpressaoOpcoes, type OsImpressaoPayload } from "./os-impressao-pdf";
 import { PrismaService } from "../prisma/prisma.service";
+import { conflitoSeVersao, linhasAuditoria } from "../workspace/registro-versao";
 import type { AuthUser } from "../auth/current-user.decorator";
 import { EstoqueService } from "../estoque/estoque.service";
 import { colaboradorPodeReceberOS, listarResponsaveisAtribuiveis } from "../pessoas/responsaveis-os";
@@ -1164,6 +1165,8 @@ export class OsService {
       oficina?: string | null;
       complexidade?: string | null;
       projeto?: string | null;
+      versaoRegistro?: number;
+      forcar?: boolean;
       itens?: Array<{
         tipo?: "MATERIAL" | "MAO_DE_OBRA" | "SERVICO_EXTERNO" | "OUTROS_DIRETOS";
         descricao: string;
@@ -1180,6 +1183,38 @@ export class OsService {
       throw new ForbiddenException("Sem permissão para registrar a execução");
     }
     const os = await this.findByNumero(user.estabelecimentoId, numero);
+    const editor = os.atualizadoPorId
+      ? await this.prisma.usuario.findUnique({ where: { id: os.atualizadoPorId }, select: { nome: true } })
+      : null;
+    const conflito = conflitoSeVersao(os.versaoRegistro ?? 1, data.versaoRegistro, {
+      nome: editor?.nome,
+      em: os.updatedAt,
+      forcar: data.forcar,
+    });
+    if (conflito) {
+      const atualCampos = {
+        diagnostico: os.diagnostico,
+        servicoRealizado: os.servicoRealizado,
+        resultadoAtendimento: os.resultadoAtendimento,
+        pendencia: os.pendencia,
+        oficina: os.oficina,
+        complexidade: os.complexidade,
+        projeto: os.projeto,
+      };
+      const enviado = {
+        diagnostico: data.diagnostico?.trim() ?? os.diagnostico,
+        servicoRealizado: data.servicoRealizado?.trim() ?? os.servicoRealizado,
+        resultadoAtendimento: data.resultadoAtendimento?.trim() ?? os.resultadoAtendimento,
+        pendencia: data.pendencia !== undefined ? data.pendencia?.trim() || null : os.pendencia,
+        oficina: data.oficina !== undefined ? data.oficina?.trim() || null : os.oficina,
+        complexidade: data.complexidade !== undefined ? data.complexidade?.trim() || null : os.complexidade,
+        projeto: data.projeto !== undefined ? data.projeto?.trim() || null : os.projeto,
+      };
+      const diferencas = linhasAuditoria(atualCampos, enviado, Object.keys(atualCampos)).map(
+        (l) => `${l.campo}: ${l.valorAnterior ?? "—"} → ${l.valorNovo ?? "—"}`,
+      );
+      throw new ConflictException({ ...conflito, diferencas });
+    }
     if (data.itens?.length) {
       for (const item of data.itens) {
         if (!item.descricao?.trim() && !item.itemCodigo) continue;
@@ -1196,28 +1231,65 @@ export class OsService {
         });
       }
     }
-    return this.prisma.ordemServico.update({
+    const proximo = {
+      diagnostico: data.diagnostico?.trim() ?? os.diagnostico,
+      servicoRealizado: data.servicoRealizado?.trim() ?? os.servicoRealizado,
+      resultadoAtendimento: data.resultadoAtendimento?.trim() ?? os.resultadoAtendimento,
+      pendencia: data.pendencia !== undefined ? data.pendencia?.trim() || null : os.pendencia,
+      oficina: data.oficina !== undefined ? data.oficina?.trim() || null : os.oficina,
+      complexidade: data.complexidade !== undefined ? data.complexidade?.trim() || null : os.complexidade,
+      projeto: data.projeto !== undefined ? data.projeto?.trim() || null : os.projeto,
+    };
+    const linhas = linhasAuditoria(
+      {
+        diagnostico: os.diagnostico,
+        servicoRealizado: os.servicoRealizado,
+        resultadoAtendimento: os.resultadoAtendimento,
+        pendencia: os.pendencia,
+        oficina: os.oficina,
+        complexidade: os.complexidade,
+        projeto: os.projeto,
+      },
+      proximo,
+      Object.keys(proximo),
+    );
+    const saved = await this.prisma.ordemServico.update({
       where: { id: os.id },
       data: {
-        diagnostico: data.diagnostico?.trim() ?? os.diagnostico,
-        servicoRealizado: data.servicoRealizado?.trim() ?? os.servicoRealizado,
-        resultadoAtendimento: data.resultadoAtendimento?.trim() ?? os.resultadoAtendimento,
-        pendencia: data.pendencia !== undefined ? data.pendencia?.trim() || null : os.pendencia,
-        oficina: data.oficina !== undefined ? data.oficina?.trim() || null : os.oficina,
-        complexidade: data.complexidade !== undefined ? data.complexidade?.trim() || null : os.complexidade,
-        projeto: data.projeto !== undefined ? data.projeto?.trim() || null : os.projeto,
-        logs: data.diagnostico?.trim()
+        ...proximo,
+        versaoRegistro: { increment: 1 },
+        atualizadoPorId: user.userId,
+        logs: linhas.length
           ? {
-              create: {
+              create: linhas.map((l) => ({
                 usuarioId: user.userId,
-                acao: "DIAGNOSTICO",
-                justificativa: data.diagnostico.trim(),
+                acao: "ALTERACAO",
+                campo: l.campo,
+                valorAnterior: l.valorAnterior,
+                valorNovo: l.valorNovo,
+                justificativa: `${l.campo}: ${l.valorAnterior ?? "—"} → ${l.valorNovo ?? "—"}`,
                 visibilidade: visibilidadeLog("DIAGNOSTICO"),
-              },
+              })),
             }
           : undefined,
       },
     });
+    if (linhas.length) {
+      await this.prisma.registroAuditoria.createMany({
+        data: linhas.map((l) => ({
+          estabelecimentoId: user.estabelecimentoId,
+          entidade: "os",
+          registroId: String(os.numero),
+          campo: l.campo,
+          valorAnterior: l.valorAnterior,
+          valorNovo: l.valorNovo,
+          usuarioId: user.userId,
+          usuarioNome: editor?.nome ?? null,
+          versao: (os.versaoRegistro ?? 1) + 1,
+        })),
+      });
+    }
+    return saved;
   }
 
   async areaContagens(estabelecimentoId: string, colaboradorId?: string) {

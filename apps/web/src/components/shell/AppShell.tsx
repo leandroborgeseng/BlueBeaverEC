@@ -21,6 +21,7 @@ import { TabBar } from "@/components/ws/TabBar";
 import { WindowBar } from "@/components/ws/WindowBar";
 import { moduleForPath, tabKey, titleForPath } from "@/components/ws/route-meta";
 import { useWorkspaceStore } from "@/store/windows";
+import { WorkspaceRuntime } from "@/components/ws/WorkspaceRuntime";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -115,6 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider value={me}>
       <div className="bb-shell">
+        <WorkspaceRuntime />
         <div className="bb-banner">
           <ImpersonationBanner />
         </div>
@@ -126,10 +128,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           estabelecimentos={me.estabelecimentos}
         />
         <SideRail />
-        <div className="bb-main">
+        <main className="bb-main">
           <TabBar />
           <WorkspaceArea>{children}</WorkspaceArea>
-        </div>
+        </main>
         <WindowBar />
       </div>
     </SessionProvider>
@@ -156,7 +158,7 @@ function WorkspaceArea({ children }: { children: React.ReactNode }) {
   }, [setArea]);
 
   return (
-    <div className="bb-workspace">
+    <div className="bb-workspace" data-bb-region="conteudo" tabIndex={-1}>
       <Suspense fallback={null}>
         <RouteSync />
         <AliveHost>{children}</AliveHost>

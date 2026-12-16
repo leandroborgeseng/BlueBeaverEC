@@ -72,27 +72,29 @@ export function WindowBar() {
   }
 
   return (
-    <div className="bb-winbar" role="toolbar" aria-label="Barra de janelas">
-      <button type="button" className="bb-winbar-btn" onClick={() => router.push("/dashboard")}>
-        Início
-      </button>
-      <div className="bb-winbar-items">
-        {grouped.grouped
-          ? grouped.groups.map((g) => (
-              <details key={g.module}>
-                <summary className="bb-winbar-item">
-                  {g.module} ({g.list.length})
-                </summary>
-                <div className="bb-menu" style={{ bottom: 40, position: "absolute" }}>
-                  {g.list.map((entry) => item(entry))}
-                </div>
-              </details>
-            ))
-          : grouped.items.map((entry) => item(entry))}
+    <div className="bb-winbar" role="region" aria-label="Barra de janelas" data-bb-region="barra" tabIndex={-1}>
+      <div role="toolbar" aria-label="Janelas abertas" style={{ display: "flex", flex: 1, alignItems: "center", gap: 4, minWidth: 0, height: "100%" }}>
+        <button type="button" className="bb-winbar-btn" onClick={() => router.push("/dashboard")}>
+          Início
+        </button>
+        <div className="bb-winbar-items">
+          {grouped.grouped
+            ? grouped.groups.map((g) => (
+                <details key={g.module}>
+                  <summary className="bb-winbar-item">
+                    {g.module} ({g.list.length})
+                  </summary>
+                  <div className="bb-menu" style={{ bottom: 40, position: "absolute" }}>
+                    {g.list.map((entry) => item(entry))}
+                  </div>
+                </details>
+              ))
+            : grouped.items.map((entry) => item(entry))}
+        </div>
+        <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none" }}>
+          <DensityLabel />
+        </span>
       </div>
-      <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none" }}>
-        <DensityLabel />
-      </span>
     </div>
   );
 }

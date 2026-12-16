@@ -1,0 +1,217 @@
+{
+ "os": [
+  {
+   "id": "aria-required-children",
+   "impact": "critical",
+   "n": 1,
+   "nodes": [
+    {
+     "t": ".bb-tabs",
+     "s": "Element has children which are not allowed: button[aria-label]"
+    }
+   ]
+  },
+  {
+   "id": "nested-interactive",
+   "impact": "serious",
+   "n": 2,
+   "nodes": [
+    {
+     "t": "#ws-tab-tab-1",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    },
+    {
+     "t": "#ws-tab-tab-2",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    }
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 2,
+   "nodes": [
+    {
+     "t": "div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  }
+ ],
+ "equip": [
+  {
+   "id": "aria-required-children",
+   "impact": "critical",
+   "n": 1,
+   "nodes": [
+    {
+     "t": ".bb-tabs",
+     "s": "Element has children which are not allowed: button[aria-label]"
+    }
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 4,
+   "nodes": [
+    {
+     "t": "div:nth-child(1) > div:nth-child(1) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(6) > div:nth-child(1) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(2) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  },
+  {
+   "id": "nested-interactive",
+   "impact": "serious",
+   "n": 3,
+   "nodes": [
+    {
+     "t": "#ws-tab-tab-1",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    },
+    {
+     "t": "#ws-tab-tab-2",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    },
+    {
+     "t": "#ws-tab-tab-3",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    }
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 8,
+   "nodes": [
+    {
+     "t": "div:nth-child(1) > div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(2) > div > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(3) > div:nth-child(3) > div > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > div:nth-child(1) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > div:nth-child(3) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  }
+ ],
+ "planos": [
+  {
+   "id": "aria-required-children",
+   "impact": "critical",
+   "n": 1,
+   "nodes": [
+    {
+     "t": ".bb-tabs",
+     "s": "Element has children which are not allowed: button[aria-label]"
+    }
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 5,
+   "nodes": [
+    {
+     "t": "div:nth-child(3) > div:nth-child(3) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(4) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(5) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(6) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(7) > input",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  },
+  {
+   "id": "nested-interactive",
+   "impact": "serious",
+   "n": 4,
+   "nodes": [
+    {
+     "t": "#ws-tab-tab-1",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    },
+    {
+     "t": "#ws-tab-tab-2",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    },
+    {
+     "t": "#ws-tab-tab-3",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    },
+    {
+     "t": "#ws-tab-tab-4",
+     "s": "Element has focusable descendants. Move them outside of the element, or remove them."
+    }
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 4,
+   "nodes": [
+    {
+     "t": "div[data-ws-pane=\"/gestao/planos-manutencao\"] > .bb-screen > div:nth-child(3) > div:nth-child(2) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(8) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(9) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    },
+    {
+     "t": "div:nth-child(10) > select",
+     "s": "Element does not have an implicit (wrapped) <label>"
+    }
+   ]
+  }
+ ]
+}

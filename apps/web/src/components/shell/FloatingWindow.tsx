@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { EquipamentoEditor } from "@/components/shell/editors/EquipamentoEditor";
 import { LaudoEditor } from "@/components/shell/editors/LaudoEditor";
 import { OsEditor } from "@/components/shell/editors/OsEditor";
+import NovaOsPage from "@/app/(app)/os/nova/page";
 import { PlanoForm } from "@/components/planos/PlanoForm";
 import { ProcedimentoEditor } from "@/components/procedimentos/ProcedimentoEditor";
 import { PadraoJanela } from "@/components/laudos/PadraoJanela";
 import { temPermissaoEspecial, PERMISSAO_NIVEL, temPermissao } from "@aion/shared";
 import { useSession } from "@/lib/session";
 import { LogPanel, PropriedadesPanel } from "@/components/ws/RecordPanels";
-import { isRecordKind } from "@/store/workspace-logic.mjs";
+import { isRecordKind, snapEdgeAt } from "@/store/workspace-logic.mjs";
 import { useWorkspaceStore, type FloatingWin } from "@/store/windows";
 
 export function FloatingWindowLayer() {
@@ -18,13 +20,14 @@ export function FloatingWindowLayer() {
   const activeWindowId = useWorkspaceStore((s) => s.activeWindowId);
   const focus = useWorkspaceStore((s) => s.focus);
   const requestClose = useWorkspaceStore((s) => s.requestClose);
-  const close = useWorkspaceStore((s) => s.close);
   const minimize = useWorkspaceStore((s) => s.minimize);
   const toggleMaximize = useWorkspaceStore((s) => s.toggleMaximize);
   const move = useWorkspaceStore((s) => s.move);
   const resize = useWorkspaceStore((s) => s.resize);
   const toggleMode = useWorkspaceStore((s) => s.toggleMode);
-  const dismissWindowClose = useWorkspaceStore((s) => s.dismissWindowClose);
+  const resolveClose = useWorkspaceStore((s) => s.resolveClose);
+  const applySnap = useWorkspaceStore((s) => s.applySnap);
+  const area = useWorkspaceStore((s) => s.area);
   const dockWindow = useWorkspaceStore((s) => s.dockWindow);
   const setDirty = useWorkspaceStore((s) => s.setDirty);
 
@@ -41,7 +44,7 @@ export function FloatingWindowLayer() {
   }, [activeWindowId, toggleMode]);
 
   return (
-    <>
+    <div className="bb-windows" data-bb-region="janelas" tabIndex={-1} role="region" aria-label="Janelas">
       {windows
         .filter((w) => !w.minimized)
         .map((w) => (
@@ -64,15 +67,23 @@ export function FloatingWindowLayer() {
             onToggleMode={() => toggleMode(w.id)}
             onDiscard={() => {
               const back = w.returnFocusId;
-              close(w.id);
+              resolveClose(w.id, "descartar");
               if (back) requestAnimationFrame(() => document.getElementById(back)?.focus());
             }}
-            onCancelClose={() => dismissWindowClose(w.id)}
+            onSave={() => {
+              resolveClose(w.id, "salvar");
+              window.dispatchEvent(new CustomEvent("bb-ws-save", { detail: { id: w.id, closeAfter: true } }));
+            }}
+            onCancelClose={() => resolveClose(w.id, "cancelar")}
+            onSnap={(x, y) => {
+              const edge = snapEdgeAt(x, y, area);
+              if (edge) applySnap(w.id, edge);
+            }}
             onDock={() => dockWindow(w.id)}
             onDirty={(count) => setDirty(w.id, count > 0, count)}
           />
         ))}
-    </>
+    </div>
   );
 }
 
@@ -87,7 +98,9 @@ function WindowFrame({
   onResize,
   onToggleMode,
   onDiscard,
+  onSave,
   onCancelClose,
+  onSnap,
   onDock,
   onDirty,
 }: {
@@ -101,11 +114,14 @@ function WindowFrame({
   onResize: (patch: { x?: number; y?: number; width?: number; height?: number }) => void;
   onToggleMode: () => void;
   onDiscard: () => void;
+  onSave: () => void;
   onCancelClose: () => void;
+  onSnap: (x: number, y: number) => void;
   onDock: () => void;
   onDirty: (count: number) => void;
 }) {
-  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number } | null>(null);
+  const [snapPreview, setSnapPreview] = useState<"left" | "right" | "top" | null>(null);
   const titleId = `bb-win-title-${win.id}`;
   const record = isRecordKind(win.kind);
 
@@ -158,14 +174,24 @@ function WindowFrame({
         className="bb-win-title"
         onPointerDown={(e) => {
           if (win.maximized) return;
-          drag.current = { dx: e.clientX - win.x, dy: e.clientY - win.y };
+          drag.current = { dx: e.clientX - win.x, dy: e.clientY - win.y, sx: e.clientX, sy: e.clientY };
         }}
         onPointerMove={(e) => {
           if (!drag.current) return;
-          onMove(e.clientX - drag.current.dx, e.clientY - drag.current.dy);
+          const x = e.clientX - drag.current.dx;
+          const y = e.clientY - drag.current.dy;
+          onMove(x, y);
+          const edge = snapEdgeAt(x, y, useWorkspaceStore.getState().area);
+          setSnapPreview(edge);
         }}
-        onPointerUp={() => {
+        onPointerUp={(e) => {
+          if (!drag.current) return;
+          const x = e.clientX - drag.current.dx;
+          const y = e.clientY - drag.current.dy;
+          const moved = Math.abs(e.clientX - drag.current.sx) + Math.abs(e.clientY - drag.current.sy) > 8;
           drag.current = null;
+          setSnapPreview(null);
+          if (moved) onSnap(x, y);
         }}
         onDoubleClick={onMaximize}
       >
@@ -208,6 +234,22 @@ function WindowFrame({
           <WindowBody win={win} onClose={onClose} />
         </FieldLock>
       </div>
+      {snapPreview &&
+        typeof document !== "undefined" &&
+        document.querySelector(".bb-workspace") &&
+        createPortal(
+          <div
+            className="bb-snap-preview"
+            style={
+              snapPreview === "top"
+                ? { left: 0, top: 0, right: 0, bottom: 0 }
+                : snapPreview === "left"
+                  ? { left: 0, top: 0, width: "50%", bottom: 0 }
+                  : { right: 0, top: 0, width: "50%", bottom: 0 }
+            }
+          />,
+          document.querySelector(".bb-workspace") as HTMLElement,
+        )}
       {!win.maximized &&
         (["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const).map((edge) => (
           <div key={edge} className={`bb-win-resize ${edge}`} onPointerDown={(e) => startResize(e, edge)} />
@@ -218,11 +260,14 @@ function WindowFrame({
             <h2 id={`close-${win.id}`}>Salvar alterações em ‘{win.title}’?</h2>
             <p>Descartar fecha sem gravar. Cancelar volta para a janela.</p>
             <div className="bb-dialog-actions">
-              <button type="button" className="bb-btn" onClick={onCancelClose}>
-                Cancelar
+              <button type="button" className="bb-btn is-primary" onClick={onSave}>
+                Salvar
               </button>
               <button type="button" className="bb-btn is-danger" onClick={onDiscard}>
                 Descartar
+              </button>
+              <button type="button" className="bb-btn" onClick={onCancelClose}>
+                Cancelar
               </button>
             </div>
           </div>
@@ -253,8 +298,11 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
   if (win.kind === "equipamento" && payload.tag) {
     return <EquipamentoEditor key={String(payload.tag)} tag={String(payload.tag)} windowId={win.id} onDone={onClose} />;
   }
+  if (win.kind === "os" && payload.novo) {
+    return <NovaOsPage />;
+  }
   if (win.kind === "os" && payload.numero != null) {
-    return <OsEditor numero={Number(payload.numero)} codigo={String(payload.codigo ?? win.title)} onDone={onClose} />;
+    return <OsEditor numero={Number(payload.numero)} codigo={String(payload.codigo ?? win.title)} onDone={onClose} windowId={win.id} />;
   }
   if (win.kind === "plano" && payload.id) {
     return <PlanoForm planoId={String(payload.id)} />;

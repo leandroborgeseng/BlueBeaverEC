@@ -62,6 +62,8 @@ class PlanoBody {
   @IsOptional() @IsBoolean() usarFechamentoQualquerOs?: boolean;
   @IsOptional() @IsString() parametroProxima?: string;
   @IsOptional() @IsString() emailsExternos?: string;
+  @IsOptional() @IsInt() versaoRegistro?: number;
+  @IsOptional() @IsBoolean() forcar?: boolean;
 }
 
 class StatusBody {

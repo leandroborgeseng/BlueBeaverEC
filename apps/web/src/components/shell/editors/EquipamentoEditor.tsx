@@ -263,6 +263,7 @@ export function EquipamentoEditor({
           tipoEquipamentoPlanoId: tipoPlanoId || null,
         }),
       });
+      window.dispatchEvent(new CustomEvent("bb-equipamento-atualizado"));
       if (windowId && updated.tag !== tag) {
         updateWindow(windowId, {
           title: `${updated.tag} — ${updated.nome}`,

@@ -7,6 +7,7 @@ import { useCan } from "@/lib/session";
 import { LABEL_SITUACAO_CICLO } from "@aion/shared";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
+import { formatDataBr, gridMove, matchShortcut, parseDataBr } from "@/store/workspace-logic.mjs";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
 import { EquipEtiquetaDialog } from "@/components/equipamentos/EquipEtiquetaDialog";
 import { EquipamentoNovoOverlay } from "@/components/equipamentos/EquipamentoNovoDialog";
@@ -85,6 +86,10 @@ export default function EquipamentosScreen() {
   const [modeloId, setModeloId] = useState("");
   const [centroCustoId, setCentroCustoId] = useState("");
   const [inativos, setInativos] = useState(false);
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+  const [dataErro, setDataErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
   const [applied, setApplied] = useState({
     q: "",
     tag: "",
@@ -98,6 +103,8 @@ export default function EquipamentosScreen() {
     modeloId: "",
     centroCustoId: "",
     inativos: false,
+    instalacaoDe: "",
+    instalacaoAte: "",
   });
   const [setores, setSetores] = useState<Lookup[]>([]);
   const [setorAreas, setSetorAreas] = useState<Lookup[]>([]);
@@ -181,9 +188,12 @@ export default function EquipamentosScreen() {
       if (applied.centroCustoId) params.set("centroCusto", applied.centroCustoId);
       if (applied.inativos) params.set("inativos", "1");
       else params.set("inativos", "0");
+      if (applied.instalacaoDe) params.set("instalacaoDe", applied.instalacaoDe);
+      if (applied.instalacaoAte) params.set("instalacaoAte", applied.instalacaoAte);
       params.set("page", String(currentPage));
       params.set("pageSize", String(pageSize));
 
+      setCarregando(true);
       try {
         const data = await api<EquipListResponse>(`/equipamentos?${params.toString()}`);
         setItems(data.items);
@@ -191,7 +201,9 @@ export default function EquipamentosScreen() {
         setErro(null);
         setSelectedId((cur) => (data.items.some((i) => i.id === cur) ? cur : data.items[0]?.id ?? null));
       } catch (e) {
-        setErro(e instanceof Error ? e.message : "Erro");
+        setErro(e instanceof Error ? e.message : "Não foi possível carregar os equipamentos");
+      } finally {
+        setCarregando(false);
       }
     },
     [applied, page, pageSize],
@@ -201,7 +213,20 @@ export default function EquipamentosScreen() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const atualizar = () => void load();
+    window.addEventListener("bb-equipamento-atualizado", atualizar);
+    return () => window.removeEventListener("bb-equipamento-atualizado", atualizar);
+  }, [load]);
+
   function aplicarFiltros() {
+    const inicio = de.trim() ? parseDataBr(de.trim()) : null;
+    const fim = ate.trim() ? parseDataBr(ate.trim()) : null;
+    if ((de.trim() && !inicio) || (ate.trim() && !fim)) {
+      setDataErro("Use a data no formato DD/MM/AAAA.");
+      return;
+    }
+    setDataErro(null);
     setPage(1);
     setApplied({
       q,
@@ -216,11 +241,86 @@ export default function EquipamentosScreen() {
       modeloId,
       centroCustoId,
       inativos,
+      instalacaoDe: inicio?.iso ?? "",
+      instalacaoAte: fim?.iso ?? "",
+    });
+  }
+
+  function limparFiltros() {
+    setQ("");
+    setTag("");
+    setPatrimonio("");
+    setNSerie("");
+    setSituacao("");
+    setCriticidade("");
+    setSetorId("");
+    setSetorAreaId("");
+    setFabricanteId("");
+    setModeloId("");
+    setCentroCustoId("");
+    setInativos(false);
+    setDe("");
+    setAte("");
+    setDataErro(null);
+    setPage(1);
+    setApplied({
+      q: "",
+      tag: "",
+      patrimonio: "",
+      nSerie: "",
+      situacao: "",
+      criticidade: "",
+      setorId: "",
+      setorAreaId: "",
+      fabricanteId: "",
+      modeloId: "",
+      centroCustoId: "",
+      inativos: false,
+      instalacaoDe: "",
+      instalacaoAte: "",
     });
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const selected = items.find((i) => i.id === selectedId) ?? null;
+  const nomeDe = (lista: Lookup[], id: string) => lista.find((x) => x.id === id)?.nome ?? id;
+  const chips = [
+    applied.q ? { key: "q", label: `Busca: ${applied.q}` } : null,
+    applied.tag ? { key: "tag", label: `TAG: ${applied.tag}` } : null,
+    applied.patrimonio ? { key: "patrimonio", label: `Patrimônio: ${applied.patrimonio}` } : null,
+    applied.nSerie ? { key: "nSerie", label: `Série: ${applied.nSerie}` } : null,
+    applied.situacao ? { key: "situacao", label: `Situação: ${applied.situacao}` } : null,
+    applied.criticidade ? { key: "criticidade", label: `Criticidade: ${applied.criticidade}` } : null,
+    applied.setorAreaId ? { key: "setorAreaId", label: `Setor: ${nomeDe(setorAreas, applied.setorAreaId)}` } : null,
+    applied.setorId ? { key: "setorId", label: `Localização: ${nomeDe(setores, applied.setorId)}` } : null,
+    applied.fabricanteId ? { key: "fabricanteId", label: `Fabricante: ${nomeDe(fabricantes, applied.fabricanteId)}` } : null,
+    applied.modeloId ? { key: "modeloId", label: `Modelo: ${nomeDe(modelos, applied.modeloId)}` } : null,
+    applied.centroCustoId ? { key: "centroCustoId", label: `Centro: ${centros.find((c) => c.id === applied.centroCustoId)?.nome ?? applied.centroCustoId}` } : null,
+    applied.inativos ? { key: "inativos", label: "Inclui inativos" } : null,
+    applied.instalacaoDe ? { key: "instalacaoDe", label: `Instalação de ${formatDataBr(applied.instalacaoDe)}` } : null,
+    applied.instalacaoAte ? { key: "instalacaoAte", label: `Instalação até ${formatDataBr(applied.instalacaoAte)}` } : null,
+  ].filter((c): c is { key: string; label: string } => Boolean(c));
+  const temFiltro = chips.length > 0;
+
+  function tirarChip(key: string) {
+    const proximo = { ...applied, [key]: key === "inativos" ? false : "" };
+    if (key === "q") setQ("");
+    if (key === "tag") setTag("");
+    if (key === "patrimonio") setPatrimonio("");
+    if (key === "nSerie") setNSerie("");
+    if (key === "situacao") setSituacao("");
+    if (key === "criticidade") setCriticidade("");
+    if (key === "setorAreaId") setSetorAreaId("");
+    if (key === "setorId") setSetorId("");
+    if (key === "fabricanteId") setFabricanteId("");
+    if (key === "modeloId") setModeloId("");
+    if (key === "centroCustoId") setCentroCustoId("");
+    if (key === "inativos") setInativos(false);
+    if (key === "instalacaoDe") setDe("");
+    if (key === "instalacaoAte") setAte("");
+    setPage(1);
+    setApplied(proximo);
+  }
 
   const abrirFicha = useCallback(
     (eq: EquipamentoRow, mode: "consultar" | "alterar" = "alterar") => {
@@ -372,10 +472,35 @@ export default function EquipamentosScreen() {
   }
 
   return (
-    <div className="bb-screen">
+    <div
+      className="bb-screen"
+      onKeyDown={(e) => {
+        if (e.defaultPrevented) return;
+        const target = e.target as HTMLElement;
+        const inField = target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA";
+        if ((e.key === "Enter" || (e.ctrlKey && e.key === "Enter")) && inField) {
+          e.preventDefault();
+          e.stopPropagation();
+          aplicarFiltros();
+          return;
+        }
+        const action = matchShortcut({ key: e.key, alt: e.altKey, ctrl: e.ctrlKey, shift: e.shiftKey, inField });
+        if (action === "grade-baixo" || action === "grade-cima") {
+          e.preventDefault();
+          const next = gridMove(items.findIndex((eq) => eq.id === selectedId), items.length, action);
+          if (next >= 0) setSelectedId(items[next].id);
+        } else if (action === "grade-alterar" && selected) {
+          e.preventDefault();
+          abrirFicha(selected, "alterar");
+        } else if (action === "grade-consultar" && selected) {
+          e.preventDefault();
+          abrirFicha(selected, "consultar");
+        }
+      }}
+    >
       <WinScreen
         title="Equipamentos"
-        error={erro}
+        error={null}
         toolbar={
           <>
             {podeCadastrar && <ToolBtn onClick={() => setCadastro("um")} title="Novo">Novo</ToolBtn>}
@@ -597,7 +722,46 @@ export default function EquipamentosScreen() {
               <button type="button" onClick={aplicarFiltros} style={procurarBtn}>
                 Procurar
               </button>
+              <button type="button" onClick={limparFiltros} style={procurarBtn}>
+                Limpar
+              </button>
             </FRow>
+            <FRow>
+              <FItem label="Instalação de:">
+                <input
+                  value={de}
+                  onChange={(e) => setDe(e.target.value)}
+                  placeholder="DD/MM/AAAA"
+                  aria-label="Instalação de"
+                  style={{ ...winFld, width: 110 }}
+                />
+              </FItem>
+              <FItem label="até:" labelWidth={40}>
+                <input
+                  value={ate}
+                  onChange={(e) => setAte(e.target.value)}
+                  placeholder="DD/MM/AAAA"
+                  aria-label="Instalação até"
+                  style={{ ...winFld, width: 110 }}
+                />
+              </FItem>
+            </FRow>
+            {dataErro && <div style={{ color: "#a00", fontSize: 12, marginBottom: 6 }}>{dataErro}</div>}
+            {chips.length > 0 && (
+              <div className="bb-chips" role="group" aria-label="Filtros aplicados">
+                {chips.map((chip) => (
+                  <span key={chip.key} className="bb-chip">
+                    {chip.label}
+                    <button type="button" aria-label={`Remover ${chip.label}`} onClick={() => tirarChip(chip.key)}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <button type="button" className="bb-btn" onClick={limparFiltros}>
+                  Limpar filtros
+                </button>
+              </div>
+            )}
           </>
         }
         footer={
@@ -625,6 +789,15 @@ export default function EquipamentosScreen() {
           </>
         }
       >
+        {erro && (
+          <div style={{ padding: 16, color: "#a00" }}>
+            Não foi possível carregar os equipamentos.
+            <div style={{ fontSize: 12, margin: "4px 0 8px" }}>{erro}</div>
+            <button type="button" style={procurarBtn} onClick={() => void load()}>
+              Tentar de novo
+            </button>
+          </div>
+        )}
         <ZebraTable
           columns={[
             { key: "tag", label: "TAG", width: 110 },
@@ -639,6 +812,14 @@ export default function EquipamentosScreen() {
             { key: "sit", label: "Situação", width: 160 },
           ]}
         >
+          {carregando && items.length === 0 &&
+            Array.from({ length: 8 }, (_, i) => (
+              <tr key={`sk-${i}`}>
+                <td colSpan={10} style={td}>
+                  <div className="bb-skel" />
+                </td>
+              </tr>
+            ))}
           {items.map((eq, i) => {
             const garantia =
               eq.situacao === "EM_GARANTIA" ? "#7cb87c" : eq.situacao === "EM_GARANTIA_ESTENDIDA" ? "#4a9e4a" : null;
@@ -686,10 +867,15 @@ export default function EquipamentosScreen() {
               </tr>
             );
           })}
-          {items.length === 0 && (
+          {!carregando && !erro && items.length === 0 && (
             <tr>
               <td colSpan={10} style={{ ...td, textAlign: "center", color: "#777", padding: 24 }}>
-                Nenhum equipamento encontrado
+                {temFiltro ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."}
+                {temFiltro && (
+                  <button type="button" style={{ ...procurarBtn, marginLeft: 8 }} onClick={limparFiltros}>
+                    Limpar filtros
+                  </button>
+                )}
               </td>
             </tr>
           )}

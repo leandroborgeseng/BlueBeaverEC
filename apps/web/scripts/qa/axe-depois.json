@@ -1,0 +1,53 @@
+{
+ "os": [
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 2,
+   "nodes": [
+    {
+     "t": "div:nth-child(2) > select",
+     "s": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria"
+    },
+    {
+     "t": "div:nth-child(3) > select",
+     "s": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria"
+    }
+   ]
+  }
+ ],
+ "equip": [
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 2,
+   "nodes": [
+    {
+     "t": "div:nth-child(3) > div:nth-child(2) > select",
+     "s": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria"
+    },
+    {
+     "t": "div:nth-child(3) > div:nth-child(3) > select",
+     "s": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria"
+    }
+   ]
+  }
+ ],
+ "planos": [
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 2,
+   "nodes": [
+    {
+     "t": ".bb-screen[data-bb-region=\"conteudo\"] > div:nth-child(3) > div:nth-child(2) > select",
+     "s": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria"
+    },
+    {
+     "t": "div:nth-child(3) > div:nth-child(3) > select",
+     "s": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria"
+    }
+   ]
+  }
+ ]
+}

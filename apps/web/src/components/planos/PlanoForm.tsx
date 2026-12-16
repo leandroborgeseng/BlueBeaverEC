@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { validationItems } from "@/store/workspace-logic.mjs";
+import { EquipLookup } from "@/components/ws/EquipLookup";
+import { useWorkspaceStore } from "@/store/windows";
 import { useRouter } from "next/navigation";
 import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
@@ -61,6 +64,21 @@ const vazio = {
 
 type Form = typeof vazio & { codigo?: number };
 
+const ABA_CAMPO: Record<string, string> = {
+  periodicidadeValor: "Periodicidade",
+  periodicidadeUnidade: "Periodicidade",
+  parametroProxima: "Periodicidade",
+  notificarDiasAntes: "Periodicidade",
+};
+
+function formulario(p?: Partial<Form> | null): Form {
+  const next = { ...vazio, ...(p ?? {}) } as Form;
+  for (const key of Object.keys(vazio) as Array<keyof typeof vazio>) {
+    if (next[key] == null) (next as Record<string, unknown>)[key] = vazio[key];
+  }
+  return next;
+}
+
 export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
   const router = useRouter();
   const me = useSession();
@@ -68,6 +86,12 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
   const administra = podeProgramar(me?.perfil) && podeAdministrar;
   const [aba, setAba] = useState<"geral" | "periodicidade" | "rh" | "materiais" | "cobertura" | "log">("geral");
   const [form, setForm] = useState<Form>(vazio);
+  const [versaoRegistro, setVersaoRegistro] = useState<number | null>(null);
+  const [conflito, setConflito] = useState<{ message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } | null>(null);
+  const [verDiff, setVerDiff] = useState(false);
+  const [oferta, setOferta] = useState<{ fields: Record<string, string> } | null>(null);
+  const discardDraft = useWorkspaceStore((s) => s.discardDraft);
+  const writeDraft = useWorkspaceStore((s) => s.writeDraft);
   const [erro, setErro] = useState("");
   const [campos, setCampos] = useState<Record<string, string>>({});
   const [dom, setDom] = useState<OsDominiosMap | null>(null);
@@ -88,6 +112,8 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
   const [cobertura, setCobertura] = useState<Array<Record<string, unknown>>>([]);
   const [novaData, setNovaData] = useState("");
   const [novoAlvo, setNovoAlvo] = useState("");
+  const [alvoTag, setAlvoTag] = useState("");
+  const [rondaTag, setRondaTag] = useState("");
   const [servico, setServico] = useState("");
   const [horas, setHoras] = useState("01:00");
   const [produto, setProduto] = useState("");
@@ -112,8 +138,9 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
 
   useEffect(() => {
     if (planoId === "novo") return;
-    void api<Form & { itens?: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}`).then((p) => {
-      setForm({ ...vazio, ...p, periodicidadeValor: p.periodicidadeValor ?? 1 });
+    void api<Form & { itens?: Array<Record<string, unknown>>; versaoRegistro?: number }>(`/planos-manutencao/${planoId}`).then((p) => {
+      setForm(formulario({ ...p, periodicidadeValor: p.periodicidadeValor ?? 1 }));
+      setVersaoRegistro(p.versaoRegistro ?? 1);
       setCobertura(p.itens ?? []);
     });
     void api<{ items: Array<{ servico: string; quantidade: string }> }>(`/planos-manutencao/${planoId}/rh`).then((r) => setRh(r.items));
@@ -131,7 +158,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
     void api<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>(`/planos-manutencao/${planoId}/previa-datas`).then(setPrevia).catch(() => undefined);
   }, [planoId]);
 
-  async function salvar(fechar: boolean) {
+  async function salvar(fechar: boolean, forcar = false) {
     if (!administra) return;
     setErro("");
     setCampos({});
@@ -146,6 +173,8 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       notificarIdealDiasAntes: form.notificarIdealDiasAntes === "" ? null : Number(form.notificarIdealDiasAntes),
       periodicidadeValor: Number(form.periodicidadeValor),
       notificarDiasAntes: form.notificarDiasAntes === null ? null : Number(form.notificarDiasAntes),
+      versaoRegistro: planoId === "novo" ? undefined : versaoRegistro,
+      forcar,
     };
     try {
       let id = planoId;
@@ -153,8 +182,11 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
         const criado = await api<{ id: string }>("/planos-manutencao", { method: "POST", body: JSON.stringify(body) });
         id = criado.id;
       } else {
-        await api(`/planos-manutencao/${planoId}`, { method: "PATCH", body: JSON.stringify(body) });
+        const salvo = await api<{ versaoRegistro?: number }>(`/planos-manutencao/${planoId}`, { method: "PATCH", body: JSON.stringify(body) });
+        if (salvo?.versaoRegistro != null) setVersaoRegistro(salvo.versaoRegistro);
       }
+      setConflito(null);
+      writeDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`, {});
       await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: rh }) });
       await api(`/planos-manutencao/${id}/materiais`, { method: "PUT", body: JSON.stringify({ items: mats.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: m.quantidade })) }) });
       await api(`/planos-manutencao/${id}/observadores`, { method: "PUT", body: JSON.stringify({ items: obs.map((o) => ({ colaboradorId: o.colaboradorId, usuarioId: o.usuarioId })) }) });
@@ -164,11 +196,56 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       if (fechar) router.push("/gestao/planos-manutencao");
       else if (planoId === "novo") router.replace(`/gestao/planos-manutencao/${id}`);
     } catch (e) {
-      const err = e as Error & { body?: { campos?: Record<string, string> } };
+      const err = e as Error & { body?: { campos?: Record<string, string>; code?: string; message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } };
+      if (err.body?.code === "VERSAO") {
+        setVerDiff(false);
+        setConflito(err.body);
+        return;
+      }
       setCampos(err.body?.campos ?? {});
       setErro(err.message);
     }
   }
+
+  useEffect(() => {
+    const onSave = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ id?: string; closeAfter?: boolean }>).detail;
+      const st = useWorkspaceStore.getState();
+      const win = st.windows.find((w) => w.id === detail?.id);
+      const tab = st.tabs.find((t) => t.id === detail?.id);
+      const dono =
+        (win?.kind === "plano" && String(win.payload?.id ?? "") === planoId) ||
+        tab?.key === "/gestao/planos-manutencao/novo" ||
+        tab?.key === `/gestao/planos-manutencao/${planoId}`;
+      if (detail?.id && !dono) return;
+      void salvar(Boolean(detail?.closeAfter));
+    };
+    window.addEventListener("bb-ws-save", onSave);
+    return () => window.removeEventListener("bb-ws-save", onSave);
+  });
+
+  useEffect(() => {
+    const chave = planoId === "novo" ? "plano:novo" : `plano:${planoId}`;
+    const atual = useWorkspaceStore.getState().drafts[chave];
+    if (atual && !form.descricao && !form.oficina) {
+      setOferta(atual);
+      return;
+    }
+    const tab = useWorkspaceStore.getState().tabs.find((t) => t.key === "/gestao/planos-manutencao/novo");
+    const campos = planoId === "novo" ? { descricao: form.descricao, oficina: form.oficina } : {};
+    writeDraft(chave, campos);
+    if (tab && planoId === "novo") writeDraft(tab.id, campos);
+  }, [form.descricao, form.oficina, planoId, writeDraft]);
+
+  const banner = validationItems(campos, ABA_CAMPO);
+  useEffect(() => {
+    if (!banner.firstId) return;
+    const item = banner.items[0];
+    if (item?.tab === "Periodicidade") setAba("periodicidade");
+    else setAba("geral");
+    const id = banner.firstId;
+    requestAnimationFrame(() => document.getElementById(`plano-${id}`)?.focus());
+  }, [banner.text]);
 
   const ultimoDiaOk = form.periodicidadeUnidade === "MES" || form.periodicidadeUnidade === "ANO";
   const hint = (k: string) => campos[k] ? <span style={{ color: "var(--aion-danger)", fontSize: 12 }}>{campos[k]}</span> : null;
@@ -181,20 +258,65 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
         actions={<Btn href="/gestao/planos-manutencao" variant="ghost">Voltar</Btn>}
       />
       {erro && <Err>{erro}</Err>}
-      {Object.keys(campos).length > 0 && (
-        <div role="alert" style={{ background: "var(--bb-danger-bg)", color: "var(--bb-danger-text)", padding: "8px 12px", borderRadius: 6, marginBottom: 12 }}>
-          Corrija {Object.keys(campos).length} {Object.keys(campos).length === 1 ? "campo" : "campos"}:{" "}
-          {Object.keys(campos).map((k) => (
+      {oferta && (
+        <div role="status" className="bb-session-note" style={{ position: "static", marginBottom: 12 }}>
+          Há um rascunho não salvo deste plano.
+          <button
+            type="button"
+            className="bb-btn is-primary"
+            onClick={() => {
+              setForm((f) => ({ ...f, descricao: oferta.fields.descricao ?? f.descricao, oficina: oferta.fields.oficina ?? f.oficina }));
+              setOferta(null);
+            }}
+          >
+            Recuperar
+          </button>
+          <button
+            type="button"
+            className="bb-btn"
+            onClick={() => {
+              discardDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`);
+              setOferta(null);
+            }}
+          >
+            Descartar
+          </button>
+        </div>
+      )}
+      {conflito && (
+        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="plano-conflito">
+          <div className="bb-dialog">
+            <h2 id="plano-conflito">{conflito.message}</h2>
+            <p>Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}.</p>
+            {verDiff && (
+              <ul>
+                {(conflito.diferencas?.length ? conflito.diferencas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
+                  <li key={linha}>{linha}</li>
+                ))}
+              </ul>
+            )}
+            <div className="bb-dialog-actions">
+              <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>Ver diferenças</button>
+              <button type="button" className="bb-btn" onClick={() => { setConflito(null); router.refresh(); }}>Recarregar</button>
+              <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>Manter as minhas e salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {banner.count > 0 && (
+        <div role="alert" style={{ background: "#fde4e1", color: "#8f1d14", padding: "8px 12px", borderRadius: 6, marginBottom: 12 }}>
+          {banner.text}
+          {banner.items.map((item) => (
             <button
-              key={k}
+              key={item.id}
               type="button"
               style={{ background: "none", border: 0, color: "var(--bb-link)", fontWeight: 700, cursor: "pointer" }}
               onClick={() => {
-                setAba("geral");
-                document.getElementById(`plano-${k}`)?.focus();
+                setAba(item.tab === "Periodicidade" ? "periodicidade" : "geral");
+                requestAnimationFrame(() => document.getElementById(`plano-${item.id}`)?.focus());
               }}
             >
-              {k} (Geral)
+              {item.field} ({item.tab})
             </button>
           ))}
         </div>
@@ -272,9 +394,19 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
                   {FILTROS_RONDA_EQ.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 {form.rondaEquipamentos === "SELECIONADOS" && (
-                  <select multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
-                    {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
-                  </select>
+                  <>
+                    <select multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
+                      {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
+                    </select>
+                    <EquipLookup
+                      name="rondaEquipamento"
+                      codigo={rondaTag}
+                      onCodigo={(codigo, item) => {
+                        setRondaTag(codigo);
+                        if (item && !rondaEqs.includes(item.id)) setRondaEqs([...rondaEqs, item.id]);
+                      }}
+                    />
+                  </>
                 )}
               </div>
             </div>
@@ -510,12 +642,21 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
           {planoId === "novo" && <Empty text="Salve o plano para incluir equipamentos ou setores." />}
           {planoId !== "novo" && administra && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <select value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
-                <option value="">{form.abrangencia === "EQUIPAMENTOS" ? "Equipamento" : "Setor"}</option>
-                {form.abrangencia === "EQUIPAMENTOS"
-                  ? equips.map((e) => <option key={e.id} value={e.id}>{e.tag} · {e.nome}</option>)
-                  : setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
-              </select>
+              {form.abrangencia === "EQUIPAMENTOS" ? (
+                <EquipLookup
+                  name="coberturaEquipamento"
+                  codigo={alvoTag}
+                  onCodigo={(codigo, item) => {
+                    setAlvoTag(codigo);
+                    setNovoAlvo(item?.id ?? "");
+                  }}
+                />
+              ) : (
+                <select value={novoAlvo} onChange={(e) => setNovoAlvo(e.target.value)} style={fieldStyle}>
+                  <option value="">Setor</option>
+                  {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+                </select>
+              )}
               <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} style={fieldStyle} />
               <Btn size="sm" onClick={() => {
                 const body = form.abrangencia === "EQUIPAMENTOS"

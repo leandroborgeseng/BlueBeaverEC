@@ -18,6 +18,7 @@ import {
 } from "@prisma/client";
 import { STATUS_OS_ATIVAS, podeEditarCadastros, podeEditarModulo, podeVerFinanceiro } from "@aion/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { conflitoSeVersao, linhasAuditoria } from "../workspace/registro-versao";
 import type { AuthUser } from "../auth/current-user.decorator";
 import { parseAnexoDataUrl } from "../os/os-anexos";
 import {
@@ -126,6 +127,8 @@ export type UpdateEquipamentoInput = {
   criticidadeEquipamento?: Criticidade | null;
   criticidadeJustificativa?: string | null;
   criticidadeResponsavelId?: string | null;
+  versaoRegistro?: number;
+  forcar?: boolean;
 };
 
 @Injectable()
@@ -148,6 +151,8 @@ export class EquipamentosService {
       centroCusto?: string;
       inativos?: boolean;
       semInstalacao?: boolean;
+      instalacaoDe?: string;
+      instalacaoAte?: string;
       page?: number;
       pageSize?: number;
     },
@@ -191,6 +196,17 @@ export class EquipamentosService {
     }
     if (query.semInstalacao) {
       and.push({ dataInstalacao: null });
+    }
+    const dia = /^\d{4}-\d{2}-\d{2}$/;
+    const de = query.instalacaoDe && dia.test(query.instalacaoDe) ? query.instalacaoDe : "";
+    const ate = query.instalacaoAte && dia.test(query.instalacaoAte) ? query.instalacaoAte : "";
+    if (de || ate) {
+      and.push({
+        dataInstalacao: {
+          ...(de ? { gte: new Date(`${de}T00:00:00.000Z`) } : {}),
+          ...(ate ? { lte: new Date(`${ate}T23:59:59.999Z`) } : {}),
+        },
+      });
     }
     if (query.inativos === false && !query.situacao) {
       and.push({ situacao: { notIn: [SituacaoEquipamento.INATIVO, SituacaoEquipamento.ARQUIVADO] } });
@@ -851,6 +867,30 @@ export class EquipamentosService {
       where: { id: user.userId },
       select: { nome: true },
     });
+    const editor = eq.atualizadoPorId
+      ? await this.prisma.usuario.findUnique({ where: { id: eq.atualizadoPorId }, select: { nome: true } })
+      : null;
+    const conflito = conflitoSeVersao(eq.versaoRegistro ?? 1, data.versaoRegistro, {
+      nome: editor?.nome,
+      em: eq.updatedAt,
+      forcar: data.forcar,
+    });
+    if (conflito) throw new ConflictException(conflito);
+    const audCampos = ["nome", "patrimonio", "nSerie", "observacao", "situacao", "localizacaoFisica", "tag"] as const;
+    const antesAud: Record<string, unknown> = {};
+    const depoisAud: Record<string, unknown> = {};
+    for (const campo of audCampos) {
+      if (campo === "tag") {
+        if (tagNova === eq.tag) continue;
+        antesAud.tag = eq.tag;
+        depoisAud.tag = tagNova;
+        continue;
+      }
+      if (data[campo] === undefined) continue;
+      antesAud[campo] = eq[campo] ?? null;
+      depoisAud[campo] = data[campo] ?? null;
+    }
+    const linhasAud = linhasAuditoria(antesAud, depoisAud, Object.keys(antesAud));
 
     let updated;
     try {
@@ -953,6 +993,8 @@ export class EquipamentosService {
         ...(data.criticidadeResponsavelId !== undefined
           ? { criticidadeResponsavelId: data.criticidadeResponsavelId }
           : {}),
+        versaoRegistro: { increment: 1 },
+        atualizadoPorId: user.userId,
       },
       include: INCLUDE_FICHA,
     });
@@ -961,11 +1003,28 @@ export class EquipamentosService {
       this.rethrowIdentDuplicado(e, tagNova);
     }
 
+    if (linhasAud.length) {
+      await this.prisma.registroAuditoria.createMany({
+        data: linhasAud.map((l) => ({
+          estabelecimentoId: user.estabelecimentoId,
+          entidade: "equipamento",
+          registroId: tagNova,
+          campo: l.campo,
+          valorAnterior: l.valorAnterior,
+          valorNovo: l.valorNovo,
+          usuarioId: user.userId,
+          usuarioNome: editor?.nome ?? ator?.nome ?? null,
+          versao: (eq.versaoRegistro ?? 1) + 1,
+        })),
+      });
+    }
     await this.prisma.logAcesso.create({
       data: {
         usuarioId: user.userId,
         acao: "EDICAO_INVENTARIO",
-        detalhe: `tag=${tagNova} · campos=${Object.keys(data).join(",")}`,
+        detalhe: linhasAud.length
+          ? linhasAud.map((l) => `${l.campo}: ${l.valorAnterior ?? "—"} → ${l.valorNovo ?? "—"}`).join(" · ")
+          : `tag=${tagNova} · campos=${Object.keys(data).join(",")}`,
       },
     });
 

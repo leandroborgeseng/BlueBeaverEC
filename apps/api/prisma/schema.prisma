@@ -574,6 +574,8 @@ model Equipamento {
   tipoEquipamentoPlanoId String?
   planoMatchTipo     String?   // exato | aproximado | sem_correspondencia
   planoMatchObs      String?
+  versaoRegistro     Int                  @default(1)
+  atualizadoPorId   String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
 
@@ -720,6 +722,8 @@ model OrdemServico {
   textoConclusaoPublico String?
   conclusaoSnapshot  String?
   atribuicaoVersao   Int          @default(0)
+  versaoRegistro     Int          @default(1)
+  atualizadoPorId    String?
   complexidade       String?
   projeto            String?
   planoManutencaoId  String?
@@ -788,10 +792,32 @@ model LogOrdemServico {
   acao           String
   justificativa  String?
   visibilidade   VisibilidadeOs @default(PUBLICO)
+  campo          String?
+  valorAnterior  String?
+  valorNovo      String?
   createdAt      DateTime       @default(now())
 
   ordemServico OrdemServico @relation(fields: [ordemServicoId], references: [id], onDelete: Cascade)
   usuario      Usuario?     @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([ordemServicoId, createdAt])
+}
+
+/// Trilha aditiva de auditoria (valor anterior → valor novo). Sem FK para não reescrever cadastros.
+model RegistroAuditoria {
+  id                String   @id @default(cuid())
+  estabelecimentoId String
+  entidade          String
+  registroId        String
+  campo             String
+  valorAnterior     String?
+  valorNovo         String?
+  usuarioId         String?
+  usuarioNome       String?
+  versao            Int      @default(1)
+  createdAt         DateTime @default(now())
+
+  @@index([estabelecimentoId, entidade, registroId])
 }
 
 model OsComentario {
@@ -2723,6 +2749,8 @@ model PlanoManutencao {
   usaContador                     Boolean                @default(false)
   emailsExternos                  String?
   vinculoGrupoId                  String?
+  versaoRegistro                  Int                    @default(1)
+  atualizadoPorId                 String?
   createdAt                       DateTime               @default(now())
   updatedAt                       DateTime               @updatedAt
   createdById                     String?
