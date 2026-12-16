@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, downloadApi } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -98,6 +99,8 @@ export default function LaudosPage() {
   }
 
   return (
+    <TelaWs titulo="Laudos">
+
     <div>
       <PageHeader
         title="Laudos"
@@ -123,7 +126,7 @@ export default function LaudosPage() {
       <FilterBar>
         <div>
           <FieldLabel>Tipo</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             {TIPOS.filter(Boolean).map((t) => (
               <option key={t} value={t}>
@@ -134,7 +137,7 @@ export default function LaudosPage() {
         </div>
         <div>
           <FieldLabel>Resultado</FieldLabel>
-          <select value={resultado} onChange={(e) => setResultado(e.target.value)} style={fieldStyle}>
+          <select aria-label="Resultado" value={resultado} onChange={(e) => setResultado(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             {RESULTADOS.filter(Boolean).map((r) => (
               <option key={r} value={r}>
@@ -249,5 +252,6 @@ export default function LaudosPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

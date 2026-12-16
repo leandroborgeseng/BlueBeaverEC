@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { Badge, Btn, DataTable, Empty, Err, PageHeader, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 interface Doc {
   id: string;
@@ -24,6 +25,8 @@ export default function PortalDocumentosPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Relatórios de serviço">
+
     <div>
       <PageHeader
         title="Relatórios de serviço"
@@ -79,5 +82,6 @@ export default function PortalDocumentosPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

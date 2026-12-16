@@ -6,6 +6,7 @@ import { api, downloadApi } from "@/lib/api";
 import { filesToAnexos, labelAcaoOS, labelStatusOS } from "@/lib/os-ui";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Badge, Btn, Err, FieldLabel, PageHeader, Surface, fieldStyle } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 interface TimelineItem {
   id: string;
@@ -91,10 +92,20 @@ export default function PortalOsDetalhePage() {
     }
   }
 
-  if (erro && !os) return <Err>{erro}</Err>;
-  if (!os) return <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando…</div>;
+  if (erro && !os) return (
+    <TelaWs titulo="Solicitação">
+      <Err>{erro}</Err>
+    </TelaWs>
+  );
+  if (!os) return (
+    <TelaWs titulo="Solicitação">
+      <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando…</div>
+    </TelaWs>
+  );
 
   return (
+    <TelaWs titulo="Solicitação">
+
     <div style={{ maxWidth: 720 }}>
       <PageHeader
         title={os.codigo}
@@ -214,5 +225,6 @@ export default function PortalOsDetalhePage() {
         }}
       />
     </div>
+    </TelaWs>
   );
 }
