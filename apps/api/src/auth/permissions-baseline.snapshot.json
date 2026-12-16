@@ -1665,6 +1665,51 @@
     }
   },
   {
+    "route": "/feriados/",
+    "method": "GET",
+    "handler": "FeriadosController.listar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/feriados/",
+    "method": "POST",
+    "handler": "FeriadosController.criar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/feriados/:id",
+    "method": "PATCH",
+    "handler": "FeriadosController.alterar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
     "route": "/financeiro/dashboard",
     "method": "GET",
     "handler": "FinanceiroController.dashboard",
@@ -3372,6 +3417,576 @@
       "TECNICO_RESTRITO": "PERMITIDO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.listar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.criar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id",
+    "method": "DELETE",
+    "handler": "PlanosManutencaoController.excluir",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.obter",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id",
+    "method": "PATCH",
+    "handler": "PlanosManutencaoController.alterar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/cobertura-modelos",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.cobertura",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/desvincular",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.desvincular",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/duplicar",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.duplicar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.itens",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.adicionar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens/:itemId",
+    "method": "DELETE",
+    "handler": "PlanosManutencaoController.removerItem",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens/:itemId",
+    "method": "PATCH",
+    "handler": "PlanosManutencaoController.alterarItem",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens/:itemId/antecipar",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.antecipar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens/:itemId/legado",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.legado",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens/:itemId/vincular-legado",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.vincularLegado",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/itens/adicionar-ausentes",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.ausentes",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/log",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.log",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/materiais",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.materiais",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/materiais",
+    "method": "PUT",
+    "handler": "PlanosManutencaoController.salvarMateriais",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/observadores",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.observadores",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/observadores",
+    "method": "PUT",
+    "handler": "PlanosManutencaoController.salvarObs",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/ocorrencias",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.ocorrencias",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/previa-datas",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.previa",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/rh",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.rh",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/rh",
+    "method": "PUT",
+    "handler": "PlanosManutencaoController.salvarRh",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/ronda-alvos",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.ronda",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/ronda-alvos",
+    "method": "PUT",
+    "handler": "PlanosManutencaoController.salvarRonda",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/status",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.status",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/:id/vincular",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.vincular",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/cronograma",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.cronograma",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/cronograma/exportar",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.exportarCronograma",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/gerar-os",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.gerar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/planejamento",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.planejamento",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/planejamento/exportar",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.exportarPlanejamento",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/previstas",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.previstas",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/previstas/antecipar",
+    "method": "POST",
+    "handler": "PlanosManutencaoController.anteciparLote",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "NEGADO",
+      "TECNICO_RESTRITO": "NEGADO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/previsto-realizado",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.previsto",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/planos-manutencao/previsto-realizado/exportar",
+    "method": "GET",
+    "handler": "PlanosManutencaoController.exportarPrevisto",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
     }
   },
   {

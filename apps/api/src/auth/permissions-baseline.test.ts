@@ -41,6 +41,7 @@ import { RelatoriosController } from "../relatorios/relatorios.controller";
 import { OrganizacaoConfigController } from "../config/organizacao-config.controller";
 import { PortalController } from "../portal/portal.controller";
 import { PlanosController } from "../planos/planos.controller";
+import { FeriadosController, PlanosManutencaoController } from "../planos-manutencao/planos-manutencao.controller";
 import { FornecedoresController } from "../fornecedores/fornecedores.controller";
 import { QualidadeController } from "../qualidade/qualidade.controller";
 import { SolicitacoesController } from "../solicitacoes/solicitacoes.controller";
@@ -74,6 +75,8 @@ const ALL_CONTROLLERS = [
   OrganizacaoConfigController,
   PortalController,
   PlanosController,
+  PlanosManutencaoController,
+  FeriadosController,
   FornecedoresController,
   QualidadeController,
   SolicitacoesController,

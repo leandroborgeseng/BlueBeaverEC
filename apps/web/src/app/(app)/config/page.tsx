@@ -316,6 +316,7 @@ export default function ConfigPage() {
             {l}
           </Btn>
         ))}
+        <Btn href="/config/feriados" variant="ghost">Feriados</Btn>
       </div>
 
       {tab === "org" && org && (

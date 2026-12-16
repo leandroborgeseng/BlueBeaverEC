@@ -45,6 +45,9 @@ type AgendaItem = {
   procedimentoCodigo: string | null;
   periodicidadeMeses: number | null;
   modoAgendamento: string;
+  geridoPeloPlano?: string | null;
+  hrefPlano?: string | null;
+  somenteLeitura?: boolean;
 };
 
 type Agenda = {
@@ -380,7 +383,21 @@ export default function CronogramaManutencaoPage() {
                     <div style={{ fontSize: 11 }}>{e.fornecedor ?? "Externo"}</div>
                   )}
                 </td>
-                <td style={td}>{e.tag}</td>
+                <td style={td}>
+                  {e.tag}
+                  {e.geridoPeloPlano && (
+                    <div>
+                      <Badge tone="info">
+                        {e.hrefPlano ? <a href={e.hrefPlano}>{e.geridoPeloPlano}</a> : e.geridoPeloPlano}
+                      </Badge>
+                    </div>
+                  )}
+                  {e.somenteLeitura && e.hrefPlano && (
+                    <div>
+                      <a href={e.hrefPlano}>Abrir plano</a>
+                    </div>
+                  )}
+                </td>
                 <td style={td}>{e.equipamento}</td>
                 <td style={td}>{e.setor}</td>
                 <td style={td}>{e.responsavel ?? e.executorNome ?? "—"}</td>

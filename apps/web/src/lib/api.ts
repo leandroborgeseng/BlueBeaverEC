@@ -62,7 +62,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({}));
     const raw = body.message;
     const message = Array.isArray(raw) ? raw.join(" · ") : raw;
-    throw new Error(typeof message === "string" && message.trim() ? message : `Erro ${res.status}`);
+    const err = new Error(typeof message === "string" && message.trim() ? message : `Erro ${res.status}`);
+    Object.assign(err, { body });
+    throw err;
   }
 
   return res.json() as Promise<T>;

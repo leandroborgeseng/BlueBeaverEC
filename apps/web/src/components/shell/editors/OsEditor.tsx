@@ -72,6 +72,7 @@ interface OsDetail {
   abertura?: string;
   fechamento?: string | null;
   createdBy?: { nome?: string } | null;
+  planoManutencao?: { id: string; codigo: number; descricao: string } | null;
   equipamento?: { tag: string; nome: string; condicaoUso?: string; setor?: { nome: string } } | null;
   setor?: { nome: string } | null;
   responsavel?: { id: string; nome: string } | null;
@@ -324,6 +325,11 @@ export function OsEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1.3fr 1fr 1.2fr 1.2fr", gap: "8px 12px" }}>
             <FichaField label="Número da OS">
               <input readOnly value={os.codigo || codigo} style={inp} />
+              {os.planoManutencao && (
+                <a href={`/gestao/planos-manutencao/${os.planoManutencao.id}`} style={{ fontSize: 12, fontWeight: 700 }}>
+                  Plano {os.planoManutencao.codigo}
+                </a>
+              )}
             </FichaField>
             <FichaField label="Situação">
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
