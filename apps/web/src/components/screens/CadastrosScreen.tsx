@@ -9,6 +9,7 @@ import { useWindowStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
 import { ChipsBar } from "@/components/ws/tela";
+import { tabKey } from "@/components/ws/route-meta";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
 import { ConsolidarCadastroDialog } from "@/components/equipamentos/ConsolidarCadastroDialog";
 import {
@@ -66,7 +67,15 @@ const TITULO: Record<CadastroTab, string> = {
   planos: "Plano de Descrições",
   fornecedores: "Fornecedores",
 };
-export function CadastrosScreen({ tab, abaKey }: { tab: CadastroTab; abaKey: string }) {
+export function CadastrosScreen({
+  tab,
+  abaKey,
+  registroId,
+}: {
+  tab: CadastroTab;
+  abaKey: string;
+  registroId?: string | null;
+}) {
   const router = useRouter();
   const podeEditar = useCan("equipamentos", 2);
   const open = useWindowStore((s) => s.open);
@@ -117,10 +126,29 @@ export function CadastrosScreen({ tab, abaKey }: { tab: CadastroTab; abaKey: str
 
   useEffect(() => {
     setQ("");
-    setSelectedId(null);
-    setDialog(null);
     setMsg(null);
-  }, [tab]);
+    if (registroId) {
+      setSelectedId(registroId);
+      setDialog("consultar");
+    } else {
+      setSelectedId(null);
+      setDialog(null);
+    }
+  }, [tab, registroId]);
+
+  function abrirConsulta(id: string, nome: string) {
+    const q = new URLSearchParams();
+    q.set("tab", tab);
+    q.set("id", id);
+    const href = tabKey("/cadastros", q.toString());
+    useWindowStore.getState().openTab({
+      key: href,
+      title: `Consultar — ${nome}`,
+      href,
+      module: "Equipamentos",
+    });
+    router.push(href);
+  }
 
   const termo = q.trim().toLowerCase();
   const lista = useMemo(() => {
@@ -347,7 +375,7 @@ export function CadastrosScreen({ tab, abaKey }: { tab: CadastroTab; abaKey: str
                 className={f.id === selectedId ? "is-sel" : undefined}
                 style={zebraRow(i, f.id === selectedId)}
                 onClick={() => setSelectedId(f.id)}
-                onDoubleClick={() => setDialog("consultar")}
+                onDoubleClick={() => abrirConsulta(f.id, f.nome)}
               >
                 <td style={td}>{String(i + 1).padStart(4, "0")}</td>
                 <td style={td}>{f.nome}</td>

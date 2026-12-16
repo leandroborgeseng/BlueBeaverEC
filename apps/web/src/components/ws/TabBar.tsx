@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useWorkspaceStore } from "@/store/windows";
+import { tabKey } from "@/components/ws/route-meta";
 
 export function TabBar() {
   const router = useRouter();
@@ -18,7 +19,17 @@ export function TabBar() {
   const [addOpen, setAddOpen] = useState(false);
   const wide = area.width >= 1280;
 
+  const pathname = usePathname() || "";
+  const search = useSearchParams()?.toString() ?? "";
+  const urlKey = tabKey(pathname, search);
   const visible = tabs.filter((t) => !t.detached);
+  const byKey = new Map<string, (typeof visible)[number]>();
+  for (const tab of visible) {
+    const prev = byKey.get(tab.key);
+    if (!prev || tab.id === activeTabId) byKey.set(tab.key, tab);
+  }
+  const shown = [...byKey.values()];
+  const chosen = shown.find((t) => t.key === urlKey) ?? null;
 
   useEffect(() => {
     if (!menu && !addOpen) return;
@@ -50,11 +61,11 @@ export function TabBar() {
     <div className="bb-tabs" data-bb-region="abas" tabIndex={-1}>
       <div className="bb-tabs-track">
         <div className="bb-tabs-scroll" role="tablist" aria-label="Abas abertas">
-          {visible.map((tab) => {
-            const on = tab.id === activeTabId;
+          {shown.map((tab) => {
+            const on = chosen ? tab.key === chosen.key : tab.id === activeTabId;
             return (
               <button
-                key={tab.id}
+                key={tab.key}
                 type="button"
                 className={`bb-tab${on ? " is-on" : ""}`}
                 role="tab"
@@ -79,8 +90,8 @@ export function TabBar() {
           })}
         </div>
         <div className="bb-tab-closes">
-          {visible.map((tab) => (
-            <span key={tab.id} className="bb-tab-close-slot">
+          {shown.map((tab) => (
+            <span key={tab.key} className="bb-tab-close-slot">
               <button type="button" className="bb-tab-x" aria-label={`Fechar ${tab.title}`} onClick={() => requestCloseTab(tab.id)}>
                 ×
               </button>
