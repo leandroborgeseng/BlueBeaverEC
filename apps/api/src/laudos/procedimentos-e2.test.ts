@@ -306,11 +306,16 @@ describe("crit. 10 / 6f / B10 / B11 — validação da publicação", () => {
     assert.ok(prev.avisos.includes("Ponto 100 J sem limite: será NÃO AVALIADO e não reprova."));
     assert.deepEqual(prev.bloqueios, []);
   });
-  it("B10: 'Considerando U' sem modelo → bloqueio com a mensagem exata (422)", async () => {
-    const { svc, proc, v } = await publicarCom({ regra: "CONSIDERANDO_U" });
+  it("B10: 'Considerando U' sem resolução, componente ou tipo de padrão → 422", async () => {
+    const { svc, proc, v } = await publicarCom({ regra: "CONSIDERANDO_U", resolucao: 0, tipoPadrao: "", componentes: [] });
     await assert.rejects(svc.publicar(user(), proc.id, v.id!, { confirmarAvisos: true }), (e: any) =>
       e instanceof UnprocessableEntityException && (e.getResponse() as any).bloqueios.includes(`Energia: ${MSG_B10}`));
-    assert.equal(MSG_B10, "Regra 'Considerando U' exige um modelo de incerteza. Vincule um modelo ou use a regra Direta.");
+    assert.equal(MSG_B10, "Regra 'Considerando U' exige resolução maior que zero, ao menos um componente de incerteza ou o tipo de padrão.");
+  });
+  it("B10: resolução maior que zero libera Considerando U sem modelo de incerteza", async () => {
+    const { svc, proc, v } = await publicarCom({ regra: "CONSIDERANDO_U", incertezaModeloId: null });
+    const r = await svc.publicar(user(), proc.id, v.id!, { confirmarAvisos: true });
+    assert.equal(r.versao?.status, "PUBLICADO");
   });
   it("B11: item sem regra escolhida assume Direta", () => {
     const itens = achatarParaItens(arvoreOk() as any);

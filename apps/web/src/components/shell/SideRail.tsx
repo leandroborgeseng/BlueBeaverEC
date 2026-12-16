@@ -110,7 +110,7 @@ const RAIL: RailItem[] = [
       },
       { label: "Laudos", href: "/laudos", icon: "clipboard", modulo: "laudos" },
       { label: "Novo Laudo", href: "/laudos/novo", icon: "plus", modulo: "laudos" },
-      { label: "Procedimentos de Laudo", href: "/procedimentos-laudo", icon: "layers", modulo: "laudos" },
+      { label: "Procedimentos de Manutenção", href: "/procedimentos-laudo", icon: "layers", modulo: "laudos" },
       {
         label: "Cadastros Básicos",
         href: "/cadastros?tab=setores",

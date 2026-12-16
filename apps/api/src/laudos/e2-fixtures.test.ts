@@ -11,6 +11,7 @@ const igual = (a: unknown, b: unknown) =>
 export function criarFakePrisma(seed: Partial<Record<string, Row[]>> = {}) {
   const t: Record<string, Row[]> = {
     procedimentoLaudo: [], procedimentoLaudoVersao: [], laudo: [], logAcesso: [], usuario: [], planoTeste: [],
+    planoManutencao: [], planoManutencaoItem: [], estabelecimento: [], instrumentoPadrao: [], certificadoPadrao: [],
     planoInstancia: [], pop: [], procedimentoModelo: [], tipoEquipamentoPlano: [], usuarioEstabelecimento: [], equipamento: [],
     ...clone(seed as Record<string, Row[]>),
   };

@@ -2,7 +2,7 @@
 
 /** Painel do item (UX E2 §2): campos por tipo, pontos com limite por ponto e exemplo ao vivo. */
 import { useId } from "react";
-import { textoLimitePonto, MSG_B10, type ItemProcedimento, type LimitePonto, type NoArvore, type PontoMedicao } from "@aion/shared";
+import { DISTRIBUICOES_INCERTEZA, liberaConsiderandoU, textoLimitePonto, MSG_B10, type ComponenteIncertezaEntrada, type ItemProcedimento, type LimitePonto, type NoArvore, type PontoMedicao } from "@aion/shared";
 import { ajuda, botao, campo, grade, rotulo, TEXTO_SUAVE } from "./estilos";
 
 const LIMITES: Array<[LimitePonto["tipo"], string]> = [
@@ -57,6 +57,7 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
   }
   const set = (p: Partial<ItemProcedimento>) => onChange({ ...no, titulo: p.titulo ?? no.titulo, item: { ...it, ...p } });
   const setPonto = (i: number, p: Partial<PontoMedicao>) => set({ pontos: (it.pontos ?? []).map((x, j) => (j === i ? { ...x, ...p } : x)) });
+  const setComp = (i: number, p: Partial<ComponenteIncertezaEntrada>) => set({ componentes: (it.componentes ?? []).map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const erroId = `${id}-erros`;
   return (
     <div style={{ display: "grid", gap: 14 }}>
@@ -74,7 +75,10 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
         </div>
         <div>
           <label htmlFor={`${id}-tipo`} style={rotulo}>Tipo*</label>
-          <select id={`${id}-tipo`} style={campo} value={it.tipo} disabled={ro} onChange={(e) => set({ tipo: e.target.value as ItemProcedimento["tipo"] })}>
+          <select id={`${id}-tipo`} style={campo} value={it.tipo} disabled={ro} onChange={(e) => {
+            const tipo = e.target.value as ItemProcedimento["tipo"];
+            set(tipo === "MEDICAO" ? { tipo, nLeituras: it.nLeituras ?? 3, regra: it.regra ?? "CONSIDERANDO_U" } : { tipo });
+          }}>
             <option value="MEDICAO">Medição</option>
             <option value="QUALITATIVA">Verificação qualitativa</option>
             <option value="AMBIENTE">Condições ambientais</option>
@@ -94,7 +98,7 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
             <div><label htmlFor={`${id}-u`} style={rotulo}>Unidade*</label><input id={`${id}-u`} style={campo} value={it.unidade ?? ""} disabled={ro} aria-invalid={!it.unidade?.trim()} aria-describedby={!it.unidade?.trim() ? `${id}-u-e` : undefined} onChange={(e) => set({ unidade: e.target.value })} />{!it.unidade?.trim() && <p id={`${id}-u-e`} style={ajuda}>⛔ Informe a unidade.</p>}</div>
             <div><label htmlFor={`${id}-tp`} style={rotulo}>Tipo de padrão exigido*</label><input id={`${id}-tp`} style={campo} value={it.tipoPadrao ?? ""} disabled={ro} aria-invalid={!it.tipoPadrao?.trim()} aria-describedby={!it.tipoPadrao?.trim() ? `${id}-tp-e` : undefined} onChange={(e) => set({ tipoPadrao: e.target.value })} />{!it.tipoPadrao?.trim() && <p id={`${id}-tp-e`} style={ajuda}>⛔ Escolha o tipo de padrão.</p>}</div>
             <div><label htmlFor={`${id}-r`} style={rotulo}>Resolução / MDE</label><input id={`${id}-r`} inputMode="decimal" style={campo} value={it.resolucao ?? ""} disabled={ro} onChange={(e) => set({ resolucao: num(e.target.value) })} /></div>
-            <div><label htmlFor={`${id}-n`} style={rotulo}>Nº de leituras por ponto</label><input id={`${id}-n`} type="number" min={1} style={campo} value={it.nLeituras ?? 1} disabled={ro} onChange={(e) => set({ nLeituras: Math.max(1, Number(e.target.value) || 1) })} /></div>
+            <div><label htmlFor={`${id}-n`} style={rotulo}>Nº de leituras por ponto</label><input id={`${id}-n`} type="number" min={1} max={20} style={campo} value={it.nLeituras ?? 3} disabled={ro} onChange={(e) => set({ nLeituras: Math.min(20, Math.max(1, Number(e.target.value) || 1)) })} /></div>
             <div><label htmlFor={`${id}-o`} style={rotulo}>Ordem de medição</label>
               <select id={`${id}-o`} style={campo} value={it.ordem ?? "CRESCENTE"} disabled={ro} onChange={(e) => set({ ordem: e.target.value as ItemProcedimento["ordem"] })}>
                 <option value="CRESCENTE">Crescente</option><option value="DECRESCENTE">Decrescente</option><option value="AMBAS">Ambas</option>
@@ -109,17 +113,29 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
             nome="regra"
             legenda="Regra de decisão"
             valor={it.regra ?? "DIRETA"}
-            opcoes={[["DIRETA", "Direta — compara a média com o limite"], ["CONSIDERANDO_U", "Considerando U — aprova só se média ± U ficar dentro; senão pode dar INCONCLUSIVO"]]}
+            opcoes={[["DIRETA", "Direta — compara a média com o limite"], ["CONSIDERANDO_U", "Considerando U — a zona de incerteza é NÃO CONFORME"]]}
             desabilitado={ro}
             onChange={(v) => set({ regra: v })}
           />
-          {(it.regra ?? "DIRETA") === "CONSIDERANDO_U" && (
-            <div>
-              <label htmlFor={`${id}-mu`} style={rotulo}>Modelo de incerteza vinculado*</label>
-              <input id={`${id}-mu`} style={campo} value={it.incertezaModeloId ?? ""} disabled={ro} aria-invalid={!it.incertezaModeloId} aria-describedby={!it.incertezaModeloId ? `${id}-mu-e` : undefined} onChange={(e) => set({ incertezaModeloId: e.target.value || null })} />
-              {!it.incertezaModeloId && <p id={`${id}-mu-e`} style={ajuda}>⛔ {MSG_B10}</p>}
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, fontSize: 14 }}>
+            <input type="checkbox" checked={!!it.aplicarCorrecao} disabled={ro} onChange={(e) => set({ aplicarCorrecao: e.target.checked })} style={{ width: 20, height: 20 }} />
+            Aplicar correção do padrão (desligada por padrão)
+          </label>
+          {(it.regra ?? "DIRETA") === "CONSIDERANDO_U" && !liberaConsiderandoU(it) && <p style={ajuda}>⛔ {MSG_B10}</p>}
+          <h4 style={{ margin: "6px 0 0", fontSize: 15 }}>Componentes de incerteza</h4>
+          {(it.componentes ?? []).map((c, i) => (
+            <div key={`${c.nome}-${i}`} style={grade}>
+              <div><label htmlFor={`${id}-cn${i}`} style={rotulo}>Nome</label><input id={`${id}-cn${i}`} style={campo} value={c.nome} disabled={ro} onChange={(e) => setComp(i, { nome: e.target.value })} /></div>
+              <div><label htmlFor={`${id}-cv${i}`} style={rotulo}>Valor</label><input id={`${id}-cv${i}`} inputMode="decimal" style={campo} value={c.valor} disabled={ro} onChange={(e) => setComp(i, { valor: num(e.target.value) ?? 0 })} /></div>
+              <div><label htmlFor={`${id}-cd${i}`} style={rotulo}>Distribuição</label>
+                <select id={`${id}-cd${i}`} style={campo} value={c.distribuicao ?? "RETANGULAR"} disabled={ro} onChange={(e) => setComp(i, { distribuicao: e.target.value as ComponenteIncertezaEntrada["distribuicao"] })}>
+                  {DISTRIBUICOES_INCERTEZA.map((d) => <option key={d} value={d}>{d === "RETANGULAR" ? "Retangular (√3)" : d === "TRIANGULAR" ? "Triangular (√6)" : d === "U" ? "Forma de U (√2)" : "Normal"}</option>)}
+                </select>
+              </div>
+              {!ro && <button type="button" style={botao("secundario")} onClick={() => set({ componentes: (it.componentes ?? []).filter((_, j) => j !== i) })}>Remover componente</button>}
             </div>
-          )}
+          ))}
+          {!ro && <button type="button" style={botao()} onClick={() => set({ componentes: [...(it.componentes ?? []), { nome: "", valor: 0, distribuicao: "RETANGULAR" }] })}>+ Componente</button>}
 
           <h4 style={{ margin: "6px 0 0", fontSize: 15 }}>Pontos</h4>
           {(it.pontos ?? []).map((p, i) => (

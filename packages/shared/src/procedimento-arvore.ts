@@ -5,6 +5,9 @@
  * Regras puras, sem banco: usadas pela API (publicação/snapshot) e pela web (editor).
  */
 import type { ItemChecklistModelo, ToleranciaCriterio } from "./laudo-regras";
+import { formatarDataCivil } from "./data-civil";
+import type { ComponenteIncertezaEntrada, DistribuicaoIncerteza } from "./gum";
+import { DISTRIBUICOES_INCERTEZA } from "./gum";
 
 export const PROFUNDIDADE_MAX_ARVORE = 3;
 export const NIVEIS_HERANCA_MAX = 3;
@@ -14,7 +17,7 @@ export const BASES_LIMITE = ["NOMINAL", "VVC"] as const;
 export const REGRAS_DECISAO = ["DIRETA", "CONSIDERANDO_U"] as const;
 export const TIPOS_DOCUMENTO = ["LAUDO", "CERTIFICADO"] as const;
 /** Campos que o derivado pode sobrescrever por item (6e). */
-export const CAMPOS_SOBRESCREVIVEIS = ["tipo", "resolucao", "nLeituras", "ordem", "limites"] as const;
+export const CAMPOS_SOBRESCREVIVEIS = ["tipo", "resolucao", "nLeituras", "ordem", "limites", "regra", "aplicarCorrecao", "componentes"] as const;
 
 export type TipoItem = (typeof TIPOS_ITEM)[number];
 export type TipoLimite = (typeof TIPOS_LIMITE)[number];
@@ -40,7 +43,12 @@ export type ItemProcedimento = {
   ordem?: "CRESCENTE" | "DECRESCENTE" | "AMBAS";
   pontos?: PontoMedicao[];
   regra?: (typeof REGRAS_DECISAO)[number];
+  /** Legado E2: não bloqueia mais a publicação quando há resolução, componente ou tipo de padrão. */
   incertezaModeloId?: string | null;
+  /** D5: correção do padrão desligada por padrão. */
+  aplicarCorrecao?: boolean;
+  /** D14: componentes de incerteza versionados no JSON da árvore. */
+  componentes?: ComponenteIncertezaEntrada[];
   tolerancia?: { referencia?: string | null; versao?: string | null } | null;
   // QUALITATIVA
   subitens?: SubitemQualitativo[];
@@ -69,6 +77,9 @@ export type Sobrescrita = {
   ordem?: ItemProcedimento["ordem"];
   /** limite por id de ponto */
   limites?: Record<string, LimitePonto>;
+  regra?: ItemProcedimento["regra"];
+  aplicarCorrecao?: boolean;
+  componentes?: ComponenteIncertezaEntrada[];
 };
 
 export type ArvoreProcedimento = {
@@ -117,9 +128,15 @@ export function validarFormaArvore(arvore: unknown): string[] {
         const it = no.item;
         if (!TIPOS_ITEM.includes(it.tipo)) erros.push(`Item ${onde}: tipo inválido`);
         if (it.id !== no.id) erros.push(`Item ${onde}: id do item deve ser igual ao do nó`);
-        if (it.nLeituras != null && !(Number.isInteger(it.nLeituras) && it.nLeituras >= 1)) erros.push(`Item ${onde}: nº de leituras deve ser inteiro ≥ 1`);
+        if (it.nLeituras != null && !(Number.isInteger(it.nLeituras) && it.nLeituras >= 1 && it.nLeituras <= 20)) erros.push(`Item ${onde}: nº de leituras deve ser inteiro de 1 a 20`);
         if (it.resolucao != null && !(ehNum(it.resolucao) && it.resolucao >= 0)) erros.push(`Item ${onde}: resolução inválida`);
         if (it.regra != null && !REGRAS_DECISAO.includes(it.regra)) erros.push(`Item ${onde}: regra de decisão inválida`);
+        if (it.componentes != null && !Array.isArray(it.componentes)) erros.push(`Item ${onde}: componentes de incerteza inválidos`);
+        (Array.isArray(it.componentes) ? it.componentes : []).forEach((c, j) => {
+          if (!ehTxt(c?.nome) || !c.nome.trim()) erros.push(`Item ${onde} componente ${j + 1}: nome obrigatório`);
+          if (!ehNum(c?.valor)) erros.push(`Item ${onde} componente ${j + 1}: valor numérico obrigatório`);
+          if (c?.distribuicao != null && !DISTRIBUICOES_INCERTEZA.includes(c.distribuicao as DistribuicaoIncerteza)) erros.push(`Item ${onde} componente ${j + 1}: distribuição inválida`);
+        });
         (it.pontos ?? []).forEach((p, j) => {
           if (!ehTxt(p?.id) || !ehNum(p?.nominal)) erros.push(`Item ${onde} ponto ${j + 1}: id e nominal numérico obrigatórios`);
           if (!p?.limite || !TIPOS_LIMITE.includes(p.limite.tipo)) erros.push(`Item ${onde} ponto ${j + 1}: tipo de limite inválido`);
@@ -162,7 +179,16 @@ export function pontoSemLimite(l: LimitePonto | undefined): boolean {
   return false;
 }
 
-export const MSG_B10 = "Regra 'Considerando U' exige um modelo de incerteza. Vincule um modelo ou use a regra Direta.";
+export const MSG_B10 =
+  "Regra 'Considerando U' exige resolução maior que zero, ao menos um componente de incerteza ou o tipo de padrão.";
+
+/** RN-L4: Considerando U fica liberada com resolução, componente ou tipo de padrão (modelo legado não é mais obrigatório). */
+export function liberaConsiderandoU(it: ItemProcedimento): boolean {
+  if ((it.resolucao ?? 0) > 0) return true;
+  if ((it.componentes ?? []).some((c) => c?.nome?.trim() && Number.isFinite(Number(c.valor)))) return true;
+  if (it.tipoPadrao?.trim()) return true;
+  return false;
+}
 
 export type DadosPublicacao = {
   codigo?: string | null;
@@ -187,7 +213,7 @@ export function validarPublicacao(d: DadosPublicacao, arvoreResolvida?: ArvorePr
     if (it.tipo === "MEDICAO") {
       if (!it.unidade?.trim()) bloqueios.push(`${nome}: Informe a unidade.`);
       if (!it.tipoPadrao?.trim()) bloqueios.push(`${nome}: Escolha o tipo de padrão.`);
-      if ((it.regra ?? "DIRETA") === "CONSIDERANDO_U" && !it.incertezaModeloId) bloqueios.push(`${nome}: ${MSG_B10}`);
+      if ((it.regra ?? "DIRETA") === "CONSIDERANDO_U" && !liberaConsiderandoU(it)) bloqueios.push(`${nome}: ${MSG_B10}`);
       if (!(it.pontos ?? []).length) bloqueios.push(`${nome}: cadastre ao menos um ponto.`);
       for (const p of it.pontos ?? []) {
         const l = p.limite;
@@ -250,6 +276,9 @@ export function resolverHeranca(cadeia: ArvoreProcedimento[]): ArvoreProcediment
               if (s.resolucao !== undefined) (it.resolucao = s.resolucao), campos.push("resolucao");
               if (s.nLeituras != null) (it.nLeituras = s.nLeituras), campos.push("nLeituras");
               if (s.ordem) (it.ordem = s.ordem), campos.push("ordem");
+              if (s.regra) (it.regra = s.regra), campos.push("regra");
+              if (s.aplicarCorrecao !== undefined) (it.aplicarCorrecao = s.aplicarCorrecao), campos.push("aplicarCorrecao");
+              if (s.componentes) (it.componentes = s.componentes), campos.push("componentes");
               if (s.limites) {
                 it.pontos = (it.pontos ?? []).map((p) => (s.limites![p.id] ? { ...p, limite: s.limites![p.id] } : p));
                 campos.push("limites");
@@ -330,6 +359,8 @@ export function achatarParaItens(arvore: ArvoreProcedimento): Array<ItemChecklis
             regra: it.regra ?? "DIRETA",
             tipoPadrao: it.tipoPadrao,
             resolucao: it.resolucao ?? null,
+            aplicarCorrecao: it.aplicarCorrecao === true,
+            componentes: it.componentes ?? [],
             ordemMedicao: it.ordem ?? "CRESCENTE",
           });
         }
@@ -388,6 +419,15 @@ export function avisoTituloIncoerente(tipoDocumento: string | null | undefined, 
   if (tipoDocumento === "LAUDO" && t.includes("CERTIFICADO")) return "O título fala em certificado, mas o documento está como Laudo.";
   if (tipoDocumento === "CERTIFICADO" && t.includes("LAUDO")) return "O título fala em laudo, mas o documento está como Certificado.";
   return null;
+}
+
+/** Rótulo da árvore (RN-L3): vX.0 (PUBLICAÇÃO: dd/mm/aaaa) | (NÃO PUBLICADO) | (ARQUIVADO). */
+export function rotuloVersaoProcedimento(v: { versao?: number | null; status?: string | null; publicadoEm?: Date | string | null }): string {
+  const num = `v${v.versao ?? 1}.0`;
+  if (v.status === "RASCUNHO") return `${num} (NÃO PUBLICADO)`;
+  if (v.status === "ARQUIVADO") return `${num} (ARQUIVADO)`;
+  const data = v.publicadoEm ? formatarDataCivil(v.publicadoEm, "") : "";
+  return data ? `${num} (PUBLICAÇÃO: ${data})` : `${num} (PUBLICAÇÃO)`;
 }
 
 /** Rótulo da lista (crit. 8): "CÓDIGO – TÍTULO vX (publicação dd/mm/aaaa)". */

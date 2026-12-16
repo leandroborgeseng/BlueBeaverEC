@@ -98,7 +98,7 @@ export function WindowBar() {
 }
 
 function isRecord(kind: string) {
-  return kind === "os" || kind === "equipamento" || kind === "plano" || kind === "laudo";
+  return kind === "os" || kind === "equipamento" || kind === "plano" || kind === "laudo" || kind === "procedimento" || kind === "padrao";
 }
 
 function DensityLabel() {

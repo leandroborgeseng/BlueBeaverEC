@@ -63,6 +63,22 @@ export function LogPanel({
               resumo: r.justificativa ?? "",
             })),
           );
+        } else if (ownerKind === "procedimento") {
+          const data = await api<{ items: Array<{ id: string; createdAt: string; acao: string; autor: string; campo: string; antes: unknown; depois: unknown; versao: unknown }> }>(
+            `/procedimentos-laudo/${ownerId}/log`,
+          );
+          if (cancel) return;
+          setRows(
+            data.items.map((r) => ({
+              id: r.id,
+              createdAt: r.createdAt,
+              usuario: r.autor,
+              tipo: r.acao,
+              tabela: "Procedimento",
+              item: r.versao != null ? `v${String(r.versao)}` : ownerId,
+              resumo: [r.campo, r.depois != null ? String(r.depois) : ""].filter(Boolean).join(": "),
+            })),
+          );
         } else if (ownerKind === "plano") {
           const data = await api<{ items: Array<{ id: string; createdAt: string; usuario: string; tipo: string; tabela: string; item: string | null; alteracoes: unknown }> }>(
             `/planos-manutencao/${ownerId}/log`,
@@ -170,6 +186,24 @@ export function PropriedadesPanel({
             ["Patrimônio", eq.patrimonio ?? "—"],
             ["Nº de série", eq.nSerie ?? "—"],
             ["Situação", eq.situacao ?? "—"],
+          ];
+        } else if (ownerKind === "procedimento") {
+          const pr = await api<{ codigo?: string | null; nome?: string; tipo?: string; ativo?: boolean }>(`/procedimentos-laudo/${ownerId}`);
+          pairs = [
+            ["Código", pr.codigo ?? "—"],
+            ["Nome", pr.nome ?? "—"],
+            ["Tipo", pr.tipo ?? "—"],
+            ["Situação", pr.ativo === false ? "Inativo" : "Ativo"],
+          ];
+        } else if (ownerKind === "padrao") {
+          const pd = await api<{ nome?: string; nSerie?: string; tipoAnalisador?: string | null; statusCertificado?: string }>(
+            `/instrumentos-padroes/${ownerId}`,
+          );
+          pairs = [
+            ["Padrão", pd.nome ?? "—"],
+            ["Nº de série", pd.nSerie ?? "—"],
+            ["Tipo", pd.tipoAnalisador ?? "—"],
+            ["Certificado", pd.statusCertificado ?? "—"],
           ];
         } else if (ownerKind === "plano") {
           const pl = await api<{ codigo?: number; descricao?: string; status?: string; oficina?: string; periodicidade?: string }>(

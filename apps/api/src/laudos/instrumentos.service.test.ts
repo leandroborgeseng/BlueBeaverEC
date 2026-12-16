@@ -64,6 +64,12 @@ function fakePrisma(seed: { instrumentos?: Row[]; certificados?: Row[]; prefs?: 
       },
     },
     certificadoPadrao: {
+      findMany: async ({ where }: Row = {}) =>
+        db.certificados.filter(
+          (c) =>
+            (where?.estabelecimentoId == null || c.estabelecimentoId === where.estabelecimentoId) &&
+            (where?.vigente == null || c.vigente === where.vigente),
+        ),
       findFirst: async ({ where }: Row) =>
         db.certificados.find((c) => c.instrumentoId === where.instrumentoId && (where.numero == null || c.numero === where.numero) && (where.id == null || c.id === where.id)) ?? null,
       updateMany: async ({ where, data }: Row) => {

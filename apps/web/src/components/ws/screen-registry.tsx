@@ -4,6 +4,8 @@ import type { ComponentType } from "react";
 import OsListaScreen from "@/components/screens/OsListaScreen";
 import EquipamentosScreen from "@/components/screens/EquipamentosScreen";
 import PlanosManutencaoScreen from "@/components/screens/PlanosManutencaoScreen";
+import ProcedimentosScreen from "@/components/screens/ProcedimentosScreen";
+import InstrumentosPage from "@/app/(app)/instrumentos/page";
 
 /**
  * Telas extraídas do App Router.
@@ -15,4 +17,6 @@ export const SCREEN_BY_KEY: Record<string, ComponentType> = {
   "/os": OsListaScreen,
   "/equipamentos": EquipamentosScreen,
   "/gestao/planos-manutencao": PlanosManutencaoScreen,
+  "/procedimentos-laudo": ProcedimentosScreen,
+  "/instrumentos": InstrumentosPage,
 };

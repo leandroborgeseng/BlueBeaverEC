@@ -58,6 +58,8 @@ export type CreateCertificadoInput = {
   dataValidade: string;
   laboratorioEmissor?: string;
   laboratorioAcreditacao?: string;
+  rastreabilidade?: string;
+  emissorFornecedorId?: string;
   fatorAbrangencia?: number;
   probabilidadeAbrangencia?: number;
   observacoes?: string;
@@ -107,6 +109,8 @@ export function assinaturaMetrologica(c: {
   return JSON.stringify({
     numero: c.numero, emissao: d(c.dataEmissao), validade: d(c.dataValidade),
     lab: n(c.laboratorioEmissor), rbc: n(c.laboratorioAcreditacao),
+    rastreabilidade: n((c as { rastreabilidade?: string | null }).rastreabilidade),
+    emissorFornecedorId: n((c as { emissorFornecedorId?: string | null }).emissorFornecedorId),
     k: n(c.fatorAbrangencia), p: n(c.probabilidadeAbrangencia),
     pontos: c.pontos.map((p) => [p.grandeza ?? null, p.unidade, n(p.valorNominal), n(p.valorConvencional), n(p.indicacao), n(p.correcao), Number(p.incertezaExpandida), n(p.fatorK), n(p.probabilidadeAbrangencia), p.observacao ?? null]),
   });
@@ -544,6 +548,8 @@ export class InstrumentosService {
       dataValidade: new Date(data.dataValidade),
       laboratorioEmissor: data.laboratorioEmissor?.trim() || null,
       laboratorioAcreditacao: data.laboratorioAcreditacao?.trim() || null,
+      rastreabilidade: data.rastreabilidade?.trim() || null,
+      emissorFornecedorId: data.emissorFornecedorId?.trim() || null,
       fatorAbrangencia: data.fatorAbrangencia ?? null,
       probabilidadeAbrangencia: data.probabilidadeAbrangencia ?? null,
       observacoes: data.observacoes?.trim() || null,
@@ -721,13 +727,29 @@ export class InstrumentosService {
     }
     for (const p of prefs) tipos.add(p.tipo);
 
+    const certs = await this.prisma.certificadoPadrao.findMany({
+      where: { estabelecimentoId, vigente: true },
+      select: { instrumentoId: true, numero: true, dataValidade: true },
+      orderBy: { dataValidade: "desc" },
+    });
+    const porInst = new Map<string, { numero: string; dataValidade: Date }>();
+    for (const c of certs) {
+      if (!porInst.has(c.instrumentoId)) porInst.set(c.instrumentoId, { numero: c.numero, dataValidade: c.dataValidade });
+    }
+    const statusDe = (id: string) => {
+      const c = porInst.get(id);
+      return c ? statusCert(c.dataValidade) : "SEM_CERTIFICADO";
+    };
+
     return {
       tipos: [...tipos].sort((a, b) => a.localeCompare(b, "pt-BR")),
-      instrumentos,
+      instrumentos: instrumentos.map((i) => ({ ...i, certificadoStatus: statusDe(i.id) })),
       preferenciais: prefs.map((p) => ({
         tipo: p.tipo,
         instrumentoId: p.instrumentoId,
         instrumento: p.instrumento,
+        certificadoStatus: statusDe(p.instrumentoId),
+        vencido: statusDe(p.instrumentoId) === "VENCIDO",
       })),
     };
   }

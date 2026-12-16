@@ -4,6 +4,8 @@ import { formatarDataCivil } from "@aion/shared";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useWindowStore, useWorkspaceStore } from "@/store/windows";
+import { useListF2 } from "@/components/ws/useListF2";
 import { api } from "@/lib/api";
 import { camposObrigatoriosFaltando } from "@/lib/padrao-cadastro";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
@@ -43,6 +45,7 @@ function fmtDate(v?: string | null) {
 
 export default function InstrumentosPage() {
   const router = useRouter();
+  const open = useWindowStore((s) => s.open);
   const [items, setItems] = useState<Inst[]>([]);
   const [q, setQ] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -71,6 +74,24 @@ export default function InstrumentosPage() {
   }, [items, q]);
 
   const selected = filtrados.find((i) => i.id === selectedId) ?? null;
+
+  function abrir(inst: Inst, mode: "consultar" | "alterar") {
+    open({
+      kind: "padrao",
+      title: inst.nome,
+      payload: { id: inst.id },
+      mode,
+      returnFocusId: `padrao-row-${inst.id}`,
+    });
+  }
+
+  useListF2("/instrumentos", () => {
+    if (!selected) return;
+    const st = useWorkspaceStore.getState();
+    const existing = st.windows.find((w) => w.key === `padrao:${selected.id}`);
+    if (existing) st.toggleMode(existing.id);
+    else abrir(selected, "alterar");
+  });
 
   async function onCreate(e: FormEvent) {
     e.preventDefault();
@@ -124,11 +145,33 @@ export default function InstrumentosPage() {
         toolbar={
           <>
             <ToolBtn onClick={() => setNovo(true)}>Novo</ToolBtn>
-            <ToolBtn disabled={!selected} onClick={() => selected && router.push(`/instrumentos/${selected.id}`)}>
+            <ToolBtn disabled={!selected} onClick={() => selected && abrir(selected, "alterar")}>
               Alterar
             </ToolBtn>
-            <ToolBtn disabled={!selected} onClick={() => selected && router.push(`/instrumentos/${selected.id}`)}>
+            <ToolBtn disabled={!selected} onClick={() => selected && abrir(selected, "consultar")}>
               Consultar
+            </ToolBtn>
+            <ToolBtn
+              disabled={!selected}
+              onClick={() =>
+                selected &&
+                open({ kind: "log", title: `Log · ${selected.nome}`, payload: { ownerKind: "padrao", ownerId: selected.id } })
+              }
+            >
+              Log
+            </ToolBtn>
+            <ToolBtn
+              disabled={!selected}
+              onClick={() =>
+                selected &&
+                open({
+                  kind: "propriedades",
+                  title: `Propriedades · ${selected.nome}`,
+                  payload: { ownerKind: "padrao", ownerId: selected.id },
+                })
+              }
+            >
+              Propriedades
             </ToolBtn>
           </>
         }
@@ -159,7 +202,8 @@ export default function InstrumentosPage() {
               key={i.id}
               style={zebraRow(idx, i.id === selectedId)}
               onClick={() => setSelectedId(i.id)}
-              onDoubleClick={() => router.push(`/instrumentos/${i.id}`)}
+              onDoubleClick={() => abrir(i, "consultar")}
+              id={`padrao-row-${i.id}`}
             >
               <td style={td}>
                 <Link href={`/instrumentos/${i.id}`} style={{ color: "inherit", textDecoration: "none", fontWeight: 600 }}>
