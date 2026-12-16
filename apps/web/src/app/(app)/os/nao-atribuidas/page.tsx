@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { labelResponsavel } from "@/lib/session";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
+import { TelaWs } from "@/components/ws/tela";
 import { SlaChip } from "@/components/os/SlaChip";
 import {
   Badge,
@@ -77,7 +78,7 @@ export default function NaoAtribuidasPage() {
   }
 
   return (
-    <div>
+    <TelaWs titulo="Não atribuídas" onAtualizar={() => void load().catch((e) => setErro(e.message))}>
       <PageHeader
         title="Não atribuídas"
         subtitle={
@@ -121,6 +122,7 @@ export default function NaoAtribuidasPage() {
             <div>
               <FieldLabel>Responsável</FieldLabel>
               <select
+                aria-label={`Responsável da OS ${os.codigo}`}
                 value={sel[String(os.numero)] ?? ""}
                 onChange={(e) => setSel((s) => ({ ...s, [String(os.numero)]: e.target.value }))}
                 style={fieldStyle}
@@ -138,6 +140,6 @@ export default function NaoAtribuidasPage() {
         ))}
         {items.length === 0 && <Empty text="Fila vazia — todas as OS estão atribuídas." />}
       </div>
-    </div>
+    </TelaWs>
   );
 }
