@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -91,6 +92,8 @@ export default function CertificadosPage() {
   }
 
   return (
+    <TelaWs titulo="Validade de calibração e TSE" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Validade de calibração e TSE"
@@ -113,7 +116,7 @@ export default function CertificadosPage() {
       <FilterBar>
         <div>
           <FieldLabel>Status</FieldLabel>
-          <select value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
+          <select aria-label="Status" value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
             <option>Todos</option>
             <option value="VALIDO">Válido</option>
             <option value="A_VENCER">A vencer</option>
@@ -122,7 +125,7 @@ export default function CertificadosPage() {
         </div>
         <div>
           <FieldLabel>Tipo</FieldLabel>
-          <select value={qTipo} onChange={(e) => setQTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo" value={qTipo} onChange={(e) => setQTipo(e.target.value)} style={fieldStyle}>
             <option>Todos</option>
             <option value="CALIBRACAO">Calibração</option>
             <option value="TSE">TSE</option>
@@ -298,5 +301,6 @@ export default function CertificadosPage() {
         }}
       />
     </div>
+    </TelaWs>
   );
 }
