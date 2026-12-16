@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 type Feriado = { id: string; data: string; nome: string; repeteAnualmente: boolean; ativo: boolean };
 
@@ -29,6 +30,8 @@ export default function FeriadosPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Feriados" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Feriados"
@@ -92,5 +95,6 @@ export default function FeriadosPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

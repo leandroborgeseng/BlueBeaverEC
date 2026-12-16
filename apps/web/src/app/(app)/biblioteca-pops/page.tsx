@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -112,6 +113,8 @@ export default function BibliotecaPopsPage() {
   }
 
   return (
+    <TelaWs titulo="Biblioteca de POPs" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Biblioteca de POPs"
@@ -142,7 +145,7 @@ export default function BibliotecaPopsPage() {
       <FilterBar>
         <div>
           <FieldLabel>Categoria</FieldLabel>
-          <select value={qCat} onChange={(e) => setQCat(e.target.value)} style={fieldStyle}>
+          <select aria-label="Categoria" value={qCat} onChange={(e) => setQCat(e.target.value)} style={fieldStyle}>
             <option>Todos</option>
             <option value="PREVENTIVA">Preventiva (MP)</option>
             <option value="CALIBRACAO">Calibração (CAL)</option>
@@ -294,5 +297,6 @@ export default function BibliotecaPopsPage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }

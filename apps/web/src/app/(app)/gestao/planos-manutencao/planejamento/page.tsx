@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 type Celula = { mes: string; total: number; ocorrencias: Array<{ itemId: string; codigo: string; data: string | null; situacao: string }> };
 type Linha = { id: string; codigo: number; descricao: string; periodicidade: string; celulas: Celula[] };
@@ -116,7 +117,7 @@ function Tela() {
             </div>
             <div>
               <FieldLabel>Escala</FieldLabel>
-              <select value={escala} onChange={(e) => setEscala(e.target.value)} style={fieldStyle}>
+              <select aria-label="Escala" value={escala} onChange={(e) => setEscala(e.target.value)} style={fieldStyle}>
                 <option value="semanal">Semanal</option>
                 <option value="mensal">Mensal</option>
                 <option value="anual">Anual</option>
@@ -124,7 +125,7 @@ function Tela() {
             </div>
             <div>
               <FieldLabel>Agrupar por</FieldLabel>
-              <select value={agrupar} onChange={(e) => setAgrupar(e.target.value)} style={fieldStyle}>
+              <select aria-label="Agrupar por" value={agrupar} onChange={(e) => setAgrupar(e.target.value)} style={fieldStyle}>
                 <option value="nenhum">Nenhum</option>
                 <option value="setor">Setor</option>
                 <option value="equipamento">Equipamento</option>
@@ -162,8 +163,11 @@ function Tela() {
 
 export default function PlanejamentoPage() {
   return (
+    <TelaWs titulo="Planejamento e cronograma">
+
     <Suspense fallback={null}>
       <Tela />
     </Suspense>
+    </TelaWs>
   );
 }

@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -67,6 +68,8 @@ export default function ConformidadePage() {
   }
 
   return (
+    <TelaWs titulo="Conformidade e POPs" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader title="Conformidade e POPs" subtitle="Catálogo de requisitos pré-cadastrado · evidências · biblioteca de POPs" />
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
@@ -155,7 +158,7 @@ export default function ConformidadePage() {
             </div>
             <div>
               <FieldLabel htmlFor="evid-status">Status</FieldLabel>
-              <select
+              <select aria-label="Status"
                 id="evid-status"
                 value={evidDraft.status}
                 onChange={(e) => setEvidDraft({ ...evidDraft, status: e.target.value })}
@@ -170,5 +173,6 @@ export default function ConformidadePage() {
         )}
       </FormDialog>
     </div>
+    </TelaWs>
   );
 }

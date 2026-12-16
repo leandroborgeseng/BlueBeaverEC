@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -286,6 +287,8 @@ export default function IndicadoresPage() {
       : "—";
 
   return (
+    <TelaWs titulo="Indicadores do gestor">
+
     <div>
       <PageHeader
         title="Indicadores do gestor"
@@ -315,7 +318,7 @@ export default function IndicadoresPage() {
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>
-          <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
+          <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             {setores.map((s) => (
               <option key={s.id} value={s.id}>
@@ -326,7 +329,7 @@ export default function IndicadoresPage() {
         </div>
         <div>
           <FieldLabel>Tipo de OS</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo de OS" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             <option value="CORRETIVA">Corretiva</option>
             <option value="PREVENTIVA">Preventiva</option>
@@ -337,7 +340,7 @@ export default function IndicadoresPage() {
         </div>
         <div>
           <FieldLabel>Prioridade</FieldLabel>
-          <select value={prioridade} onChange={(e) => setPrioridade(e.target.value)} style={fieldStyle}>
+          <select aria-label="Prioridade" value={prioridade} onChange={(e) => setPrioridade(e.target.value)} style={fieldStyle}>
             <option value="">Todas</option>
             <option value="URGENTE">Urgente</option>
             <option value="ALTA">Alta</option>
@@ -693,7 +696,7 @@ export default function IndicadoresPage() {
           </div>
           <div>
             <FieldLabel>Fórmula</FieldLabel>
-            <select name="formula" style={fieldStyle}>
+            <select aria-label="Fórmula" name="formula" style={fieldStyle}>
               <option value="PERCENTUAL">Percentual</option>
               <option value="CONTAGEM">Contagem</option>
               <option value="MEDIA">Média</option>
@@ -712,6 +715,7 @@ export default function IndicadoresPage() {
         </form>
       </Panel>
     </div>
+    </TelaWs>
   );
 }
 

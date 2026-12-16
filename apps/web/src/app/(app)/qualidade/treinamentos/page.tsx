@@ -19,6 +19,7 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
+import { TelaWs } from "@/components/ws/tela";
 
 type Treino = {
   id: string;
@@ -105,6 +106,8 @@ export default function TreinamentosPage() {
   }
 
   return (
+    <TelaWs titulo="Treinamentos" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Treinamentos"
@@ -118,7 +121,7 @@ export default function TreinamentosPage() {
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
               <input name="tema" required placeholder="Tema" style={fieldStyle} />
-              <select name="tipo" style={fieldStyle} defaultValue="INICIAL">
+              <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="INICIAL">
                 {Object.entries(LABEL_TIPO_TREINAMENTO).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -128,7 +131,7 @@ export default function TreinamentosPage() {
               <input name="instrutorNome" required placeholder="Instrutor" style={fieldStyle} />
               <input name="data" type="date" required style={fieldStyle} />
               <input name="publico" placeholder="Público (setor, função…)" style={fieldStyle} />
-              <select name="documentoId" style={fieldStyle} defaultValue="">
+              <select aria-label="Documento" name="documentoId" style={fieldStyle} defaultValue="">
                 <option value="">Material: documento controlado</option>
                 {docs.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -136,7 +139,7 @@ export default function TreinamentosPage() {
                   </option>
                 ))}
               </select>
-              <select name="popId" style={fieldStyle} defaultValue="">
+              <select aria-label="POP" name="popId" style={fieldStyle} defaultValue="">
                 <option value="">ou POP da biblioteca (não duplicar)</option>
                 {pops.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -145,7 +148,7 @@ export default function TreinamentosPage() {
                 ))}
               </select>
               <FieldLabel>Participantes</FieldLabel>
-              <select name="colaboradorIds" multiple size={4} style={fieldStyle}>
+              <select aria-label="Participantes" name="colaboradorIds" multiple size={4} style={fieldStyle}>
                 {colabs.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome} ({c.matricula})
@@ -153,7 +156,7 @@ export default function TreinamentosPage() {
                 ))}
               </select>
               <FieldLabel>Equipamentos</FieldLabel>
-              <select name="equipamentoIds" multiple size={3} style={fieldStyle}>
+              <select aria-label="Equipamentos" name="equipamentoIds" multiple size={3} style={fieldStyle}>
                 {equips.map((eq) => (
                   <option key={eq.id} value={eq.id}>
                     {eq.tag} · {eq.nome}
@@ -275,5 +278,6 @@ export default function TreinamentosPage() {
         </Panel>
       </div>
     </div>
+    </TelaWs>
   );
 }

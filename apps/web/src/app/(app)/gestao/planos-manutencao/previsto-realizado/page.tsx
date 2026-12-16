@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, KpiCard, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 type Oc = { data: string; status: string; realizadaEm: string | null };
 type Col = { chave: string; P: number; R: number; percentual: number | null; abaixo: boolean | null; ocorrencias?: Oc[] };
@@ -28,6 +29,8 @@ export default function PrevistoRealizadoPage() {
   }, [qs]);
 
   return (
+    <TelaWs titulo="Previsto × realizado">
+
     <div>
       <PageHeader
         title="Previsto × realizado"
@@ -47,7 +50,7 @@ export default function PrevistoRealizadoPage() {
         <div><FieldLabel>Índice desejado (%)</FieldLabel><input type="number" value={indice} onChange={(e) => setIndice(e.target.value)} style={fieldStyle} /></div>
         <div>
           <FieldLabel>Tipo de atividade</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo de atividade" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             <option value="PREVENTIVA">PREVENTIVA</option>
             <option value="CALIBRACAO">CALIBRACAO</option>
@@ -99,5 +102,6 @@ export default function PrevistoRealizadoPage() {
         </Panel>
       )}
     </div>
+    </TelaWs>
   );
 }

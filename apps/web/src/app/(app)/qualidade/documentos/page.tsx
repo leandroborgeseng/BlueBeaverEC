@@ -23,6 +23,7 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
+import { TelaWs } from "@/components/ws/tela";
 
 type Doc = {
   id: string;
@@ -142,6 +143,8 @@ export default function DocumentosPage() {
   }
 
   return (
+    <TelaWs titulo="Documentos controlados" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Documentos controlados"
@@ -155,14 +158,14 @@ export default function DocumentosPage() {
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
               <input name="titulo" required placeholder="Título" style={fieldStyle} />
-              <select name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
+              <select aria-label="Categoria" name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
                 {Object.entries(LABEL_CATEGORIA_DOCUMENTO).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
               </select>
-              <select name="popId" style={fieldStyle} defaultValue="">
+              <select aria-label="POP" name="popId" style={fieldStyle} defaultValue="">
                 <option value="">Sem vínculo a POP (arquivo próprio)</option>
                 {pops.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -308,14 +311,14 @@ export default function DocumentosPage() {
                     }}
                     style={{ display: "grid", gap: 8, marginTop: 8 }}
                   >
-                    <select name="tipo" defaultValue="EQUIPAMENTO" style={fieldStyle}>
+                    <select aria-label="Tipo" name="tipo" defaultValue="EQUIPAMENTO" style={fieldStyle}>
                       {Object.entries(LABEL_VINCULO_DOCUMENTO).map(([k, v]) => (
                         <option key={k} value={k}>
                           {v}
                         </option>
                       ))}
                     </select>
-                    <select name="equipamentoId" style={fieldStyle} defaultValue="">
+                    <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">
                       <option value="">Equipamento</option>
                       {equips.map((eq) => (
                         <option key={eq.id} value={eq.id}>
@@ -323,7 +326,7 @@ export default function DocumentosPage() {
                         </option>
                       ))}
                     </select>
-                    <select name="setorId" style={fieldStyle} defaultValue="">
+                    <select aria-label="Setor" name="setorId" style={fieldStyle} defaultValue="">
                       <option value="">Setor</option>
                       {setores.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -343,5 +346,6 @@ export default function DocumentosPage() {
         </Panel>
       </div>
     </div>
+    </TelaWs>
   );
 }
