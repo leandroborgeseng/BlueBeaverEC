@@ -4,12 +4,14 @@ import { FormEvent, useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import {
   Btn,
+  Empty,
   FieldLabel,
   PageHeader,
   Panel,
   Surface,
   fieldStyle,
 } from "@/components/ui/aion-ui";
+import { ChipsBar, ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
 
 interface Tpl {
   codigo: string;
@@ -32,20 +34,37 @@ export default function RelatoriosPage() {
   >([]);
   const [preview, setPreview] = useState<unknown>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   async function load() {
-    const [t, a] = await Promise.all([
-      api<Tpl[]>("/relatorios/templates"),
-      api<typeof agends>("/relatorios/agendamentos"),
-    ]);
-    setTemplates(t);
-    setAgends(a);
+    setCarregando(true);
+    setErro(null);
+    try {
+      const [t, a] = await Promise.all([
+        api<Tpl[]>("/relatorios/templates"),
+        api<typeof agends>("/relatorios/agendamentos"),
+      ]);
+      setTemplates(t);
+      setAgends(a);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setCarregando(false);
+    }
   }
 
   useEffect(() => {
-    void load().catch((e) => setMsg(e.message));
+    void load();
   }, []);
+
+  const visiveis = templates.filter((t) => {
+    const termo = q.trim().toLowerCase();
+    if (!termo) return true;
+    return t.nome.toLowerCase().includes(termo) || t.codigo.toLowerCase().includes(termo) || t.descricao.toLowerCase().includes(termo);
+  });
 
   async function gerar(codigo: string, formato: "json" | "xlsx" | "pdf") {
     setBusy(`${codigo}:${formato}`);
@@ -126,11 +145,22 @@ export default function RelatoriosPage() {
   }
 
   return (
-    <div>
+    <TelaWs titulo="Relatórios Executivos" onAtualizar={() => void load()}>
       <PageHeader title="Relatórios Executivos" subtitle="Templates pré-definidos · PDF (pdfkit) · Excel (exceljs) · agendamento" />
+      {erro && <ErroCarga texto={`Não foi possível carregar Relatórios. ${erro}`} onRetry={() => void load()} />}
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+        <label htmlFor="rel-q" style={{ fontSize: 13 }}>Procurar texto:</label>
+        <input id="rel-q" aria-label="Procurar texto" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...fieldStyle, maxWidth: 280 }} />
+        <button type="button" className="bb-btn" onClick={() => setQ("")}>Limpar</button>
+      </div>
+      <ChipsBar filtros={q.trim() ? { texto: q.trim() } : {}} onClear={() => setQ("")} onRemove={() => setQ("")} />
+      {carregando && templates.length === 0 ? <GradeSkeleton /> : null}
+      {!carregando && visiveis.length === 0 ? (
+        <Empty text={q.trim() ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />
+      ) : null}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10, marginBottom: 18 }}>
-        {templates.map((t) => (
+        {visiveis.map((t) => (
           <Surface key={t.codigo}>
             <strong>{t.nome}</strong>
             <p style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", margin: "6px 0 10px" }}>{t.descricao}</p>
@@ -157,8 +187,8 @@ export default function RelatoriosPage() {
         </div>
         <form onSubmit={(e) => void agendar(e)} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr auto", gap: 10, alignItems: "end", marginBottom: 12 }}>
           <div>
-            <FieldLabel>Template</FieldLabel>
-            <select name="template" style={fieldStyle}>
+            <FieldLabel htmlFor="rel-template">Template</FieldLabel>
+            <select id="rel-template" name="template" aria-label="Template" style={fieldStyle}>
               {templates.map((t) => (
                 <option key={t.codigo} value={t.codigo}>
                   {t.nome}
@@ -167,8 +197,8 @@ export default function RelatoriosPage() {
             </select>
           </div>
           <div>
-            <FieldLabel>Frequência</FieldLabel>
-            <select name="frequencia" style={fieldStyle}>
+            <FieldLabel htmlFor="rel-freq">Frequência</FieldLabel>
+            <select id="rel-freq" name="frequencia" aria-label="Frequência" style={fieldStyle}>
               <option value="MENSAL">Mensal</option>
               <option value="SEMANAL">Semanal</option>
               <option value="TRIMESTRAL">Trimestral</option>
@@ -219,11 +249,11 @@ export default function RelatoriosPage() {
 
       {preview != null && (
         <Surface style={{ marginTop: 16 }}>
-          <pre style={{ fontSize: 11, overflow: "auto", maxHeight: 320, margin: 0 }}>
+          <pre style={{ fontSize: 12, overflow: "auto", maxHeight: 320, margin: 0 }}>
             {JSON.stringify(preview, null, 2)}
           </pre>
         </Surface>
       )}
-    </div>
+    </TelaWs>
   );
 }
