@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   FItem,
   FRow,
@@ -121,6 +122,7 @@ export default function SemInstalacaoPage() {
           <FRow>
             <FItem label="Equipamento:" grow>
               <input
+                aria-label="Equipamento"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && setApplied({ q, setorId })}
@@ -172,13 +174,14 @@ export default function SemInstalacaoPage() {
             <td style={td}>{eq.patrimonio ?? ""}</td>
             <td style={td}>{eq.nSerie ?? ""}</td>
             <td style={td}>
-              <input
-                type="date"
-                value={datas[eq.tag] ?? ""}
-                onChange={(e) => setDatas((d) => ({ ...d, [eq.tag]: e.target.value }))}
-                style={{ ...winFld, width: 140, background: "#fff8dc" }}
-                onClick={(e) => e.stopPropagation()}
-              />
+              <span onClick={(e) => e.stopPropagation()}>
+                <BbDate
+                  aria-label={`Data de instalação de ${eq.tag}`}
+                  value={datas[eq.tag] ?? ""}
+                  onChange={(iso) => setDatas((d) => ({ ...d, [eq.tag]: iso }))}
+                  style={{ ...winFld, width: 140 }}
+                />
+              </span>
             </td>
           </tr>
         ))}
@@ -193,10 +196,13 @@ export default function SemInstalacaoPage() {
 }
 
 const btn = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "4px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
-  height: 24,
+  boxSizing: "border-box" as const,
 };

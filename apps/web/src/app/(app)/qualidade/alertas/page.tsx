@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Alerta = {
   id: string;
@@ -106,7 +107,7 @@ export default function AlertasPage() {
               </select>
               <input name="titulo" required placeholder="Título" style={fieldStyle} />
               <input name="origem" required placeholder="Origem (fabricante, circular…)" style={fieldStyle} />
-              <input name="prazo" type="date" style={fieldStyle} />
+              <BbDate name="prazo" style={fieldStyle} />
               <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
               <select aria-label="Equipamentos" name="equipamentoIds" multiple size={4} style={fieldStyle}>
                 {equips.map((eq) => (

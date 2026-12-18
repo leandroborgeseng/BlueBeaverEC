@@ -8,6 +8,7 @@ import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
 import { ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
 import { SlaChip } from "@/components/os/SlaChip";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -186,8 +187,9 @@ export default function OsAreaPage() {
 
       <FilterBar>
         <div style={{ gridColumn: "span 2" }}>
-          <FieldLabel>Busca (protocolo, patrimônio, equipamento)</FieldLabel>
+          <FieldLabel htmlFor="area-busca">Busca (protocolo, patrimônio, equipamento)</FieldLabel>
           <input
+            id="area-busca"
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             placeholder="OS-00012, HEF-0044, n° série…"
@@ -213,11 +215,11 @@ export default function OsAreaPage() {
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>
-          <input value={setor} onChange={(e) => setSetor(e.target.value)} style={fieldStyle} />
+          <input aria-label="Setor" value={setor} onChange={(e) => setSetor(e.target.value)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Equipamento</FieldLabel>
-          <input value={equipamento} onChange={(e) => setEquipamento(e.target.value)} style={fieldStyle} />
+          <input aria-label="Equipamento" value={equipamento} onChange={(e) => setEquipamento(e.target.value)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Responsável</FieldLabel>
@@ -231,12 +233,12 @@ export default function OsAreaPage() {
           </select>
         </div>
         <div>
-          <FieldLabel>De</FieldLabel>
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+          <FieldLabel htmlFor="area-de">De</FieldLabel>
+          <BbDate id="area-de" value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
-          <FieldLabel>Até</FieldLabel>
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+          <FieldLabel htmlFor="area-ate">Até</FieldLabel>
+          <BbDate id="area-ate" value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
       </FilterBar>
 

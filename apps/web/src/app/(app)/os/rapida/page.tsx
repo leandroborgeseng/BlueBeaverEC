@@ -1,19 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { labelResponsavel } from "@/lib/session";
-import {
-  Btn,
-  Err,
-  FieldLabel,
-  PageHeader,
-  Surface,
-  fieldStyle,
-} from "@/components/ui/aion-ui";
+import { Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { EquipLookup } from "@/components/ws/EquipLookup";
+import { TBtn, TelaWs } from "@/components/ws/tela";
 
 interface Colaborador {
   id: string;
@@ -37,7 +30,7 @@ export default function OsRapidaPage() {
   const [busy, setBusy] = useState(false);
   const [tag, setTag] = useState("");
 
-  useEffect(() => {
+  function recarregar() {
     void Promise.all([
       api<Colaborador[]>("/os/responsaveis"),
       api<{ items: EstoqueItem[] }>("/estoque/itens?pageSize=100"),
@@ -45,6 +38,10 @@ export default function OsRapidaPage() {
       setCols(c);
       setPecas(e.items);
     });
+  }
+
+  useEffect(() => {
+    recarregar();
   }, []);
 
   async function onTagBlur(tag: string) {
@@ -107,32 +104,28 @@ export default function OsRapidaPage() {
   }
 
   return (
-    <div>
-      <PageHeader
-        title="OS rápida"
-        subtitle={
-          <span>
-            Abertura + execução em um passo ·{" "}
-            <Link href="/os/nova" style={{ color: "oklch(0.45 0.14 255)", fontWeight: 600 }}>
-              formulário completo
-            </Link>
-          </span>
-        }
-      />
-      {aviso && <div style={{ marginBottom: 10, color: "oklch(0.55 0.14 85)", fontWeight: 700 }}>{aviso}</div>}
-      {erro && <Err>{erro}</Err>}
-
-      <Surface style={{ maxWidth: 640 }}>
+    <TelaWs
+      titulo="OS rápida"
+      onAtualizar={recarregar}
+      acoes={<TBtn onClick={() => router.push("/os/nova")}>Formulário completo</TBtn>}
+    >
+      <div className="bb-form-page">
+        <h1 className="bb-screen-title">OS rápida</h1>
+        <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--bb-text-muted)" }}>
+          Abertura + execução em um passo
+        </p>
+        {aviso && <div style={{ marginBottom: 8, color: "var(--bb-warning-text)", fontWeight: 600, fontSize: 13 }}>{aviso}</div>}
+        {erro && <Err>{erro}</Err>}
         <form
           ref={formRef}
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             void submit(false);
           }}
-          style={{ display: "grid", gap: 10 }}
+          className="bb-form-grid"
         >
-          <div>
-            <FieldLabel>TAG do equipamento</FieldLabel>
+          <div className="bb-field-stack bb-span-6">
+            <FieldLabel required>TAG do equipamento</FieldLabel>
             <EquipLookup
               codigo={tag}
               required
@@ -142,35 +135,29 @@ export default function OsRapidaPage() {
               }}
             />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <div>
-              <FieldLabel>Tipo</FieldLabel>
-              <select name="tipo" defaultValue="CORRETIVA" style={fieldStyle}>
-                <option value="CORRETIVA">Corretiva</option>
-                <option value="PREVENTIVA">Preventiva</option>
-                <option value="CALIBRACAO">Calibração</option>
-                <option value="TSE">TSE</option>
-                <option value="QUALIFICACAO">Qualificação</option>
-              </select>
-            </div>
-            <div>
-              <FieldLabel>Prioridade</FieldLabel>
-              <select name="prioridade" defaultValue="MEDIA" style={fieldStyle}>
-                <option value="BAIXA">Baixa</option>
-                <option value="MEDIA">Média</option>
-                <option value="ALTA">Alta</option>
-                <option value="URGENTE">Urgente</option>
-              </select>
-            </div>
+          <div className="bb-field-stack bb-span-3">
+            <FieldLabel htmlFor="rap-tipo">Tipo</FieldLabel>
+            <select id="rap-tipo" name="tipo" aria-label="Tipo" defaultValue="CORRETIVA" className="bb-field" style={fieldStyle}>
+              <option value="CORRETIVA">Corretiva</option>
+              <option value="PREVENTIVA">Preventiva</option>
+              <option value="CALIBRACAO">Calibração</option>
+              <option value="TSE">TSE</option>
+              <option value="QUALIFICACAO">Qualificação</option>
+            </select>
           </div>
-          <div>
-            <FieldLabel>Oficina</FieldLabel>
-            <input name="oficina" placeholder="Oficina" style={fieldStyle} />
+          <div className="bb-field-stack bb-span-3">
+            <FieldLabel htmlFor="rap-prio">Prioridade</FieldLabel>
+            <select id="rap-prio" name="prioridade" aria-label="Prioridade" defaultValue="MEDIA" className="bb-field" style={fieldStyle}>
+              <option value="BAIXA">Baixa</option>
+              <option value="MEDIA">Média</option>
+              <option value="ALTA">Alta</option>
+              <option value="URGENTE">Urgente</option>
+            </select>
           </div>
-          <div>
-            <FieldLabel>Responsável</FieldLabel>
-            <select name="responsavelId" style={fieldStyle}>
-              <option value="">Responsável…</option>
+          <div className="bb-field-stack bb-span-4">
+            <FieldLabel htmlFor="rap-resp">Responsável</FieldLabel>
+            <select id="rap-resp" name="responsavelId" aria-label="Responsável" className="bb-field" style={fieldStyle}>
+              <option value="">Sem responsável</option>
               {cols.map((c) => (
                 <option key={c.id} value={c.id}>
                   {labelResponsavel(c)}
@@ -178,65 +165,72 @@ export default function OsRapidaPage() {
               ))}
             </select>
           </div>
-          <div>
-            <FieldLabel>Ocorrência / reclamação</FieldLabel>
-            <textarea name="ocorrencia" placeholder="Ocorrência / reclamação" rows={2} style={fieldStyle} />
+          <div className="bb-field-stack bb-span-4">
+            <FieldLabel htmlFor="rap-oficina">Setor</FieldLabel>
+            <input id="rap-oficina" name="oficina" aria-label="Setor" placeholder="Ex.: Oficina Central" className="bb-field" style={fieldStyle} />
           </div>
-          <div>
-            <FieldLabel>Serviço executado</FieldLabel>
-            <textarea name="servicoExecutado" placeholder="Serviço executado (Interno/Externo)" rows={2} style={fieldStyle} />
-          </div>
-          <div>
-            <FieldLabel>Resultado do atendimento</FieldLabel>
-            <textarea name="resultadoAtendimento" placeholder="O que ficou resolvido ou pendente" rows={2} style={fieldStyle} />
-          </div>
-          <div>
-            <FieldLabel>Condição final do equipamento</FieldLabel>
-            <select name="condicaoFinal" defaultValue="" style={fieldStyle}>
-              <option value="">Selecione se for fechar a OS…</option>
-              <option value="APTO">Apto para uso</option>
-              <option value="RESTRITO">Uso restrito</option>
-              <option value="PARADO">Parado</option>
-            </select>
-            <div style={{ marginTop: 6, fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
-              Fechar a OS não marca o equipamento como apto sozinho. Escolha a condição.
+          <div className="bb-os-split">
+            <div style={{ display: "grid", gap: 8 }}>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-ocorrencia">Ocorrência</FieldLabel>
+                <textarea id="rap-ocorrencia" name="ocorrencia" aria-label="Ocorrência" placeholder="Descreva o problema relatado" rows={2} className="bb-field" style={fieldStyle} />
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-servico">Serviço executado</FieldLabel>
+                <textarea id="rap-servico" name="servicoExecutado" aria-label="Serviço executado" placeholder="Ex.: troca do fusível e teste" rows={2} className="bb-field" style={fieldStyle} />
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-resultado">Resultado do atendimento</FieldLabel>
+                <textarea id="rap-resultado" name="resultadoAtendimento" aria-label="Resultado do atendimento" placeholder="O que ficou resolvido ou pendente" rows={2} className="bb-field" style={fieldStyle} />
+              </div>
             </div>
+            <section style={{ display: "grid", gap: 8 }}>
+              <h2 className="bb-section-title" style={{ margin: 0 }}>Fechamento</h2>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-condicao">Condição final do equipamento</FieldLabel>
+                <select id="rap-condicao" name="condicaoFinal" aria-label="Condição final do equipamento" defaultValue="" className="bb-field" style={fieldStyle}>
+                  <option value="">Selecione se for fechar a OS…</option>
+                  <option value="APTO">Apto para uso</option>
+                  <option value="RESTRITO">Uso restrito</option>
+                  <option value="PARADO">Parado</option>
+                </select>
+                <div style={{ marginTop: 4, fontSize: 12, color: "var(--bb-text-muted)" }}>
+                  Fechar a OS não marca o equipamento como apto sozinho. Escolha a condição.
+                </div>
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-mo">Mão de obra</FieldLabel>
+                <input id="rap-mo" name="maoDeObraDesc" aria-label="Mão de obra" placeholder="Ex.: Mão de obra técnica" defaultValue="Mão de obra técnica" className="bb-field" style={fieldStyle} />
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-horas">Horas</FieldLabel>
+                <input id="rap-horas" name="horas" aria-label="Horas" type="number" step="0.25" min="0" placeholder="Ex.: 1,5" className="bb-field" style={fieldStyle} />
+              </div>
+              <div style={{ fontSize: 12, color: "var(--bb-text-muted)" }}>
+                O R$/h só entra se estiver configurado na organização e você tiver acesso financeiro.
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-km">Deslocamento (km)</FieldLabel>
+                <input id="rap-km" name="deslocamentoKm" aria-label="Deslocamento em quilômetros" type="number" min="0" step="0.1" placeholder="Ex.: 12" className="bb-field" style={fieldStyle} />
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-peca">Peça</FieldLabel>
+                <select id="rap-peca" name="pecaCodigo" aria-label="Peça" className="bb-field" style={fieldStyle}>
+                  <option value="">Nenhuma</option>
+                  {pecas.map((p) => (
+                    <option key={p.codigo} value={p.codigo}>
+                      {p.codigo} — {p.descricao}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="bb-field-stack">
+                <FieldLabel htmlFor="rap-qtd">Quantidade</FieldLabel>
+                <input id="rap-qtd" name="pecaQtd" aria-label="Quantidade da peça" type="number" min="0.01" step="0.01" defaultValue={1} className="bb-field" style={fieldStyle} />
+              </div>
+            </section>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 8 }}>
-            <div>
-              <FieldLabel>Mão de obra</FieldLabel>
-              <input name="maoDeObraDesc" placeholder="Mão de obra (descrição)" defaultValue="Mão de obra técnica" style={fieldStyle} />
-            </div>
-            <div>
-              <FieldLabel>Horas</FieldLabel>
-              <input name="horas" type="number" step="0.25" min="0" placeholder="Horas" style={fieldStyle} />
-            </div>
-          </div>
-          <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: -4 }}>
-            O R$/h só entra se estiver configurado na organização e você tiver acesso financeiro.
-          </div>
-          <div>
-            <FieldLabel>Deslocamento (km)</FieldLabel>
-            <input name="deslocamentoKm" type="number" min="0" step="0.1" placeholder="Deslocamento (km)" style={fieldStyle} />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
-            <div>
-              <FieldLabel>Peça (opcional)</FieldLabel>
-              <select name="pecaCodigo" style={fieldStyle}>
-                <option value="">Peça (opcional)</option>
-                {pecas.map((p) => (
-                  <option key={p.codigo} value={p.codigo}>
-                    {p.codigo} — {p.descricao}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <FieldLabel>Qtd</FieldLabel>
-              <input name="pecaQtd" type="number" min="0.01" step="0.01" defaultValue={1} style={fieldStyle} />
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="bb-form-actions">
             <Btn type="submit" variant="ghost" disabled={busy}>
               {busy ? "Aguarde…" : "Deixar OS aberta"}
             </Btn>
@@ -245,7 +239,7 @@ export default function OsRapidaPage() {
             </Btn>
           </div>
         </form>
-      </Surface>
-    </div>
+      </div>
+    </TelaWs>
   );
 }

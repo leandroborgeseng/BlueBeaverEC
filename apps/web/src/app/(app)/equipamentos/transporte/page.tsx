@@ -6,6 +6,7 @@ import { useCan, useSession } from "@/lib/session";
 import { LABEL_MOVIMENTACAO, PERMISSAO_NIVEL, type TipoMovimentacaoEquipamento } from "@aion/shared";
 import { useWindowStore } from "@/store/windows";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   FItem,
   FRow,
@@ -184,10 +185,10 @@ export default function TransportePage() {
           </FRow>
           <FRow>
             <FItem label="De:">
-              <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={winFld} />
+              <BbDate value={de} onChange={(iso) => setDe(iso)} style={winFld} />
             </FItem>
             <FItem label="Até:" labelWidth={40}>
-              <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={winFld} />
+              <BbDate value={ate} onChange={(iso) => setAte(iso)} style={winFld} />
             </FItem>
             <button type="button" onClick={procurar} style={btn}>
               Procurar
@@ -260,7 +261,7 @@ export default function TransportePage() {
             </label>
             <label style={lab}>
               Data
-              <input name="data" type="date" style={fld} />
+              <BbDate name="data" style={fld} />
             </label>
             <label style={lab}>
               Setor destino

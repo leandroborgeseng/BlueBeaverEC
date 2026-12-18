@@ -17,6 +17,7 @@ import {
 } from "@aion/shared";
 import { labelCondicaoUso, labelStatusOS } from "@/lib/os-ui";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -643,11 +644,11 @@ export default function EquipamentoPagina() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
               <div>
                 <FieldLabel>Aquisição</FieldLabel>
-                <input name="dataAquisicao" type="date" defaultValue={iso(data.dataAquisicao)} disabled={readonly} style={fieldStyle} />
+                <BbDate name="dataAquisicao" defaultValue={iso(data.dataAquisicao)} disabled={readonly} style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel>Instalação</FieldLabel>
-                <input name="dataInstalacao" type="date" defaultValue={iso(data.dataInstalacao)} disabled={readonly} style={fieldStyle} />
+                <BbDate name="dataInstalacao" defaultValue={iso(data.dataInstalacao)} disabled={readonly} style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel>Criticidade</FieldLabel>
@@ -703,17 +704,17 @@ export default function EquipamentoPagina() {
               </div>
               <div>
                 <FieldLabel>Validade ANVISA</FieldLabel>
-                <input name="validadeAnvisa" type="date" defaultValue={iso(data.validadeAnvisa)} disabled={readonly} style={fieldStyle} />
+                <BbDate name="validadeAnvisa" defaultValue={iso(data.validadeAnvisa)} disabled={readonly} style={fieldStyle} />
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <div>
                 <FieldLabel>Garantia início</FieldLabel>
-                <input name="garantiaInicio" type="date" defaultValue={iso(data.garantiaInicio)} disabled={readonly} style={fieldStyle} />
+                <BbDate name="garantiaInicio" defaultValue={iso(data.garantiaInicio)} disabled={readonly} style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel>Garantia fim</FieldLabel>
-                <input name="garantiaFim" type="date" defaultValue={iso(data.garantiaFim)} disabled={readonly} style={fieldStyle} />
+                <BbDate name="garantiaFim" defaultValue={iso(data.garantiaFim)} disabled={readonly} style={fieldStyle} />
               </div>
             </div>
             <div>
@@ -833,7 +834,7 @@ export default function EquipamentoPagina() {
                       </option>
                     ))}
                   </select>
-                  <input name="data" type="date" style={fieldStyle} />
+                  <BbDate name="data" style={fieldStyle} />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <select aria-label="Setor de destino" name="destinoSetorId" style={fieldStyle}>
@@ -919,7 +920,7 @@ export default function EquipamentoPagina() {
                     <option value="ENTRADA_OPERACAO">Entrada em operação</option>
                     <option value="DESATIVACAO">Desativação</option>
                   </select>
-                  <input name="data" type="date" style={fieldStyle} />
+                  <BbDate name="data" style={fieldStyle} />
                 </div>
                 <input name="motivoDesativacao" placeholder="Motivo (obrigatório na desativação)" style={fieldStyle} />
                 <textarea name="observacao" rows={2} placeholder="Observação / evidência textual" style={fieldStyle} />

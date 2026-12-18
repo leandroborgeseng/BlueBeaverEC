@@ -7,6 +7,9 @@ import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
 import { LABEL_PROPRIEDADE, type PropriedadeEquipamento } from "@aion/shared";
+import { BbDate } from "@/components/ws/BbDate";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 
 interface Lookup {
   id: string;
@@ -318,6 +321,7 @@ export function EquipamentoEditor({
     applyForm(eq);
     setConflito(null);
     setVerDiff(false);
+    window.setTimeout(() => limparSeloEdicao(windowId), 0);
   }
 
   async function confirmarArquivar() {
@@ -370,7 +374,7 @@ export function EquipamentoEditor({
       {erro && <Err>{erro}</Err>}
       {msg && <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.4 0.14 150)" }}>{msg}</div>}
       {conflito && (
-        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="eq-conflito">
+        <DialogoVeil labelledBy="eq-conflito">
           <div className="bb-dialog">
             <h2 id="eq-conflito">{conflito.message}</h2>
             <p>
@@ -396,7 +400,7 @@ export function EquipamentoEditor({
               </button>
             </div>
           </div>
-        </div>
+        </DialogoVeil>
       )}
 
       {Boolean(data.checklistRecebimentoPendente) && (
@@ -440,13 +444,16 @@ export function EquipamentoEditor({
             </Btn>
           </div>
 
-          <div>
-            <FieldLabel>TAG</FieldLabel>
+          <div className="bb-field-stack">
+            <FieldLabel required>TAG</FieldLabel>
             <input
               value={tagEdit}
               disabled={readonly}
+              aria-label="TAG"
+              aria-required={!readonly || undefined}
+              className="bb-field"
               onChange={(e) => setTagEdit(e.target.value)}
-              placeholder="Ex.: HEF-CME-001"
+              placeholder="Ex.: ZZ-0001"
               style={{ ...fieldStyle, fontWeight: 700, letterSpacing: "0.04em" }}
             />
             <div style={{ marginTop: 6, fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
@@ -461,9 +468,18 @@ export function EquipamentoEditor({
             </div>
           </div>
 
-          <div>
-            <FieldLabel>Nome</FieldLabel>
-            <input value={nome} disabled={readonly} onChange={(e) => setNome(e.target.value)} style={fieldStyle} />
+          <div className="bb-field-stack">
+            <FieldLabel required>Nome</FieldLabel>
+            <input
+              value={nome}
+              disabled={readonly}
+              aria-label="Nome"
+              aria-required={!readonly || undefined}
+              className="bb-field"
+              placeholder="Ex.: Bomba de infusão"
+              onChange={(e) => setNome(e.target.value)}
+              style={fieldStyle}
+            />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -649,11 +665,11 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Aquisição</FieldLabel>
-              <input type="date" value={dataAquisicao} disabled={readonly} onChange={(e) => setDataAquisicao(e.target.value)} style={fieldStyle} />
+              <BbDate value={dataAquisicao} disabled={readonly} onChange={(iso) => setDataAquisicao(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Instalação</FieldLabel>
-              <input type="date" value={dataInstalacao} disabled={readonly} onChange={(e) => setDataInstalacao(e.target.value)} style={fieldStyle} />
+              <BbDate value={dataInstalacao} disabled={readonly} onChange={(iso) => setDataInstalacao(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>ANVISA</FieldLabel>
@@ -664,11 +680,11 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Garantia início</FieldLabel>
-              <input type="date" value={garantiaInicio} disabled={readonly} onChange={(e) => setGarantiaInicio(e.target.value)} style={fieldStyle} />
+              <BbDate value={garantiaInicio} disabled={readonly} onChange={(iso) => setGarantiaInicio(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Garantia fim</FieldLabel>
-              <input type="date" value={garantiaFim} disabled={readonly} onChange={(e) => setGarantiaFim(e.target.value)} style={fieldStyle} />
+              <BbDate value={garantiaFim} disabled={readonly} onChange={(iso) => setGarantiaFim(iso)} style={fieldStyle} />
             </div>
           </div>
 
@@ -859,33 +875,24 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Validade Anvisa</FieldLabel>
-              <input
-                type="date"
-                value={validadeAnvisa}
+              <BbDate value={validadeAnvisa}
                 disabled={readonly}
-                onChange={(e) => setValidadeAnvisa(e.target.value)}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setValidadeAnvisa(iso)}
+                style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>End of Service</FieldLabel>
-              <input
-                type="date"
-                value={dataEndOfService}
+              <BbDate value={dataEndOfService}
                 disabled={readonly}
-                onChange={(e) => setDataEndOfService(e.target.value)}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setDataEndOfService(iso)}
+                style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>End of Life</FieldLabel>
-              <input
-                type="date"
-                value={dataEndOfLife}
+              <BbDate value={dataEndOfLife}
                 disabled={readonly}
-                onChange={(e) => setDataEndOfLife(e.target.value)}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setDataEndOfLife(iso)}
+                style={fieldStyle} />
             </div>
           </div>
           <Btn disabled={readonly} onClick={() => void salvar()}>

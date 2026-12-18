@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { groupBarItems } from "@/store/workspace-logic.mjs";
 import { useWorkspaceStore } from "@/store/windows";
+import { AvisoSessaoBar } from "@/components/ws/WorkspaceRuntime";
 
 export function WindowBar() {
   const router = useRouter();
@@ -14,6 +15,14 @@ export function WindowBar() {
   const requestClose = useWorkspaceStore((s) => s.requestClose);
   const requestCloseTab = useWorkspaceStore((s) => s.requestCloseTab);
   const grouped = groupBarItems(state);
+  const semAbas = grouped.grouped
+    ? {
+        ...grouped,
+        groups: grouped.groups
+          .map((g) => ({ ...g, list: g.list.filter((entry) => entry.type !== "tab") }))
+          .filter((g) => g.list.length > 0),
+      }
+    : { ...grouped, items: grouped.items.filter((entry) => entry.type !== "tab") };
 
   function onTab(id: string, href: string) {
     focusTab(id);
@@ -78,8 +87,9 @@ export function WindowBar() {
           Início
         </button>
         <div className="bb-winbar-items">
-          {grouped.grouped
-            ? grouped.groups.map((g) => (
+          {(semAbas.grouped ? semAbas.groups : []).length || !semAbas.grouped
+            ? semAbas.grouped
+            ? semAbas.groups.map((g) => (
                 <details key={g.module}>
                   <summary className="bb-winbar-item">
                     {g.module} ({g.list.length})
@@ -89,9 +99,11 @@ export function WindowBar() {
                   </div>
                 </details>
               ))
-            : grouped.items.map((entry) => item(entry))}
+            : semAbas.items.map((entry) => item(entry))
+            : null}
         </div>
-        <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none" }}>
+        <AvisoSessaoBar />
+        <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none", marginLeft: "auto" }}>
           <DensityLabel />
         </span>
       </div>

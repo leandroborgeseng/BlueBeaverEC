@@ -226,7 +226,7 @@ export default function TriagemPage() {
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <strong style={{ fontSize: 15 }}>{s.protocolo}</strong>
+                  <strong style={{ fontSize: 16 }}>{s.protocolo}</strong>
                   <Badge tone={s.urgencia}>{s.urgencia}</Badge>
                   <Badge tone={s.status}>{s.status}</Badge>
                 </div>
@@ -234,7 +234,7 @@ export default function TriagemPage() {
                   {s.solicitanteNome} · {s.setorNome}
                 </div>
               </div>
-              <div style={{ fontSize: 12.5, color: "oklch(0.5 0.02 250)", textAlign: "right" }}>
+              <div style={{ fontSize: 13, color: "oklch(0.5 0.02 250)", textAlign: "right" }}>
                 {s.equipamento ? (
                   <>
                     <strong>{s.equipamento.tag}</strong> — {s.equipamento.nome}

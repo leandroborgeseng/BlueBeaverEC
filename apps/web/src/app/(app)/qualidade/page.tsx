@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fmtData } from "./tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Resumo = {
   vigentes: number;
@@ -214,11 +215,11 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>De</FieldLabel>
-              <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+              <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Até</FieldLabel>
-              <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+              <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
             </div>
             <Btn type="submit">Buscar</Btn>
           </FilterBar>

@@ -217,7 +217,7 @@ export default function CapexPage() {
                     <td style={td}>
                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                         {["PROPOSTO", "APROVADO", "EXECUTADO"].map((s) => (
-                          <Btn key={s} variant={c.status === s ? "primary" : "ghost"} style={{ fontSize: 11, padding: "4px 8px" }} onClick={() => void status(c.id, s)}>
+                          <Btn key={s} variant={c.status === s ? "primary" : "ghost"} style={{ fontSize: 12, padding: "4px 8px" }} onClick={() => void status(c.id, s)}>
                             {s}
                           </Btn>
                         ))}

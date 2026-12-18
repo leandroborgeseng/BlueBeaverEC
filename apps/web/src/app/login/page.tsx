@@ -102,7 +102,7 @@ export default function LoginPage() {
         />
 
         <div style={{ textAlign: "right", marginBottom: 8, marginTop: 8 }}>
-          <span style={{ fontSize: 12.5, color: "oklch(0.55 0.16 255)" }}>Esqueci minha senha</span>
+          <span style={{ fontSize: 13, color: "oklch(0.55 0.16 255)" }}>Esqueci minha senha</span>
         </div>
 
         {erro && (
@@ -132,7 +132,7 @@ export default function LoginPage() {
           style={{
             textAlign: "center",
             marginTop: 22,
-            fontSize: 11.5,
+            fontSize: 12,
             color: "oklch(0.65 0.01 250)",
           }}
         >

@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { labelResponsavel } from "@/lib/session";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Cabecalho,
   Combo,
@@ -244,7 +245,7 @@ function DialogOcorrencia({
     <WinForm title={`OS ${ctx.codigo.replace(/^OS-/, "")}`} onSubmit={salvar} onCancel={onClose} busy={busy} continuar={continuar} setContinuar={setContinuar} erro={erro}>
       <Cabecalho ctx={ctx} />
       <Linha label="Data:">
-        <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ ...fld, width: 130, background: YELLOW }} />
+        <BbDate value={data} onChange={(iso) => setData(iso)} style={{ ...fld, width: 130, background: YELLOW }} aria-required={true} />
         <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} style={{ ...fld, width: 90, background: YELLOW, marginLeft: 6 }} />
       </Linha>
       <Linha label="Ocorrência:">
@@ -257,7 +258,7 @@ function DialogOcorrencia({
         <Combo value={servico} onChange={setServico} options={opcoesServico} />
       </Linha>
       <Linha label="Data da Solução:">
-        <input type="date" value={dataSolucao} onChange={(e) => setDataSolucao(e.target.value)} style={{ ...fld, width: 130 }} />
+        <BbDate value={dataSolucao} onChange={(iso) => setDataSolucao(iso)} style={{ ...fld, width: 130 }} />
         <span style={{ marginLeft: 16, fontSize: 12 }}>Tipo:</span>
         <label style={radio}>
           <input type="radio" checked={tipo === "INTERNO"} onChange={() => setTipo("INTERNO")} /> Interno
@@ -429,11 +430,11 @@ function DialogMao({
         </select>
       </Linha>
       <Linha label="Início do Serviço:">
-        <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} style={{ ...fld, width: 130, background: YELLOW }} />
+        <BbDate value={inicio} onChange={(iso) => setInicio(iso)} style={{ ...fld, width: 130, background: YELLOW }} aria-required={true} />
         <span style={{ fontSize: 12, marginLeft: 8 }}>Hora:</span>
         <input type="time" value={horaInicio} onChange={(e) => setHoraInicio(e.target.value)} style={{ ...fld, width: 90, background: YELLOW, marginLeft: 4 }} />
         <span style={{ fontSize: 12, marginLeft: 12 }}>Término do Serviço:</span>
-        <input type="date" value={termino} onChange={(e) => setTermino(e.target.value)} style={{ ...fld, width: 130, marginLeft: 4 }} />
+        <BbDate value={termino} onChange={(iso) => setTermino(iso)} style={{ ...fld, width: 130, marginLeft: 4 }} />
         <span style={{ fontSize: 12, marginLeft: 8 }}>Hora:</span>
         <input type="time" value={horaFim} onChange={(e) => setHoraFim(e.target.value)} style={{ ...fld, width: 90, marginLeft: 4 }} />
         <span style={{ fontSize: 12, marginLeft: 12 }}>Valor da Hora Técnica:</span>
@@ -596,7 +597,7 @@ function DialogMaterial({
     <WinForm title={`OS ${ctx.codigo.replace(/^OS-/, "")}`} onSubmit={salvar} onCancel={onClose} busy={busy} continuar={continuar} setContinuar={setContinuar} erro={erro}>
       <Cabecalho ctx={ctx} numeroLabel="Número da OS:" />
       <Linha label="Data da Saída:">
-        <input type="date" value={dataSaida} onChange={(e) => setDataSaida(e.target.value)} style={{ ...fld, width: 140, background: YELLOW }} />
+        <BbDate value={dataSaida} onChange={(iso) => setDataSaida(iso)} style={{ ...fld, width: 140, background: YELLOW }} aria-required={true} />
       </Linha>
       <Linha label="Almoxarifado:">
         <input

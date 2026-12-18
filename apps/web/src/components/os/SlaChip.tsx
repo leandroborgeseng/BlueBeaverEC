@@ -49,7 +49,7 @@ export function SlaChip({ slaLimite, slaEstourado, status }: SlaChipProps) {
         alignItems: "center",
         padding: "3px 9px",
         borderRadius: 5,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 700,
         background: style.bg,
         color: style.color,

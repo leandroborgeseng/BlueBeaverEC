@@ -255,6 +255,7 @@ export default function AbrirSolicitacaoPage() {
           <div>
             <FieldLabel>Fotos (opcional)</FieldLabel>
             <input
+              aria-label="Fotos"
               type="file"
               accept="image/*,application/pdf"
               multiple

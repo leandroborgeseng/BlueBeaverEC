@@ -157,7 +157,8 @@ export default function DocumentosPage() {
         <Panel title="Lista">
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <input name="titulo" required placeholder="Título" style={fieldStyle} />
+              <FieldLabel htmlFor="doc-titulo">Título</FieldLabel>
+              <input id="doc-titulo" name="titulo" required placeholder="Título do documento" style={fieldStyle} />
               <select aria-label="Categoria" name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
                 {Object.entries(LABEL_CATEGORIA_DOCUMENTO).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -173,9 +174,10 @@ export default function DocumentosPage() {
                   </option>
                 ))}
               </select>
-              <input name="versao" placeholder="Versão inicial (1.0)" style={fieldStyle} />
-              <FieldLabel>Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
-              <input type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <FieldLabel htmlFor="doc-versao-inicial">Versão inicial</FieldLabel>
+              <input id="doc-versao-inicial" name="versao" placeholder="Ex.: 1.0" style={fieldStyle} />
+              <FieldLabel htmlFor="doc-arquivo-novo">Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
+              <input id="doc-arquivo-novo" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               <Btn type="submit">Criar rascunho</Btn>
             </form>
           )}
@@ -265,9 +267,10 @@ export default function DocumentosPage() {
 
               {canEdit && (
                 <form onSubmit={(e) => void novaVersao(e)} style={{ display: "grid", gap: 8 }}>
-                  <FieldLabel>Nova versão (rascunho)</FieldLabel>
-                  <input name="versao" required placeholder="1.1" style={fieldStyle} />
-                  <input type="file" name="arquivo" accept="application/pdf,image/*" />
+                  <FieldLabel htmlFor="doc-versao-nova">Nova versão (rascunho)</FieldLabel>
+                  <input id="doc-versao-nova" name="versao" required placeholder="Ex.: 1.1" style={fieldStyle} />
+                  <FieldLabel htmlFor="doc-arquivo-versao">Arquivo da versão</FieldLabel>
+                  <input id="doc-arquivo-versao" type="file" name="arquivo" accept="application/pdf,image/*" />
                   <Btn type="submit" variant="secondary">
                     Registrar versão
                   </Btn>

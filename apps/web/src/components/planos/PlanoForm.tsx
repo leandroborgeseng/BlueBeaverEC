@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { validationItems } from "@/store/workspace-logic.mjs";
 import { EquipLookup } from "@/components/ws/EquipLookup";
 import { useWorkspaceStore } from "@/store/windows";
 import { useRouter } from "next/navigation";
 import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
+import { corpoPlano, diferencasVisiveis, formularioPlano, janelaDoPlanoCriado, linhasRh } from "./plano-payload";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { useCan, useSession } from "@/lib/session";
 import {
@@ -20,6 +23,7 @@ import {
   podeProgramar,
 } from "./programa";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Opt = { id: string; nome: string };
 type Proc = { id: string; nome: string; ativo?: boolean };
@@ -71,15 +75,7 @@ const ABA_CAMPO: Record<string, string> = {
   notificarDiasAntes: "Periodicidade",
 };
 
-function formulario(p?: Partial<Form> | null): Form {
-  const next = { ...vazio, ...(p ?? {}) } as Form;
-  for (const key of Object.keys(vazio) as Array<keyof typeof vazio>) {
-    if (next[key] == null) (next as Record<string, unknown>)[key] = vazio[key];
-  }
-  return next;
-}
-
-export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
+export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; windowId?: string }) {
   const router = useRouter();
   const me = useSession();
   const podeAdministrar = useCan("os", PERMISSAO_NIVEL.EDICAO_APROVACAO);
@@ -92,6 +88,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
   const [oferta, setOferta] = useState<{ fields: Record<string, string> } | null>(null);
   const discardDraft = useWorkspaceStore((s) => s.discardDraft);
   const writeDraft = useWorkspaceStore((s) => s.writeDraft);
+  const updateWindow = useWorkspaceStore((s) => s.update);
   const [erro, setErro] = useState("");
   const [campos, setCampos] = useState<Record<string, string>>({});
   const [dom, setDom] = useState<OsDominiosMap | null>(null);
@@ -136,66 +133,65 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
     ]);
   }, []);
 
+  const recarregarDoServidor = useCallback(async () => {
+    if (planoId === "novo") return;
+    const p = await api<Form & { itens?: Array<Record<string, unknown>>; versaoRegistro?: number }>(`/planos-manutencao/${planoId}`);
+    setForm(formularioPlano(vazio, { ...p, periodicidadeValor: p.periodicidadeValor ?? 1 }));
+    setVersaoRegistro(p.versaoRegistro ?? 1);
+    setCobertura(p.itens ?? []);
+    const [rhRows, matRows, obsRows, rondaRows, logRows] = await Promise.all([
+      api<{ items: Array<{ servico: string; quantidade: string }> }>(`/planos-manutencao/${planoId}/rh`),
+      api<Array<{ estoqueItemId: string; quantidade: number; estoqueItem?: Est }>>(`/planos-manutencao/${planoId}/materiais`),
+      api<Array<{ colaboradorId?: string; usuarioId?: string; colaborador?: Opt; usuario?: Opt }>>(`/planos-manutencao/${planoId}/observadores`),
+      api<Array<{ setorId?: string; equipamentoId?: string }>>(`/planos-manutencao/${planoId}/ronda-alvos`),
+      api<{ items: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}/log`),
+    ]);
+    setRh(linhasRh(rhRows.items));
+    setMats(matRows.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: Number(m.quantidade), descricao: m.estoqueItem?.descricao, unidade: m.estoqueItem?.unidade })));
+    setObs(obsRows.map((o) => ({ colaboradorId: o.colaboradorId ?? undefined, usuarioId: o.usuarioId ?? undefined, nome: o.colaborador?.nome ?? o.usuario?.nome })));
+    setRondaSetores(rondaRows.map((r) => r.setorId).filter((x): x is string => Boolean(x)));
+    setRondaEqs(rondaRows.map((r) => r.equipamentoId).filter((x): x is string => Boolean(x)));
+    setLog(logRows.items);
+    void api<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>(`/planos-manutencao/${planoId}/previa-datas`).then(setPrevia).catch(() => undefined);
+    window.setTimeout(() => limparSeloEdicao(windowId), 0);
+  }, [planoId, windowId]);
+
   useEffect(() => {
     if (planoId === "novo") return;
-    void api<Form & { itens?: Array<Record<string, unknown>>; versaoRegistro?: number }>(`/planos-manutencao/${planoId}`).then((p) => {
-      setForm(formulario({ ...p, periodicidadeValor: p.periodicidadeValor ?? 1 }));
-      setVersaoRegistro(p.versaoRegistro ?? 1);
-      setCobertura(p.itens ?? []);
-    });
-    void api<{ items: Array<{ servico: string; quantidade: string }> }>(`/planos-manutencao/${planoId}/rh`).then((r) => setRh(r.items));
-    void api<Array<{ estoqueItemId: string; quantidade: number; estoqueItem?: Est }>>(`/planos-manutencao/${planoId}/materiais`).then((rows) =>
-      setMats(rows.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: Number(m.quantidade), descricao: m.estoqueItem?.descricao, unidade: m.estoqueItem?.unidade }))),
-    );
-    void api<Array<{ colaboradorId?: string; usuarioId?: string; colaborador?: Opt; usuario?: Opt }>>(`/planos-manutencao/${planoId}/observadores`).then((rows) =>
-      setObs(rows.map((o) => ({ colaboradorId: o.colaboradorId ?? undefined, usuarioId: o.usuarioId ?? undefined, nome: o.colaborador?.nome ?? o.usuario?.nome }))),
-    );
-    void api<Array<{ setorId?: string; equipamentoId?: string }>>(`/planos-manutencao/${planoId}/ronda-alvos`).then((rows) => {
-      setRondaSetores(rows.map((r) => r.setorId).filter((x): x is string => Boolean(x)));
-      setRondaEqs(rows.map((r) => r.equipamentoId).filter((x): x is string => Boolean(x)));
-    });
-    void api<{ items: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}/log`).then((r) => setLog(r.items));
-    void api<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>(`/planos-manutencao/${planoId}/previa-datas`).then(setPrevia).catch(() => undefined);
-  }, [planoId]);
+    void recarregarDoServidor();
+  }, [planoId, recarregarDoServidor]);
 
   async function salvar(fechar: boolean, forcar = false) {
     if (!administra) return;
     setErro("");
     setCampos({});
-    const body = {
-      ...form,
-      usarFechamentoQualquerOs: false,
-      responsavelId: form.responsavelId || null,
-      procedimentoId: form.procedimentoId || null,
-      fornecedorServicoExternoId: form.fornecedorServicoExternoId || null,
-      contratoId: form.contratoId || null,
-      periodicidadeIdealValor: form.periodicidadeIdealValor === "" ? null : Number(form.periodicidadeIdealValor),
-      notificarIdealDiasAntes: form.notificarIdealDiasAntes === "" ? null : Number(form.notificarIdealDiasAntes),
-      periodicidadeValor: Number(form.periodicidadeValor),
-      notificarDiasAntes: form.notificarDiasAntes === null ? null : Number(form.notificarDiasAntes),
-      versaoRegistro: planoId === "novo" ? undefined : versaoRegistro,
-      forcar,
-    };
+    if (planoId === "novo") ignorarRascunho.current = true;
+    const body = corpoPlano(form, { novo: planoId === "novo", versaoRegistro, forcar });
     try {
       let id = planoId;
+      let criado: { id: string; codigo?: number | null } | null = null;
       if (planoId === "novo") {
-        const criado = await api<{ id: string }>("/planos-manutencao", { method: "POST", body: JSON.stringify(body) });
+        criado = await api<{ id: string; codigo?: number }>("/planos-manutencao", { method: "POST", body: JSON.stringify(body) });
         id = criado.id;
+        if (criado.codigo != null) setForm((f) => ({ ...f, codigo: criado?.codigo ?? undefined }));
       } else {
         const salvo = await api<{ versaoRegistro?: number }>(`/planos-manutencao/${planoId}`, { method: "PATCH", body: JSON.stringify(body) });
         if (salvo?.versaoRegistro != null) setVersaoRegistro(salvo.versaoRegistro);
       }
       setConflito(null);
-      writeDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`, {});
-      await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: rh }) });
+      discardDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`);
+      await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: linhasRh(rh) }) });
       await api(`/planos-manutencao/${id}/materiais`, { method: "PUT", body: JSON.stringify({ items: mats.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: m.quantidade })) }) });
       await api(`/planos-manutencao/${id}/observadores`, { method: "PUT", body: JSON.stringify({ items: obs.map((o) => ({ colaboradorId: o.colaboradorId, usuarioId: o.usuarioId })) }) });
       if (form.abrangencia === "RONDA") {
         await api(`/planos-manutencao/${id}/ronda-alvos`, { method: "PUT", body: JSON.stringify({ setorIds: rondaSetores, equipamentoIds: rondaEqs }) });
       }
+      if (criado && windowId) updateWindow(windowId, janelaDoPlanoCriado(criado));
+      window.setTimeout(() => limparSeloEdicao(windowId), 0);
       if (fechar) router.push("/gestao/planos-manutencao");
-      else if (planoId === "novo") router.replace(`/gestao/planos-manutencao/${id}`);
+      else if (planoId === "novo" && !windowId) router.replace(`/gestao/planos-manutencao/${id}`);
     } catch (e) {
+      if (planoId === "novo") ignorarRascunho.current = false;
       const err = e as Error & { body?: { campos?: Record<string, string>; code?: string; message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } };
       if (err.body?.code === "VERSAO") {
         setVerDiff(false);
@@ -226,6 +222,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
 
   const chave = planoId === "novo" ? "plano:novo" : `plano:${planoId}`;
   const rascunhoPronto = useRef(false);
+  const ignorarRascunho = useRef(false);
 
   useEffect(() => {
     rascunhoPronto.current = false;
@@ -241,6 +238,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
     if (planoId !== "novo") return;
     if (!rascunhoPronto.current && !form.descricao && !form.oficina) return;
     const timer = window.setTimeout(() => {
+      if (ignorarRascunho.current) return;
       const campos = { descricao: form.descricao, oficina: form.oficina };
       writeDraft(chave, campos);
       const tab = useWorkspaceStore.getState().tabs.find((t) => t.key === "/gestao/planos-manutencao/novo");
@@ -296,24 +294,27 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
         </div>
       )}
       {conflito && (
-        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="plano-conflito">
+        <DialogoVeil labelledBy="plano-conflito">
           <div className="bb-dialog">
             <h2 id="plano-conflito">{conflito.message}</h2>
             <p>Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}.</p>
             {verDiff && (
               <ul>
-                {(conflito.diferencas?.length ? conflito.diferencas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
-                  <li key={linha}>{linha}</li>
-                ))}
+                {(() => {
+                  const linhas = diferencasVisiveis(conflito.diferencas);
+                  return (linhas.length ? linhas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
+                    <li key={linha}>{linha}</li>
+                  ));
+                })()}
               </ul>
             )}
             <div className="bb-dialog-actions">
               <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>Ver diferenças</button>
-              <button type="button" className="bb-btn" onClick={() => { setConflito(null); router.refresh(); }}>Recarregar</button>
+              <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void recarregarDoServidor(); }}>Recarregar</button>
               <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>Manter as minhas e salvar</button>
             </div>
           </div>
-        </div>
+        </DialogoVeil>
       )}
       {banner.count > 0 && (
         <div role="alert" style={{ background: "#fde4e1", color: "#8f1d14", padding: "8px 12px", borderRadius: 6, marginBottom: 12 }}>
@@ -335,11 +336,11 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       )}
       <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 180px", gap: 12, marginBottom: 12 }}>
         <div>
-          <FieldLabel>Código</FieldLabel>
-          <input readOnly value={form.codigo ?? "automático"} style={fieldStyle} />
+          <FieldLabel htmlFor="plano-codigo">Código</FieldLabel>
+          <input id="plano-codigo" readOnly value={form.codigo ?? "automático"} style={fieldStyle} />
         </div>
         <div>
-          <FieldLabel><span className="bb-req-label">Descrição</span></FieldLabel>
+          <FieldLabel htmlFor="plano-descricao"><span className="bb-req-label">Descrição</span></FieldLabel>
           <input id="plano-descricao" aria-required="true" value={form.descricao} onChange={(e) => set("descricao", e.target.value)} style={{ ...fieldStyle, background: "var(--bb-required)", borderColor: "var(--bb-required-border)" }} disabled={!administra} />
           {hint("descricao")}
         </div>
@@ -498,8 +499,8 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
               </select>
             </div>
           </div>
-          <FieldLabel>Observação</FieldLabel>
-          <textarea value={form.observacao} onChange={(e) => set("observacao", e.target.value)} style={{ ...fieldStyle, minHeight: 70 }} disabled={!administra} />
+          <FieldLabel htmlFor="plano-obs">Observação</FieldLabel>
+          <textarea id="plano-obs" value={form.observacao} onChange={(e) => set("observacao", e.target.value)} style={{ ...fieldStyle, minHeight: 70 }} disabled={!administra} />
           <label style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <input type="checkbox" checked={form.exigirChecklist} onChange={(e) => set("exigirChecklist", e.target.checked)} disabled={!administra} />
             Exigir checklist preenchido para fechamento da OS
@@ -669,7 +670,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
                   {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                 </select>
               )}
-              <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} style={fieldStyle} />
+              <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={fieldStyle} />
               <Btn size="sm" onClick={() => {
                 const body = form.abrangencia === "EQUIPAMENTOS"
                   ? { equipamentoIds: [novoAlvo], proximaData: novaData }

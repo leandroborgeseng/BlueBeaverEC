@@ -375,7 +375,7 @@ export function TopBar({
                 borderRadius: 99,
                 background: "var(--bb-primary, #D24100)",
                 color: "white",
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: 700,
                 display: "grid",
                 placeItems: "center",
@@ -401,10 +401,10 @@ export function TopBar({
             borderRadius: 6,
           }}
         >
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: "oklch(0.35 0.02 250)" }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: "oklch(0.35 0.02 250)" }}>
             {labelPerfil(perfil)}
           </span>
-          <span style={{ fontSize: 10, color: "oklch(0.55 0.02 250)" }}>▾</span>
+          <span style={{ fontSize: 12, color: "oklch(0.55 0.02 250)" }}>▾</span>
           <span
             style={{
               width: 32,
@@ -414,7 +414,7 @@ export function TopBar({
               color: "white",
               display: "grid",
               placeItems: "center",
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 700,
             }}
           >
@@ -498,7 +498,7 @@ export function TopBar({
                     {filterPalette(MENU_COMANDOS, q).map((item) => (
                       <Link key={item.href} href={item.href} onClick={() => setPanel(null)} style={resultLink}>
                         <strong>{item.label}</strong>
-                        <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{item.hint}</div>
+                        <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{item.hint}</div>
                       </Link>
                     ))}
                   </Section>
@@ -510,7 +510,7 @@ export function TopBar({
                         {busca.equipamentos.map((e) => (
                           <ResultBtn key={e.tag} onClick={() => abrirEquip(e)}>
                             <strong>{e.tag}</strong> — {e.nome}
-                            <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{e.setor?.nome}</div>
+                            <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{e.setor?.nome}</div>
                           </ResultBtn>
                         ))}
                       </Section>
@@ -590,7 +590,7 @@ export function TopBar({
                     <div
                       style={{
                         padding: "4px 8px 8px",
-                        fontSize: 10.5,
+                        fontSize: 12,
                         fontWeight: 800,
                         letterSpacing: "0.04em",
                         textTransform: "uppercase",
@@ -608,7 +608,7 @@ export function TopBar({
                         border: "1px solid oklch(0.87 0.008 255)",
                         borderRadius: 7,
                         padding: "7px 9px",
-                        fontSize: 12.5,
+                        fontSize: 13,
                         marginBottom: 6,
                       }}
                     />
@@ -646,7 +646,7 @@ export function TopBar({
                           }}
                         >
                           <div style={{ fontSize: 13, fontWeight: 700 }}>{a.nome}</div>
-                          <div style={{ fontSize: 11.5, color: "oklch(0.5 0.02 250)", marginTop: 1 }}>
+                          <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 1 }}>
                             {labelPerfil(a.perfil)} · {a.email}
                           </div>
                         </button>
@@ -742,7 +742,7 @@ export function TopBar({
                 recentes.map((r) => (
                   <ResultBtn key={r.id} onClick={() => abrirRecente(r)}>
                     <strong>{r.label}</strong>
-                    <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{r.hint}</div>
+                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{r.hint}</div>
                   </ResultBtn>
                 ))
               )
@@ -755,7 +755,7 @@ export function TopBar({
                 )}
                 {groupAlerts(notifs?.items ?? []).groups.map((grupo) => (
                   <section key={grupo.grupo}>
-                    <div style={{ padding: "8px 4px 4px", fontSize: 11, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+                    <div style={{ padding: "8px 4px 4px", fontSize: 12, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>
                       {grupo.grupo}
                     </div>
                     {grupo.items.map((n) => (
@@ -789,7 +789,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <div
         style={{
           padding: "6px 10px",
-          fontSize: 10.5,
+          fontSize: 12,
           fontWeight: 700,
           color: "oklch(0.5 0.02 250)",
           textTransform: "uppercase",

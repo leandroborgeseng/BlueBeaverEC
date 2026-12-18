@@ -46,7 +46,7 @@ export default function OsFilasHubPage() {
                 transition: "background 0.12s",
               }}
             >
-              <strong style={{ display: "block", fontSize: 15, marginBottom: 8 }}>{card.title}</strong>
+              <strong style={{ display: "block", fontSize: 16, marginBottom: 8 }}>{card.title}</strong>
               <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.45, color: "oklch(0.45 0.02 250)" }}>
                 {card.body}
               </p>
@@ -54,7 +54,7 @@ export default function OsFilasHubPage() {
                 style={{
                   display: "inline-block",
                   marginTop: 14,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 700,
                   color: "oklch(0.45 0.14 255)",
                 }}

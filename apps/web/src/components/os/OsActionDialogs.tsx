@@ -6,6 +6,7 @@ import { filesToAnexos } from "@/lib/os-ui";
 import { nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { useSession } from "@/lib/session";
 import type { OsDialogCtx, OsLancamento } from "./OsItemDialogs";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   BlueBtn,
   Cabecalho,
@@ -475,7 +476,7 @@ function DialogExterno({
       </Linha>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }}>
         <Linha label="Recebido em:">
-          <input type="date" value={recebidoEm} onChange={(e) => setRecebidoEm(e.target.value)} style={{ ...fld, width: 130 }} />
+          <BbDate value={recebidoEm} onChange={(iso) => setRecebidoEm(iso)} style={{ ...fld, width: 130 }} />
         </Linha>
         <span style={{ fontSize: 12 }}>Valor:</span>
         <input value={valor} onChange={(e) => setValor(e.target.value)} style={{ ...fld, width: 90, background: YELLOW }} />
@@ -489,7 +490,7 @@ function DialogExterno({
           <input type="radio" checked={orcStatus === "APROVADO"} onChange={() => setOrcStatus("APROVADO")} /> Aprovado
         </label>
         <span style={{ fontSize: 12 }}>Data:</span>
-        <input type="date" value={orcData} onChange={(e) => setOrcData(e.target.value)} style={{ ...fld, width: 130 }} />
+        <BbDate value={orcData} onChange={(iso) => setOrcData(iso)} style={{ ...fld, width: 130 }} />
       </div>
       <Linha label="Método de Apropriação de Custos:">
         <select value={metodo} onChange={(e) => setMetodo(e.target.value)} style={{ ...fld, width: 260 }}>
@@ -508,13 +509,13 @@ function DialogExterno({
           <DateHora date={concData} time={concHora} onDate={setConcData} onTime={setConcHora} />
         </Linha>
         <span style={{ fontSize: 12 }}>Garantia até:</span>
-        <input type="date" value={garantia} onChange={(e) => setGarantia(e.target.value)} style={{ ...fld, width: 130 }} />
+        <BbDate value={garantia} onChange={(iso) => setGarantia(iso)} style={{ ...fld, width: 130 }} />
         <span style={{ fontSize: 12 }}>Nota Fiscal:</span>
         <input value={nf} onChange={(e) => setNf(e.target.value)} style={{ ...fld, width: 110 }} />
         <span style={{ fontSize: 12 }}>Emissão:</span>
-        <input type="date" value={emissao} onChange={(e) => setEmissao(e.target.value)} style={{ ...fld, width: 130 }} />
+        <BbDate value={emissao} onChange={(iso) => setEmissao(iso)} style={{ ...fld, width: 130 }} />
         <span style={{ fontSize: 12 }}>Vencimento:</span>
-        <input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} style={{ ...fld, width: 130 }} />
+        <BbDate value={vencimento} onChange={(iso) => setVencimento(iso)} style={{ ...fld, width: 130 }} />
       </div>
       <Linha label="Ocorrência:">
         <Combo value={ocorrencia} onChange={setOcorrencia} options={opcoesOcorrencia} />
@@ -977,7 +978,7 @@ function DialogFoto({
         </div>
         <div>
           <Linha label="Data:" labelWidth={90}>
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ ...fld, width: 140, background: YELLOW }} />
+            <BbDate value={data} onChange={(iso) => setData(iso)} style={{ ...fld, width: 140, background: YELLOW }} aria-required={true} />
           </Linha>
           <div style={{ fontSize: 12, margin: "8px 0 4px" }}>Observação:</div>
           <textarea value={obs} onChange={(e) => setObs(e.target.value)} style={{ ...fld, width: "100%", height: 220, resize: "vertical" }} />
@@ -1176,7 +1177,7 @@ function DialogAssinatura({
             drawing.current = false;
           }}
         />
-        <span style={{ position: "absolute", left: 90, bottom: 10, color: "#c0c0c0", fontSize: 18, pointerEvents: "none" }}>
+        <span style={{ position: "absolute", left: 90, bottom: 10, color: "#c0c0c0", fontSize: 16, pointerEvents: "none" }}>
           Assinar acima
         </span>
         <div style={{ position: "absolute", left: 12, bottom: 8 }}>
@@ -1240,7 +1241,7 @@ function DialogAnexos({
       width="min(980px, 100%)"
     >
       <Cabecalho ctx={ctx} />
-      <div style={{ fontSize: 12, color: "#888", marginBottom: 6 }}>Arquivos anexados ao registro:</div>
+      <div style={{ fontSize: 12, color: "var(--bb-text-muted)", marginBottom: 6 }}>Arquivos anexados ao registro:</div>
       <div style={{ background: "white", border: "1px solid #ccc", minHeight: 220, marginBottom: 12 }}>
         {anexos.map((a) => (
           <button

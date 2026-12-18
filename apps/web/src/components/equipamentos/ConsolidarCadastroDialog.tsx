@@ -247,7 +247,7 @@ export function ConsolidarCadastroDialog({
         <FRow>
           {isModelo && (
             <FItem label="Fabricante:" grow>
-              <select value={fabId} onChange={(e) => setFabId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+              <select aria-label="Fabricante" value={fabId} onChange={(e) => setFabId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                 <option value="">Todos</option>
                 {fabs.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -292,7 +292,7 @@ export function ConsolidarCadastroDialog({
             </ZebraTable>
           )}
           {modo === "sugestoes" && grupos.length === 0 && (
-            <div style={{ padding: 16, fontSize: 13, color: "#777" }}>
+            <div style={{ padding: 16, fontSize: 13, color: "var(--bb-text-muted)" }}>
               Nenhum nome parecido. Use “Mesclar na mão”.
             </div>
           )}
@@ -388,9 +388,13 @@ export function ConsolidarCadastroDialog({
 }
 
 const acao = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "5px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
+  boxSizing: "border-box" as const,
 };

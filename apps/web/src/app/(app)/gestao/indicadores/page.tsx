@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -310,11 +311,11 @@ export default function IndicadoresPage() {
       <FilterBar>
         <div>
           <FieldLabel>De</FieldLabel>
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>
@@ -667,7 +668,7 @@ export default function IndicadoresPage() {
                 const hgt = Math.max(12, (h.valor / max) * 120);
                 return (
                   <div key={h.periodo} style={{ flex: 1, textAlign: "center" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{h.valor}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{h.valor}</div>
                     <div style={{ height: 120, alignItems: "flex-end", display: "flex" }}>
                       <div
                         style={{
@@ -679,7 +680,7 @@ export default function IndicadoresPage() {
                         title={`${h.periodo}: ${h.valor}`}
                       />
                     </div>
-                    <div style={{ fontSize: 10, color: "oklch(0.5 0.02 250)", marginTop: 4 }}>{h.periodo.slice(5)}</div>
+                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 4 }}>{h.periodo.slice(5)}</div>
                   </div>
                 );
               })}
@@ -780,4 +781,4 @@ function ListaValores({ titulo, itens }: { titulo: string; itens: Array<{ chave:
 
 const grid4 = { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, marginBottom: 8 } as const;
 const h2 = { fontSize: 16, fontWeight: 800, margin: "22px 0 12px", letterSpacing: "-0.02em" } as const;
-const nota = { fontSize: 12.5, color: "oklch(0.45 0.02 250)", lineHeight: 1.45, margin: "8px 0 12px" } as const;
+const nota = { fontSize: 13, color: "oklch(0.45 0.02 250)", lineHeight: 1.45, margin: "8px 0 12px" } as const;

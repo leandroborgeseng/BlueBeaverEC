@@ -216,7 +216,7 @@ export default function FornecedorDetalhePage() {
             {data.notas.map((n) => (
               <div key={n.id} style={{ fontSize: 13, padding: "6px 0" }}>
                 {n.texto}
-                <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>
+                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
                   {n.usuario?.nome} · {new Date(n.createdAt).toLocaleString("pt-BR")}
                 </div>
               </div>
@@ -316,7 +316,7 @@ export default function FornecedorDetalhePage() {
                 <div key={h.id} style={{ fontSize: 13, padding: "6px 0" }}>
                   <Badge>{LABEL_STATUS_ATENDIMENTO[h.status] ?? h.status}</Badge> OS{" "}
                   {h.ordemServico.codigo ?? h.ordemServico.numero} · {h.equipamento.tag}
-                  <div style={{ fontSize: 11 }}>
+                  <div style={{ fontSize: 12 }}>
                     inf. {h.custoInformado ?? "—"} · apr. {h.custoAprovado ?? "—"} · real. {h.custoRealizado ?? "—"}
                   </div>
                 </div>

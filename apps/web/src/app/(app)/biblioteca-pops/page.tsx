@@ -184,7 +184,7 @@ export default function BibliotecaPopsPage() {
                 <td style={td}>
                   <strong>{p.codigo}</strong>
                   {p.familia && (
-                    <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>POP.EC.{p.familia}</div>
+                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>POP.EC.{p.familia}</div>
                   )}
                 </td>
                 <td style={td}>
@@ -194,7 +194,7 @@ export default function BibliotecaPopsPage() {
                 </td>
                 <td style={td}>
                   <div>{p.equipamentoTitulo ?? p.titulo}</div>
-                  <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{p.titulo}</div>
+                  <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{p.titulo}</div>
                 </td>
                 <td style={td}>{formatBytes(p.tamanhoBytes)}</td>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>

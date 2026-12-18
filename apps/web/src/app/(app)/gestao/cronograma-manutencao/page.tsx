@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -243,11 +244,11 @@ export default function CronogramaManutencaoPage() {
       <FilterBar>
         <div>
           <FieldLabel>De</FieldLabel>
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Tipo</FieldLabel>
@@ -315,7 +316,7 @@ export default function CronogramaManutencaoPage() {
         <Surface style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <strong>Calendário</strong>
-            <input type="month" value={mesCal} onChange={(e) => setMesCal(e.target.value)} style={{ ...fieldStyle, width: 180 }} />
+            <BbDate mode="month" value={mesCal} onChange={(iso) => setMesCal(iso)} style={{ ...fieldStyle, width: 180 }} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, fontSize: 12 }}>
             {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
@@ -383,7 +384,7 @@ export default function CronogramaManutencaoPage() {
                 <td style={td}>
                   <Badge tone="info">{e.tipoLabel}</Badge>
                   {e.executorTipo === "EXTERNO" && (
-                    <div style={{ fontSize: 11 }}>{e.fornecedor ?? "Externo"}</div>
+                    <div style={{ fontSize: 12 }}>{e.fornecedor ?? "Externo"}</div>
                   )}
                 </td>
                 <td style={td}>
@@ -407,7 +408,7 @@ export default function CronogramaManutencaoPage() {
                 <td style={td}>
                   <Badge tone={e.status}>{e.status.replace(/_/g, " ")}</Badge>
                   {e.resultado && !e.cumpriuPlano && (
-                    <div style={{ fontSize: 11 }}>executado ≠ aprovado</div>
+                    <div style={{ fontSize: 12 }}>executado ≠ aprovado</div>
                   )}
                 </td>
                 <td style={td}>
@@ -674,7 +675,7 @@ function PlanoForm({
         )}
         <div>
           <FieldLabel>Próxima data</FieldLabel>
-          <input type="date" value={proximaData} onChange={(e) => setProximaData(e.target.value)} style={fieldStyle} />
+          <BbDate value={proximaData} onChange={(iso) => setProximaData(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Antecedência (dias)</FieldLabel>
@@ -771,7 +772,7 @@ function ReprogramarForm({
       <div style={{ display: "grid", gridTemplateColumns: "180px 1fr auto", gap: 10, alignItems: "end" }}>
         <div>
           <FieldLabel>Nova data</FieldLabel>
-          <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} style={fieldStyle} />
+          <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Motivo</FieldLabel>
