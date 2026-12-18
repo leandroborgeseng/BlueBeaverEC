@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Celula = { mes: string; total: number; ocorrencias: Array<{ itemId: string; codigo: string; data: string | null; situacao: string }> };
 type Linha = { id: string; codigo: number; descricao: string; periodicidade: string; celulas: Celula[] };
@@ -67,7 +68,7 @@ function Tela() {
             </div>
             <div>
               <FieldLabel>Mês inicial</FieldLabel>
-              <input type="month" value={inicio} onChange={(e) => setInicio(e.target.value)} style={fieldStyle} />
+              <BbDate mode="month" value={inicio} onChange={(iso) => setInicio(iso)} style={fieldStyle} />
             </div>
           </div>
           <DataTable>
@@ -113,7 +114,7 @@ function Tela() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <FieldLabel>Data inicial</FieldLabel>
-              <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} style={fieldStyle} />
+              <BbDate value={dia} onChange={(iso) => setDia(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Escala</FieldLabel>

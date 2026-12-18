@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -329,11 +330,11 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-ini">Início</FieldLabel>
-                <input id="ctr-ini" name="vigenciaInicio" type="date" required style={fieldStyle} />
+                <BbDate id="ctr-ini" name="vigenciaInicio" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-fim">Fim</FieldLabel>
-                <input id="ctr-fim" name="vigenciaFim" type="date" required style={fieldStyle} />
+                <BbDate id="ctr-fim" name="vigenciaFim" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-tags">TAGs</FieldLabel>
@@ -358,7 +359,7 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-reaj">Aniversário reajuste</FieldLabel>
-                <input id="ctr-reaj" name="dataReajuste" type="date" style={fieldStyle} />
+                <BbDate id="ctr-reaj" name="dataReajuste" style={fieldStyle} />
               </div>
               <Btn type="submit">Criar</Btn>
             </div>
@@ -428,7 +429,7 @@ export default function ContratosPage() {
                 <td style={td}>
                   <Badge tone={c.situacaoCalculada}>{c.situacaoCalculada}</Badge>
                   {c.alertaSeveridade && (
-                    <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, color: sevColor(c.alertaSeveridade) }}>
+                    <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: sevColor(c.alertaSeveridade) }}>
                       alerta {c.alertaSeveridade}d
                     </div>
                   )}
@@ -436,7 +437,7 @@ export default function ContratosPage() {
                 <td style={td}>{new Date(c.vigenciaFim).toLocaleDateString("pt-BR")}</td>
                 <td style={td}>
                   {Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>
+                  <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
                     glosas {c.totalGlosas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </div>
                 </td>
@@ -507,13 +508,10 @@ export default function ContratosPage() {
             </div>
             <div>
               <FieldLabel htmlFor="edit-fim">Vigência fim</FieldLabel>
-              <input
-                id="edit-fim"
-                type="date"
+              <BbDate id="edit-fim"
                 value={edit.vigenciaFim}
-                onChange={(e) => setEdit({ ...edit, vigenciaFim: e.target.value })}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setEdit({ ...edit, vigenciaFim: iso })}
+                style={fieldStyle} />
             </div>
             <div>
               <FieldLabel htmlFor="edit-tags">TAGs cobertas</FieldLabel>

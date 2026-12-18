@@ -626,7 +626,7 @@ export default function ConfigPage() {
                       <strong>{p.nome}</strong>
                     </td>
                     <td style={td}>
-                      <code style={{ fontSize: 11 }}>{JSON.stringify(p.permissoes)}</code>
+                      <code style={{ fontSize: 12 }}>{JSON.stringify(p.permissoes)}</code>
                     </td>
                   </tr>
                 ))

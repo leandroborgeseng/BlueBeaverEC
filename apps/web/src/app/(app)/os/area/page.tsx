@@ -8,6 +8,7 @@ import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
 import { ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
 import { SlaChip } from "@/components/os/SlaChip";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -232,11 +233,11 @@ export default function OsAreaPage() {
         </div>
         <div>
           <FieldLabel>De</FieldLabel>
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
       </FilterBar>
 

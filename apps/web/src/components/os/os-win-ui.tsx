@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { BbDate } from "@/components/ws/BbDate";
 
 export type OsDialogCtx = {
   numero: number;
@@ -19,8 +20,22 @@ export const GRAY = "var(--bb-surface-alt)";
 export const BLUE = "var(--bb-link)";
 
 export function Overlay({ onClose, children, fixed }: { onClose: () => void; children: ReactNode; fixed?: boolean }) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <div style={{ ...overlay, position: fixed ? "fixed" : "absolute", zIndex: fixed ? 80 : overlay.zIndex }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      role="presentation"
+      style={{ ...overlay, position: fixed ? "fixed" : "absolute", zIndex: fixed ? 80 : overlay.zIndex }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       {children}
     </div>
   );
@@ -90,19 +105,19 @@ export function WinForm({
         )}
         <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {extraRight}
-          {!hideSubmit && onSubmit && (
-            <button type="submit" disabled={busy} style={saveBtn}>
-              {busy ? "Salvando…" : submitLabel}
+          {!hideCancel && (
+            <button type="button" className="bb-btn" onClick={onCancel} style={cancelBtn}>
+              {cancelLabel}
             </button>
           )}
           {onSubmitAndClose && (
-            <button type="button" disabled={busy} style={saveBtn} onClick={onSubmitAndClose}>
+            <button type="button" className="bb-btn" disabled={busy} style={saveBtn} onClick={onSubmitAndClose}>
               {busy ? "Salvando…" : submitAndCloseLabel}
             </button>
           )}
-          {!hideCancel && (
-            <button type="button" onClick={onCancel} style={cancelBtn}>
-              {cancelLabel}
+          {!hideSubmit && onSubmit && (
+            <button type="submit" className="bb-btn is-primary" disabled={busy} style={primaryBtn}>
+              {busy ? "Salvando…" : submitLabel}
             </button>
           )}
         </div>
@@ -220,7 +235,7 @@ export function DateHora({
   const bg = yellow ? YELLOW : "white";
   return (
     <>
-      <input type="date" value={date} onChange={(e) => onDate(e.target.value)} style={{ ...fld, width: 130, background: bg }} />
+      <BbDate value={date} onChange={onDate} aria-label="Data" aria-required={yellow || undefined} />
       <input type="time" value={time} onChange={(e) => onTime(e.target.value)} style={{ ...fld, width: 78, background: bg, marginLeft: 4 }} />
     </>
   );
@@ -240,7 +255,7 @@ export function Historico({ titulo, count, children }: { titulo: string; count: 
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <div style={{ fontSize: 11, fontWeight: 800, color: "#333", margin: "10px 0 6px", letterSpacing: 0.2 }}>{children}</div>
+    <div style={{ fontSize: 12, fontWeight: 600, color: "var(--bb-text)", margin: "8px 0 6px" }}>{children}</div>
   );
 }
 
@@ -348,7 +363,7 @@ const footer: CSSProperties = {
   alignItems: "center",
   padding: "8px 12px",
   borderTop: "1px solid #ccc",
-  background: "#f3f3f3",
+  background: "var(--bb-surface-alt)",
   gap: 10,
 };
 
@@ -365,23 +380,28 @@ const dialogWs: CSSProperties = {
 
 export const lab: CSSProperties = { width: 168, textAlign: "right", fontSize: 12, flexShrink: 0 };
 export const fld: CSSProperties = {
-  height: 24,
-  border: "1px solid var(--aion-border-control)",
-  fontSize: 12,
-  padding: "0 6px",
-  background: "white",
+  height: "var(--bb-ctl-h)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius-s)",
+  fontSize: "var(--bb-fs-base)",
+  fontFamily: "var(--bb-font)",
+  lineHeight: 1.35,
+  padding: "0 var(--bb-pad-x)",
+  backgroundColor: "var(--bb-surface)",
+  color: "var(--bb-text)",
+  boxSizing: "border-box",
 };
 const comboBtn: CSSProperties = {
-  width: 22,
-  height: 24,
-  border: "1px solid var(--aion-border-control)",
-  background: "#f0f0f0",
-  fontSize: 9,
+  width: "var(--bb-ctl-h)",
+  height: "var(--bb-ctl-h)",
+  border: "1px solid var(--bb-border-control)",
+  backgroundColor: "var(--bb-surface)",
+  fontSize: 12,
   cursor: "default",
   flexShrink: 0,
 };
 export const radio: CSSProperties = { display: "flex", gap: 4, alignItems: "center", fontSize: 12, marginLeft: 10 };
-export const table: CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 11 };
+export const table: CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 12 };
 export const th: CSSProperties = {
   background: "var(--bb-header)",
   color: "var(--bb-text)",
@@ -391,11 +411,27 @@ export const th: CSSProperties = {
 };
 export const td: CSSProperties = { padding: "4px 6px", borderBottom: "1px solid #eee" };
 export const saveBtn: CSSProperties = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "5px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  padding: "0 12px",
+  borderRadius: "var(--bb-radius)",
+  border: "1px solid var(--bb-border-control)",
+  backgroundColor: "var(--bb-surface)",
+  color: "var(--bb-text)",
+  fontWeight: 600,
+  fontSize: "var(--bb-fs-base)",
+  fontFamily: "var(--bb-font)",
   cursor: "pointer",
+  boxSizing: "border-box",
+};
+export const primaryBtn: CSSProperties = {
+  ...saveBtn,
+  backgroundColor: "var(--bb-primary)",
+  borderColor: "var(--bb-primary)",
+  color: "#fff",
 };
 export const cancelBtn: CSSProperties = { ...saveBtn };
-export const disabledFld: CSSProperties = { ...fld, background: "#ddd" };
+export const disabledFld: CSSProperties = {
+  ...fld,
+  backgroundColor: "var(--bb-surface-sunken)",
+  color: "var(--bb-text-disabled)",
+};

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Treino = {
   id: string;
@@ -129,7 +130,7 @@ export default function TreinamentosPage() {
                 ))}
               </select>
               <input name="instrutorNome" required placeholder="Instrutor" style={fieldStyle} />
-              <input name="data" type="date" required style={fieldStyle} />
+              <BbDate name="data" required style={fieldStyle} />
               <input name="publico" placeholder="Público (setor, função…)" style={fieldStyle} />
               <select aria-label="Documento" name="documentoId" style={fieldStyle} defaultValue="">
                 <option value="">Material: documento controlado</option>

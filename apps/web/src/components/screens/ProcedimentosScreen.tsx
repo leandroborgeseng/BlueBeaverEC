@@ -172,7 +172,7 @@ export default function ProcedimentosScreen() {
         )}
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", padding: "8px 12px", flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0, fontSize: 18 }}>Procedimentos de Manutenção</h1>
+        <h1 style={{ margin: 0, fontSize: 16 }}>Procedimentos de Manutenção</h1>
         <label style={{ fontSize: 13 }}>
           Pesquisar{" "}
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar procedimento" style={{ ...campo, width: 220 }} />

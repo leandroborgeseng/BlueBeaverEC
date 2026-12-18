@@ -282,7 +282,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
   return (
     <section aria-labelledby="ed-titulo" style={{ color: TEXTO }}>
       <header style={{ position: "sticky", top: 0, zIndex: 10, background: "white", borderBottom: `1px solid ${BORDA_FORTE}`, padding: "10px 0", display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-        <h2 id="ed-titulo" style={{ margin: 0, fontSize: 18, flex: "1 1 260px", overflowWrap: "anywhere" }}>
+        <h2 id="ed-titulo" style={{ margin: 0, fontSize: 16, flex: "1 1 260px", overflowWrap: "anywhere" }}>
           {v.codigo || "SEM CÓDIGO"} – {v.tituloLaudo || det.nome} · {rotuloVersaoProcedimento(v)}
         </h2>
         <Chip v={v} />
@@ -393,7 +393,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
             </div>
             {!podeAprovar && <p style={ajuda}>Critério de aceitação: só quem tem aprovação em Laudos edita.</p>}
             <div>
-              <h3 style={{ fontSize: 15, margin: "6px 0" }}>Modelos de equipamento vinculados</h3>
+              <h3 style={{ fontSize: 16, margin: "6px 0" }}>Modelos de equipamento vinculados</h3>
               {det.modelos.length ? <ul>{det.modelos.map((m, i) => <li key={i}>{m.modelo.fabricante?.nome} · {m.modelo.nome}</li>)}</ul> : <p style={ajuda}>Nenhum. Vincule depois de publicar.</p>}
             </div>
           </div>
@@ -424,7 +424,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
               <ArvoreChecklist nos={nos} onChange={setNos} selecionado={sel} onSelecionar={setSel} somenteLeitura={ro} problemasPorItem={problemasPorItem} novoId={novoId} />
               {previa && !ro && nProblemas > 0 && (
                 <div style={{ marginTop: 12 }}>
-                  <h3 style={{ fontSize: 15 }}>Problemas ({nProblemas})</h3>
+                  <h3 style={{ fontSize: 16 }}>Problemas ({nProblemas})</h3>
                   <ul style={{ paddingLeft: 18 }}>
                     {previa.bloqueios.map((b) => <li key={b}>⛔ {b}</li>)}
                     {previa.avisos.map((a) => <li key={a}>⚠ {a}</li>)}
@@ -556,7 +556,7 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
       {dialogo && (
         <div role="dialog" aria-modal="true" aria-labelledby="pub-titulo" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "grid", placeItems: "center", zIndex: 50, padding: 12 }}>
           <div style={{ background: "white", borderRadius: 12, padding: 18, maxWidth: 560, width: "100%", maxHeight: "90vh", overflow: "auto" }}>
-            <h2 id="pub-titulo" style={{ fontSize: 18, marginTop: 0 }}>
+            <h2 id="pub-titulo" style={{ fontSize: 16, marginTop: 0 }}>
               Publicar v{v.versao} de {v.codigo} – {v.tituloLaudo}?
             </h2>
             <p>
@@ -565,13 +565,13 @@ export function ProcedimentoEditor({ procId, podePublicar, podeAprovar, onFechar
             {diff && <Diferencas d={diff} />}
             {(previa?.bloqueios.length ?? 0) > 0 && (
               <>
-                <h3 style={{ fontSize: 15 }}>Bloqueios ({previa!.bloqueios.length})</h3>
+                <h3 style={{ fontSize: 16 }}>Bloqueios ({previa!.bloqueios.length})</h3>
                 <ul id="pub-bloq">{previa!.bloqueios.map((b) => <li key={b}>⛔ {b}</li>)}</ul>
               </>
             )}
             {(previa?.avisos.length ?? 0) > 0 && (
               <>
-                <h3 style={{ fontSize: 15 }}>Avisos</h3>
+                <h3 style={{ fontSize: 16 }}>Avisos</h3>
                 <ul>{previa!.avisos.map((a) => <li key={a}>⚠ {a}</li>)}</ul>
               </>
             )}
@@ -593,7 +593,7 @@ function Diferencas({ d }: { d: { cabecalho: string[]; incluidos: string[]; remo
   const vazio = !d.cabecalho.length && !d.incluidos.length && !d.removidos.length && !d.alterados.length;
   return (
     <div style={{ border: `1px solid ${BORDA_FORTE}`, borderRadius: 8, padding: 10, margin: "8px 0" }}>
-      <h3 style={{ fontSize: 15, margin: "0 0 6px" }}>Diferenças</h3>
+      <h3 style={{ fontSize: 16, margin: "0 0 6px" }}>Diferenças</h3>
       {vazio ? <p style={{ margin: 0 }}>Sem diferenças.</p> : (
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {d.cabecalho.length > 0 && <li>Cabeçalho: {d.cabecalho.join(", ")}</li>}
@@ -638,7 +638,7 @@ function HerancaPainel({ pai, arvorePai, heranca, onChange, somenteLeitura }: {
   };
   return (
     <div style={{ marginTop: 16, border: `1px solid ${BORDA_FORTE}`, borderRadius: 10, padding: 12 }}>
-      <h3 style={{ fontSize: 15, marginTop: 0 }}>Herdado de {pai}</h3>
+      <h3 style={{ fontSize: 16, marginTop: 0 }}>Herdado de {pai}</h3>
       <p style={ajuda}>“Herdar do pai” é o padrão. Sobrescreva só o que muda neste derivado.</p>
       {itensDaArvore(arvorePai.nos).map((it) => {
         const s = sob[it.id] ?? {};

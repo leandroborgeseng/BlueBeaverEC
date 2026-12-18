@@ -388,9 +388,13 @@ export function ConsolidarCadastroDialog({
 }
 
 const acao = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "5px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
+  boxSizing: "border-box" as const,
 };

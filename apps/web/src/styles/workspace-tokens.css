@@ -68,7 +68,8 @@
   --bb-row-h: 26px;
   --bb-pad-x: 8px;
   --bb-topbar-h: 44px;
-  --bb-rail-w: 76px;
+  --bb-rail-w: 92px;
+  --bb-tab-min: 120px;
   --bb-tabs-h: 34px;
   --bb-winbar-h: 34px;
   --bb-toolbar-h: 34px;

@@ -20,6 +20,7 @@ import {
   podeProgramar,
 } from "./programa";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Opt = { id: string; nome: string };
 type Proc = { id: string; nome: string; ativo?: boolean };
@@ -669,7 +670,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
                   {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                 </select>
               )}
-              <input type="date" value={novaData} onChange={(e) => setNovaData(e.target.value)} style={fieldStyle} />
+              <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={fieldStyle} />
               <Btn size="sm" onClick={() => {
                 const body = form.abrangencia === "EQUIPAMENTOS"
                   ? { equipamentoIds: [novoAlvo], proximaData: novaData }

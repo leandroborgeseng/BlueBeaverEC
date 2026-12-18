@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { LABEL_PROPRIEDADE, type PropriedadeEquipamento } from "@aion/shared";
-import { Overlay, WinForm, Linha, fld, YELLOW, disabledFld } from "@/components/os/os-win-ui";
+import { Overlay, WinForm, fld, disabledFld } from "@/components/os/os-win-ui";
+import { BbDate } from "@/components/ws/BbDate";
 
 interface Lookup {
   id: string;
@@ -103,6 +105,7 @@ export function EquipamentoNovoDialog({
   const [busy, setBusy] = useState(false);
   const [qtd, setQtd] = useState(2);
   const [grade, setGrade] = useState<Array<{ tag: string; nSerie: string; patrimonio: string }>>([]);
+  const [faltas, setFaltas] = useState<Array<{ id: string; nome: string }>>([]);
   const [filtroDesc, setFiltroDesc] = useState("");
   const [filtroModelo, setFiltroModelo] = useState("");
   const [filtroSetor, setFiltroSetor] = useState("");
@@ -195,13 +198,16 @@ export function EquipamentoNovoDialog({
   }
 
   function validar() {
-    if (!nome.trim()) return "Informe o nome / descrição";
-    if (!descricaoId) return "Informe a descrição";
-    if (!modeloId) return "Informe o modelo";
-    if (!setorId) return "Informe a localização";
-    if (propriedade === "OUTRO" && !propriedadeOutra.trim()) return "Informe a situação (outra)";
-    if (!multiplos && !tag.trim()) return "Informe a TAG";
-    return null;
+    const itens: Array<{ id: string; nome: string }> = [];
+    if (!multiplos && !tag.trim()) itens.push({ id: "eq-tag", nome: "TAG" });
+    if (!nome.trim()) itens.push({ id: "eq-nome", nome: "Equipamento" });
+    if (!descricaoId) itens.push({ id: "eq-descricao", nome: "Descrição" });
+    if (!modeloId) itens.push({ id: "eq-modelo", nome: "Modelo" });
+    if (!setorId) itens.push({ id: "eq-local", nome: "Localização" });
+    if (propriedade === "OUTRO" && !propriedadeOutra.trim()) itens.push({ id: "eq-outra", nome: "Situação" });
+    setFaltas(itens);
+    if (!itens.length) return null;
+    return `Corrija ${itens.length} ${itens.length === 1 ? "campo" : "campos"}: ${itens.map((i) => i.nome).join(", ")}`;
   }
 
   async function salvar(fechar: boolean, e?: FormEvent) {
@@ -275,7 +281,7 @@ export function EquipamentoNovoDialog({
     <WinForm
       workspace
       title={multiplos ? "Cadastro de Múltiplos Equipamentos" : "Novo Equipamento"}
-      width="min(980px, 96vw)"
+      width="min(1120px, calc(100% - 48px))"
       onSubmit={(e) => void salvar(false, e)}
       onSubmitAndClose={() => void salvar(true)}
       onCancel={onClose}
@@ -287,277 +293,271 @@ export function EquipamentoNovoDialog({
       submitLabel="Salvar"
       submitAndCloseLabel="Salvar e Fechar"
     >
-      <div style={{ display: "flex", gap: 4, marginBottom: 10 }}>
-        <button type="button" onClick={() => setTab("geral")} style={tabBtn(tab === "geral")}>
+      <div className="bb-eq-body">
+      {faltas.length > 0 && (
+        <div className="bb-banner-erro" role="alert">
+          Corrija {faltas.length} {faltas.length === 1 ? "campo" : "campos"}:{" "}
+          {faltas.map((f, i) => (
+            <span key={f.id}>
+              {i > 0 ? ", " : ""}
+              <button type="button" onClick={() => document.getElementById(f.id)?.focus()}>
+                {f.nome}
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="bb-eq-tabs" role="tablist" aria-label="Seções do equipamento">
+        <button type="button" role="tab" aria-selected={tab === "geral"} className={`bb-eq-tab${tab === "geral" ? " is-on" : ""}`} onClick={() => setTab("geral")}>
           Geral
         </button>
-        <button type="button" onClick={() => setTab("obs")} style={tabBtn(tab === "obs")}>
+        <button type="button" role="tab" aria-selected={tab === "obs"} className={`bb-eq-tab${tab === "obs" ? " is-on" : ""}`} onClick={() => setTab("obs")}>
           Observação
         </button>
       </div>
 
       {tab === "geral" && (
-        <>
-          {multiplos && <div style={sec}>Informações Gerais</div>}
-          <Linha label="Situação:">
-            <select aria-label="Situação"
-              value={propriedade}
-              onChange={(e) => setPropriedade(e.target.value as PropriedadeEquipamento)}
-              style={{ ...fld, width: 200 }}
-            >
-              {(Object.keys(LABEL_PROPRIEDADE) as PropriedadeEquipamento[]).map((k) => (
-                <option key={k} value={k}>
-                  {LABEL_PROPRIEDADE[k]}
-                </option>
-              ))}
-            </select>
-            {propriedade === "OUTRO" && (
-              <input
-                value={propriedadeOutra}
-                onChange={(e) => setPropriedadeOutra(e.target.value)}
-                placeholder="Qual?"
-                style={{ ...fld, width: 180, marginLeft: 8, background: YELLOW }}
-              />
-            )}
-          </Linha>
-          <Linha label="Descrição:">
+        <div className="bb-eq-grid">
+          <h2 className="bb-section-title">Identificação</h2>
+          {!multiplos && (
+            <label className="bb-field-stack bb-span-3">
+              <span className="bb-label bb-req-label">TAG</span>
+              <input id="eq-tag" aria-required="true" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Ex.: ZZ-0001" className="bb-field" style={fld} />
+            </label>
+          )}
+          <label className={`bb-field-stack ${multiplos ? "bb-span-6" : "bb-span-6"}`}>
+            <span className="bb-label bb-req-label">Equipamento</span>
             <input
-              value={filtroDesc}
-              onChange={(e) => setFiltroDesc(e.target.value)}
-              placeholder="Filtrar…"
-              style={{ ...fld, width: 110 }}
-            />
-            <select aria-label="Descrição"
-              value={descricaoId}
-              onChange={(e) => aplicarDescricao(e.target.value)}
-              style={{ ...fld, flex: 1, background: YELLOW }}
-            >
-              <option value="">Selecione…</option>
-              {planosVis.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                </option>
-              ))}
-              {descricaoId && !planosVis.some((p) => p.id === descricaoId) && (
-                <option value={descricaoId}>{planos.find((p) => p.id === descricaoId)?.nome}</option>
-              )}
-            </select>
-          </Linha>
-          <Linha label="Nome:">
-            <input
+              id="eq-nome"
+              aria-required="true"
               value={nome}
               onChange={(e) => {
                 setNomeManual(true);
                 setNome(e.target.value);
               }}
-              style={{ ...fld, flex: 1, background: YELLOW }}
+              placeholder="Ex.: Bomba de infusão"
+              className="bb-field"
+              style={fld}
             />
-          </Linha>
-          <Linha label="Modelo:">
-            <input
-              value={filtroModelo}
-              onChange={(e) => setFiltroModelo(e.target.value)}
-              placeholder="Filtrar…"
-              style={{ ...fld, width: 110 }}
-            />
-            <select aria-label="Modelo"
-              value={modeloId}
-              onChange={(e) => aplicarModelo(e.target.value)}
-              style={{ ...fld, flex: 1, background: YELLOW }}
-            >
-              <option value="">Selecione…</option>
-              {modelosVis.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nome} — {m.fabricante.nome}
-                </option>
-              ))}
-              {modeloId && !modelosVis.some((m) => m.id === modeloId) && modelo && (
-                <option value={modeloId}>
-                  {modelo.nome} — {modelo.fabricante.nome}
-                </option>
-              )}
-            </select>
-            <span style={{ fontSize: 12, marginLeft: 8 }}>Fabricante:</span>
-            <input value={fabricanteNome} readOnly style={{ ...disabledFld, width: 200 }} />
-          </Linha>
-          <Linha label={verValores ? "Valor de Substituição:" : "Reg. ANVISA:"}>
-            {verValores && (
-              <input value={valorSubst} onChange={(e) => setValorSubst(e.target.value)} style={{ ...fld, width: 120 }} />
-            )}
-            {verValores && <span style={{ fontSize: 12, marginLeft: 12 }}>Reg. ANVISA:</span>}
-            <input value={registroAnvisa} onChange={(e) => setRegistroAnvisa(e.target.value)} style={{ ...fld, width: 140 }} />
-            <span style={{ fontSize: 12, marginLeft: 12 }}>Validade:</span>
-            <input type="date" value={validadeAnvisa} onChange={(e) => setValidadeAnvisa(e.target.value)} style={{ ...fld, width: 140 }} />
-          </Linha>
-          <Linha label="Criticidade:">
-            <select aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value as CriticidadeEq | "")} style={{ ...fld, width: 160 }}>
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Criticidade</span>
+            <select id="eq-criticidade" aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value as CriticidadeEq | "")} className="bb-field" style={fld}>
               {CRIT.map((c) => (
                 <option key={c.id || "n"} value={c.id}>
                   {c.nome}
                 </option>
               ))}
             </select>
-          </Linha>
-          <Linha label="Setor:">
-            <select aria-label="Setor"
-              value={setorAreaId}
-              onChange={(e) => {
-                setSetorAreaId(e.target.value);
-                setSetorId("");
-              }}
-              style={{ ...fld, flex: 1 }}
-            >
-              <option value="">Todos</option>
-              {setorAreas.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
-              ))}
-            </select>
-          </Linha>
-          <Linha label="Localização:">
-            <input
-              value={filtroSetor}
-              onChange={(e) => setFiltroSetor(e.target.value)}
-              placeholder="Filtrar…"
-              style={{ ...fld, width: 110 }}
-            />
-            <select aria-label="Localização" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...fld, flex: 1, background: YELLOW }}>
+          </label>
+
+          <h2 className="bb-section-title">Classificação</h2>
+          <label className="bb-field-stack bb-span-4">
+            <span className="bb-label bb-req-label">Descrição</span>
+            <input aria-label="Filtrar descrição" value={filtroDesc} onChange={(e) => setFiltroDesc(e.target.value)} placeholder="Ex.: bomba" className="bb-field" style={{ ...fld, marginBottom: 4 }} />
+            <select id="eq-descricao" aria-label="Descrição" aria-required="true" value={descricaoId} onChange={(e) => aplicarDescricao(e.target.value)} className="bb-field" style={fld}>
               <option value="">Selecione…</option>
-              {setoresVis.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
+              {planosVis.map((p) => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
               ))}
-              {setorId && !setoresVis.some((s) => s.id === setorId) && (
-                <option value={setorId}>{setores.find((s) => s.id === setorId)?.nome}</option>
-              )}
             </select>
-          </Linha>
-          <Linha label="Loc. física:">
-            <input value={localizacao} onChange={(e) => setLocalizacao(e.target.value)} placeholder="Sala, leito…" style={{ ...fld, flex: 1 }} />
-          </Linha>
+          </label>
+          <label className="bb-field-stack bb-span-4">
+            <span className="bb-label bb-req-label">Modelo</span>
+            <input aria-label="Filtrar modelo" value={filtroModelo} onChange={(e) => setFiltroModelo(e.target.value)} placeholder="Ex.: Infusomat" className="bb-field" style={{ ...fld, marginBottom: 4 }} />
+            <select id="eq-modelo" aria-label="Modelo" aria-required="true" value={modeloId} onChange={(e) => aplicarModelo(e.target.value)} className="bb-field" style={fld}>
+              <option value="">Selecione…</option>
+              {modelosVis.map((m) => (
+                <option key={m.id} value={m.id}>{m.nome} — {m.fabricante.nome}</option>
+              ))}
+            </select>
+          </label>
+          <label className="bb-field-stack bb-span-4">
+            <span className="bb-label bb-req-label">Fabricante</span>
+            <input aria-label="Fabricante" value={fabricanteNome} readOnly className="bb-field" style={disabledFld} />
+          </label>
           {!multiplos && (
-            <Linha label="TAG:">
-              <input
-                value={tag}
-                onChange={(e) => setTag(e.target.value)}
-                placeholder="Selecione a localização"
-                style={{ ...fld, width: 180, fontWeight: 700 }}
-              />
-              <span style={{ fontSize: 12, marginLeft: 12 }}>Nº Série:</span>
-              <input value={nSerie} onChange={(e) => setNSerie(e.target.value)} style={{ ...fld, width: 160 }} />
-              <span style={{ fontSize: 12, marginLeft: 12 }}>Patrimônio:</span>
-              <input value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} style={{ ...fld, width: 140 }} />
-            </Linha>
+            <>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Nº Série</span>
+                <input aria-label="Número de série" value={nSerie} onChange={(e) => setNSerie(e.target.value)} placeholder="Ex.: SN-1000" className="bb-field" style={fld} />
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Patrimônio</span>
+                <input aria-label="Patrimônio" value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} placeholder="Ex.: 45021" className="bb-field" style={fld} />
+              </label>
+            </>
           )}
-          <Linha label="Centro de Custo:">
-            <select aria-label="Centro de Custo" value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} style={{ ...fld, width: 280 }}>
-              <option value="">&lt;Nenhum&gt;</option>
-              {centros.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.codigo ? `${c.codigo} — ${c.nome}` : c.nome}
-                </option>
+
+          <h2 className="bb-section-title">Localização</h2>
+          <div className="bb-field-stack bb-span-6" style={{ gap: 8 }}>
+            <label className="bb-field-stack">
+              <span className="bb-label">Setor</span>
+              <select aria-label="Setor" value={setorAreaId} onChange={(e) => { setSetorAreaId(e.target.value); setSetorId(""); }} className="bb-field" style={fld}>
+                <option value="">Todos</option>
+                {setorAreas.map((s) => (
+                  <option key={s.id} value={s.id}>{s.nome}</option>
+                ))}
+              </select>
+            </label>
+            <label className="bb-field-stack">
+              <span className="bb-label bb-req-label">Localização</span>
+              <input aria-label="Filtrar localização" value={filtroSetor} onChange={(e) => setFiltroSetor(e.target.value)} placeholder="Ex.: UTI" className="bb-field" style={{ ...fld, marginBottom: 4 }} />
+              <select id="eq-local" aria-label="Localização" aria-required="true" value={setorId} onChange={(e) => setSetorId(e.target.value)} className="bb-field" style={fld}>
+                <option value="">Selecione…</option>
+                {setoresVis.map((s) => (
+                  <option key={s.id} value={s.id}>{s.nome}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="bb-field-stack bb-span-6">
+            <span className="bb-label">Centro de Custo</span>
+            {centros.length === 0 ? (
+              <>
+                <select aria-label="Centro de Custo" disabled className="bb-field" style={disabledFld}>
+                  <option>Nenhum centro de custo cadastrado</option>
+                </select>
+                <Link href="/cadastros" style={{ fontSize: 12, marginTop: 4 }}>Cadastrar</Link>
+              </>
+            ) : (
+              <select id="eq-centro" aria-label="Centro de Custo" value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} className="bb-field" style={fld}>
+                <option value="">&lt;Nenhum&gt;</option>
+                {centros.map((c) => (
+                  <option key={c.id} value={c.id}>{c.codigo ? `${c.codigo} — ${c.nome}` : c.nome}</option>
+                ))}
+              </select>
+            )}
+          </label>
+          <label className="bb-field-stack bb-span-6">
+            <span className="bb-label">Localização física</span>
+            <input aria-label="Localização física" value={localizacao} onChange={(e) => setLocalizacao(e.target.value)} placeholder="Ex.: Sala 2, leito 4" className="bb-field" style={fld} />
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Situação</span>
+            <select id="eq-situacao" aria-label="Situação" value={propriedade} onChange={(e) => setPropriedade(e.target.value as PropriedadeEquipamento)} className="bb-field" style={fld}>
+              {(Object.keys(LABEL_PROPRIEDADE) as PropriedadeEquipamento[]).map((k) => (
+                <option key={k} value={k}>{LABEL_PROPRIEDADE[k]}</option>
               ))}
             </select>
-          </Linha>
-          <Linha label="Fornecedor:">
-            <select aria-label="Fornecedor" value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} style={{ ...fld, flex: 1 }}>
+          </label>
+          {propriedade === "OUTRO" && (
+            <label className="bb-field-stack bb-span-3">
+              <span className="bb-label bb-req-label">Qual situação</span>
+              <input id="eq-outra" aria-required="true" aria-label="Situação informada" value={propriedadeOutra} onChange={(e) => setPropriedadeOutra(e.target.value)} placeholder="Ex.: Comodato de teste" className="bb-field" style={fld} />
+            </label>
+          )}
+          <label className="bb-field-stack bb-span-6">
+            <span className="bb-label">Fornecedor</span>
+            <select aria-label="Fornecedor" value={fornecedorId} onChange={(e) => setFornecedorId(e.target.value)} className="bb-field" style={fld}>
               <option value="">&lt;Nenhum&gt;</option>
               {fornecedores.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.nome}
-                </option>
+                <option key={f.id} value={f.id}>{f.nome}</option>
               ))}
             </select>
-          </Linha>
-          <Linha label={verValores ? "Valor de Aquisição:" : "Datas:"}>
-            {verValores && (
-              <input value={valorAq} onChange={(e) => setValorAq(e.target.value)} style={{ ...fld, width: 120 }} />
-            )}
-            <span style={{ fontSize: 12, marginLeft: verValores ? 12 : 0 }}>Aquisição:</span>
-            <input type="date" value={dataAquisicao} onChange={(e) => setDataAquisicao(e.target.value)} style={{ ...fld, width: 140 }} />
-            <span style={{ fontSize: 12, marginLeft: 12 }}>Instalação:</span>
-            <input type="date" value={dataInstalacao} onChange={(e) => setDataInstalacao(e.target.value)} style={{ ...fld, width: 140 }} />
-          </Linha>
-          <Linha label="Garantia:">
-            <input type="date" value={garantiaInicio} onChange={(e) => setGarantiaInicio(e.target.value)} style={{ ...fld, width: 140 }} />
-            <span style={{ fontSize: 12 }}>até</span>
-            <input type="date" value={garantiaFim} onChange={(e) => setGarantiaFim(e.target.value)} style={{ ...fld, width: 140 }} />
-          </Linha>
+          </label>
+
+          <h2 className="bb-section-title">Registro ANVISA</h2>
+          <label className="bb-field-stack bb-span-4">
+            <span className="bb-label">Reg. ANVISA</span>
+            <input aria-label="Registro ANVISA" value={registroAnvisa} onChange={(e) => setRegistroAnvisa(e.target.value)} placeholder="Ex.: 80123450001" className="bb-field" style={fld} />
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Validade</span>
+            <BbDate id="eq-validade" aria-label="Validade ANVISA" value={validadeAnvisa} onChange={setValidadeAnvisa} />
+          </label>
+          <label className="bb-field-stack bb-span-5">
+            <span className="bb-label">Fabricante no registro</span>
+            <input aria-label="Fabricante no registro ANVISA" value={fabricanteNome} readOnly className="bb-field" style={disabledFld} />
+          </label>
+
+          <h2 className="bb-section-title">Datas e garantia</h2>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Aquisição</span>
+            <BbDate aria-label="Data de aquisição" value={dataAquisicao} onChange={setDataAquisicao} />
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Instalação</span>
+            <BbDate aria-label="Data de instalação" value={dataInstalacao} onChange={setDataInstalacao} />
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Garantia início</span>
+            <BbDate aria-label="Início da garantia" value={garantiaInicio} onChange={setGarantiaInicio} />
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Garantia fim</span>
+            <BbDate aria-label="Fim da garantia" value={garantiaFim} onChange={setGarantiaFim} />
+          </label>
+
+          {verValores && (
+            <>
+              <h2 className="bb-section-title">Valores</h2>
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">Valor de aquisição</span>
+                <input aria-label="Valor de aquisição" value={valorAq} onChange={(e) => setValorAq(e.target.value)} className="bb-field bb-num" style={fld} />
+              </label>
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">Valor de substituição</span>
+                <input aria-label="Valor de substituição" value={valorSubst} onChange={(e) => setValorSubst(e.target.value)} className="bb-field bb-num" style={fld} />
+              </label>
+            </>
+          )}
 
           {multiplos && (
             <>
-              <div style={sec}>Informações Específicas</div>
-              <Linha label="Quantidade:">
-                <input
-                  type="number"
-                  min={1}
-                  max={40}
-                  value={qtd}
-                  onChange={(e) => setQtd(Number(e.target.value))}
-                  style={{ ...fld, width: 70, background: YELLOW }}
-                />
-                <button type="button" onClick={gerarGrade} style={gradeBtn}>
-                  Gerar grade
-                </button>
-                <span style={{ fontSize: 12, marginLeft: 8 }}>TAG inicial:</span>
-                <input value={tag} onChange={(e) => setTag(e.target.value)} style={{ ...fld, width: 160 }} />
-              </Linha>
+              <h2 className="bb-section-title">Múltiplos</h2>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label bb-req-label">Quantidade</span>
+                <input aria-label="Quantidade" type="number" min={1} max={40} value={qtd} onChange={(e) => setQtd(Number(e.target.value))} className="bb-field" style={fld} />
+              </label>
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">TAG inicial</span>
+                <input aria-label="TAG inicial" value={tag} onChange={(e) => setTag(e.target.value)} className="bb-field" style={fld} />
+              </label>
+              <div className="bb-field-stack bb-span-3">
+                <span className="bb-label" aria-hidden="true">&nbsp;</span>
+                <button type="button" className="bb-btn" onClick={gerarGrade}>Gerar grade</button>
+              </div>
               {grade.length > 0 && (
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, background: "white" }}>
-                  <thead>
-                    <tr>
-                      <th style={th}>TAG</th>
-                      <th style={th}>Nº Série</th>
-                      <th style={th}>Patrimônio</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {grade.map((r, i) => (
-                      <tr key={i}>
-                        <td style={td}>
-                          <input
-                            value={r.tag}
-                            onChange={(e) =>
-                              setGrade((g) => g.map((x, j) => (j === i ? { ...x, tag: e.target.value } : x)))
-                            }
-                            style={{ ...fld, width: "100%" }}
-                          />
-                        </td>
-                        <td style={td}>
-                          <input
-                            value={r.nSerie}
-                            onChange={(e) =>
-                              setGrade((g) => g.map((x, j) => (j === i ? { ...x, nSerie: e.target.value } : x)))
-                            }
-                            style={{ ...fld, width: "100%" }}
-                          />
-                        </td>
-                        <td style={td}>
-                          <input
-                            value={r.patrimonio}
-                            onChange={(e) =>
-                              setGrade((g) => g.map((x, j) => (j === i ? { ...x, patrimonio: e.target.value } : x)))
-                            }
-                            style={{ ...fld, width: "100%" }}
-                          />
-                        </td>
+                <div className="bb-span-12">
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead>
+                      <tr>
+                        <th style={thGrade}>TAG</th>
+                        <th style={thGrade}>Nº Série</th>
+                        <th style={thGrade}>Patrimônio</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {grade.map((r, i) => (
+                        <tr key={r.tag || i}>
+                          <td style={tdGrade}>
+                            <input aria-label={`TAG ${i + 1}`} value={r.tag} onChange={(e) => setGrade((g) => g.map((x, j) => (j === i ? { ...x, tag: e.target.value } : x)))} className="bb-field" style={fld} />
+                          </td>
+                          <td style={tdGrade}>
+                            <input aria-label={`Número de série ${i + 1}`} value={r.nSerie} onChange={(e) => setGrade((g) => g.map((x, j) => (j === i ? { ...x, nSerie: e.target.value } : x)))} className="bb-field" style={fld} />
+                          </td>
+                          <td style={tdGrade}>
+                            <input aria-label={`Patrimônio ${i + 1}`} value={r.patrimonio} onChange={(e) => setGrade((g) => g.map((x, j) => (j === i ? { ...x, patrimonio: e.target.value } : x)))} className="bb-field" style={fld} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </>
           )}
-        </>
+        </div>
       )}
 
       {tab === "obs" && (
-        <Linha label="Observação:" align="start">
-          <textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} rows={8} style={{ ...fld, height: "auto", flex: 1, padding: 8 }} />
-        </Linha>
+        <label className="bb-field-stack">
+          <span className="bb-label">Observação</span>
+          <textarea aria-label="Observação" value={observacao} onChange={(e) => setObservacao(e.target.value)} rows={8} placeholder="Ex.: recebido sem manual" className="bb-field" style={{ ...fld, width: "100%" }} />
+        </label>
       )}
+      </div>
     </WinForm>
   );
 }
@@ -578,40 +578,12 @@ export function EquipamentoNovoOverlay({
   );
 }
 
-function tabBtn(active: boolean): CSSProperties {
-  return {
-    border: "1px solid #bbb",
-    background: active ? "white" : "#ddd",
-    padding: "4px 12px",
-    fontSize: 12,
-    fontWeight: active ? 700 : 500,
-    cursor: "pointer",
-  };
-}
-
-const sec: CSSProperties = {
-  fontSize: 11,
-  fontWeight: 700,
-  color: "#555",
-  margin: "4px 0 8px",
-  paddingBottom: 4,
-  borderBottom: "1px solid #ccc",
-};
-
-const gradeBtn: CSSProperties = {
-  marginLeft: 8,
-  height: 24,
-  padding: "0 10px",
-  fontSize: 12,
-  border: "1px solid #888",
-  background: "#f3f3f3",
-  cursor: "pointer",
-};
-
-const th: CSSProperties = {
-  background: "#7a7a7a",
-  color: "white",
+const thGrade: CSSProperties = {
+  background: "var(--bb-header)",
+  color: "var(--bb-text)",
   textAlign: "left",
-  padding: "4px 6px",
+  padding: "4px 8px",
+  fontSize: 12,
+  fontWeight: 600,
 };
-const td: CSSProperties = { padding: 4, borderBottom: "1px solid #eee" };
+const tdGrade: CSSProperties = { padding: 4, borderBottom: "1px solid var(--bb-border)" };

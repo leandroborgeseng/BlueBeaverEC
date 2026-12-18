@@ -8,6 +8,7 @@ import { podeProgramar } from "@/components/planos/programa";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { chipsFrom, gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -530,15 +531,16 @@ export default function PlanosManutencaoScreen() {
                         <td style={td}>{i.procedimento?.nome ?? "—"}</td>
                         <td style={td}>
                           {programa ? (
-                            <input
-                              type="date"
-                              defaultValue={i.proximaData ?? ""}
+                            <BbDate
+                              aria-label={`Próxima data de ${i.codigo}`}
+                              value={(i.proximaData ?? "").slice(0, 10)}
                               style={fieldStyle}
-                              onBlur={(e) => {
-                                if (e.target.value && e.target.value !== i.proximaData) {
+                              onChange={(iso) => {
+                                const atual = (i.proximaData ?? "").slice(0, 10);
+                                if (iso && iso !== atual) {
                                   void api(`/planos-manutencao/${detalhe.id}/itens/${i.id}`, {
                                     method: "PATCH",
-                                    body: JSON.stringify({ proximaData: e.target.value }),
+                                    body: JSON.stringify({ proximaData: iso }),
                                   }).then(() => setSel(detalhe.id));
                                 }
                               }}

@@ -277,7 +277,7 @@ export default function DashboardPage() {
         <Panel
           title="Ordens de Serviço recentes"
           action={
-            <Link href="/os" style={{ fontSize: 12.5, fontWeight: 600 }}>
+            <Link href="/os" style={{ fontSize: 13, fontWeight: 600 }}>
               Ver todas →
             </Link>
           }

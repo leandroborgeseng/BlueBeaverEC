@@ -165,7 +165,7 @@ export function EquipLookup({
 
   return (
     <div className="bb-lookup-wrap">
-    <div className={`bb-lookup${ocupado ? " is-busy" : ""}`} aria-busy={ocupado}>
+    <div className={`bb-lookup${ocupado ? " is-busy" : ""}${required ? " is-required" : ""}`} aria-busy={ocupado}>
       <input
         name={name}
         className="bb-lookup-code"
@@ -175,8 +175,9 @@ export function EquipLookup({
         aria-expanded={aberto}
         value={codigo}
         required={required}
+        aria-required={required || undefined}
         disabled={disabled}
-        placeholder="Código"
+        placeholder="Ex.: ZZ-0001"
         autoComplete="off"
         onFocus={() => {
           setRecentes(lerRecentes());
@@ -203,6 +204,7 @@ export function EquipLookup({
         aria-controls={listId}
         aria-expanded={aberto}
         value={descricao}
+        aria-required={required || undefined}
         disabled={disabled}
         placeholder="Digite código ou nome"
         autoComplete="off"
@@ -231,7 +233,14 @@ export function EquipLookup({
           if (q.trim().length >= 2) agendar(q);
         }}
       >
-        {ocupado ? "…" : "⌕"}
+        {ocupado ? (
+          "…"
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M10.4 10.4 13.5 13.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        )}
       </button>
       {aberto && visiveis.length > 0 && (
         <ul id={listId} className="bb-lookup-list" role="listbox" aria-label="Sugestões de equipamento">

@@ -203,7 +203,7 @@ export default function LaudosPage() {
                 <td style={td}>
                   <Badge tone={l.resultado === "APROVADO" ? "success" : "warning"}>{l.resultado}</Badge>
                   {l.statusDocumento && (
-                    <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{l.statusDocumento}</div>
+                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{l.statusDocumento}</div>
                   )}
                 </td>
                 <td style={td}>{l.responsavelTecnico?.nome ?? "—"}</td>

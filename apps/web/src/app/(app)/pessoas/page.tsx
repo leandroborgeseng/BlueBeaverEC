@@ -287,7 +287,7 @@ export default function PessoasPage() {
                         {c.cargo ? ` · ${c.cargo}` : ""}
                       </div>
                       {c.competenciasVencidas.length > 0 && (
-                        <div style={{ fontSize: 11, color: "oklch(0.55 0.12 75)", marginTop: 4, fontWeight: 600 }}>
+                        <div style={{ fontSize: 12, color: "oklch(0.55 0.12 75)", marginTop: 4, fontWeight: 600 }}>
                           Cert. vencida: {c.competenciasVencidas.map((x) => x.nome).join(", ")}
                         </div>
                       )}

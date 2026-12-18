@@ -47,6 +47,17 @@ interface Plano extends Named {
 }
 
 export type CadastroTab = "fabricantes" | "modelos" | "setores" | "localizacoes" | "planos" | "fornecedores";
+
+const consultasFechadas = new Set<string>();
+
+function chaveConsulta(tab: string, id: string) {
+  return `${tab}:${id}`;
+}
+
+/** Testes: o modal Consultar fechado não pode reabrir ao remontar a aba. */
+export function resetConsultasFechadas() {
+  consultasFechadas.clear();
+}
 type DialogKind = "novo" | "alterar" | "consultar" | "consolidar-modelos" | "consolidar-fabricantes";
 export const TAB_KEYS: CadastroTab[] = ["fabricantes", "modelos", "setores", "localizacoes", "planos", "fornecedores"];
 
@@ -124,12 +135,25 @@ export function CadastrosScreen({
     void reload();
   }, []);
 
+  const fecharDialogo = useCallback(() => {
+    if (registroId) consultasFechadas.add(chaveConsulta(tab, registroId));
+    setDialog(null);
+  }, [registroId, tab]);
+
+  const abrirDialogo = useCallback(
+    (kind: DialogKind) => {
+      if (kind === "consultar" && registroId) consultasFechadas.delete(chaveConsulta(tab, registroId));
+      setDialog(kind);
+    },
+    [registroId, tab],
+  );
+
   useEffect(() => {
     setQ("");
     setMsg(null);
     if (registroId) {
       setSelectedId(registroId);
-      setDialog("consultar");
+      setDialog(consultasFechadas.has(chaveConsulta(tab, registroId)) ? null : "consultar");
     } else {
       setSelectedId(null);
       setDialog(null);
@@ -183,8 +207,9 @@ export function CadastrosScreen({
 
   const onF2 = useCallback(() => {
     if (!selectedId) return;
-    setDialog(podeAlterar ? "alterar" : "consultar");
-  }, [podeAlterar, selectedId]);
+    if (podeAlterar) setDialog("alterar");
+    else abrirDialogo("consultar");
+  }, [podeAlterar, selectedId, abrirDialogo]);
   useListF2(abaKey, onF2);
 
   async function createNamed(path: string, body: Record<string, unknown>, e: FormEvent<HTMLFormElement>) {
@@ -221,10 +246,11 @@ export function CadastrosScreen({
           if (next >= 0) setSelectedId(lista[next].id);
         } else if (action === "grade-alterar" && selectedId) {
           e.preventDefault();
-          setDialog(podeAlterar ? "alterar" : "consultar");
+          if (podeAlterar) setDialog("alterar");
+          else abrirDialogo("consultar");
         } else if (action === "grade-consultar" && selectedId) {
           e.preventDefault();
-          setDialog("consultar");
+          abrirDialogo("consultar");
         }
       }}
     >
@@ -256,7 +282,7 @@ export function CadastrosScreen({
                 Alterar
               </ToolBtn>
             )}
-            <ToolBtn disabled={!selectedId} title={selectedId ? "Consultar" : "Selecione um registro na grade"} onClick={() => selectedId && setDialog("consultar")}>
+            <ToolBtn disabled={!selectedId} title={selectedId ? "Consultar" : "Selecione um registro na grade"} onClick={() => selectedId && abrirDialogo("consultar")}>
               Consultar
             </ToolBtn>
             <ToolBtn disabled={!selectedId} title={selectedId ? "Log" : "Selecione um registro na grade"} onClick={() => abrirPainel("log")}>
@@ -402,7 +428,7 @@ export function CadastrosScreen({
                 className={m.id === selectedId ? "is-sel" : undefined}
                 style={zebraRow(i, m.id === selectedId)}
                 onClick={() => setSelectedId(m.id)}
-                onDoubleClick={() => setDialog("consultar")}
+                onDoubleClick={() => abrirDialogo("consultar")}
               >
                 <td style={td}>{String(i + 1).padStart(4, "0")}</td>
                 <td style={td}>{m.nome}</td>
@@ -467,7 +493,7 @@ export function CadastrosScreen({
                 className={s.id === selectedId ? "is-sel" : undefined}
                 style={zebraRow(i, s.id === selectedId)}
                 onClick={() => setSelectedId(s.id)}
-                onDoubleClick={() => setDialog("consultar")}
+                onDoubleClick={() => abrirDialogo("consultar")}
               >
                 <td style={td}>
                   <Link href={`/fornecedores/${s.id}`} style={{ color: "inherit", textDecoration: "none", fontWeight: 600 }}>
@@ -694,8 +720,8 @@ export function CadastrosScreen({
         </Overlay>
       )}
       {dialog === "consultar" && selectedId && (
-        <Overlay onClose={() => setDialog(null)} fixed>
-          <WinForm title={`Consultar — ${selecionado?.nome ?? "registro"}`} width="min(440px, 96vw)" onCancel={() => setDialog(null)} showContinuar={false} hideSubmit>
+        <Overlay onClose={fecharDialogo} fixed>
+          <WinForm title={`Consultar — ${selecionado?.nome ?? "registro"}`} width="min(440px, 96vw)" onCancel={fecharDialogo} showContinuar={false} hideSubmit>
             <dl style={{ margin: 0, fontSize: 13 }}>
               {linhasConsulta(tab, {
                 fabricantes,
@@ -829,7 +855,7 @@ function PlanosTree({
               <span style={{ color: "#888" }}>▤</span>
               <span>
                 {i + 1} — {p.nome}
-                <span style={{ color: "#777", marginLeft: 8, fontSize: 11 }}>
+                <span style={{ color: "#777", marginLeft: 8, fontSize: 12 }}>
                   {p.criticidade}
                   {p._count?.equipamentos != null ? ` · ${p._count.equipamentos} eq.` : ""}
                 </span>
@@ -952,9 +978,13 @@ function Campo({
 
 const lab = { display: "block", fontSize: 12, marginBottom: 4 } as const;
 const saveBtn = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "5px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
+  boxSizing: "border-box" as const,
 };

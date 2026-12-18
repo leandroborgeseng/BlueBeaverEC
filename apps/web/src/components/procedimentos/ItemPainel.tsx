@@ -122,7 +122,7 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
             Aplicar correção do padrão (desligada por padrão)
           </label>
           {(it.regra ?? "DIRETA") === "CONSIDERANDO_U" && !liberaConsiderandoU(it) && <p style={ajuda}>⛔ {MSG_B10}</p>}
-          <h4 style={{ margin: "6px 0 0", fontSize: 15 }}>Componentes de incerteza</h4>
+          <h4 style={{ margin: "6px 0 0", fontSize: 16 }}>Componentes de incerteza</h4>
           {(it.componentes ?? []).map((c, i) => (
             <div key={`${c.nome}-${i}`} style={grade}>
               <div><label htmlFor={`${id}-cn${i}`} style={rotulo}>Nome</label><input id={`${id}-cn${i}`} style={campo} value={c.nome} disabled={ro} onChange={(e) => setComp(i, { nome: e.target.value })} /></div>
@@ -137,7 +137,7 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
           ))}
           {!ro && <button type="button" style={botao()} onClick={() => set({ componentes: [...(it.componentes ?? []), { nome: "", valor: 0, distribuicao: "RETANGULAR" }] })}>+ Componente</button>}
 
-          <h4 style={{ margin: "6px 0 0", fontSize: 15 }}>Pontos</h4>
+          <h4 style={{ margin: "6px 0 0", fontSize: 16 }}>Pontos</h4>
           {(it.pontos ?? []).map((p, i) => (
             <fieldset key={p.id} style={{ border: "1px solid oklch(0.85 0.01 250)", borderRadius: 8, padding: 12, display: "grid", gap: 10 }}>
               <legend style={{ fontWeight: 700, fontSize: 14 }}>Ponto {i + 1}: {p.nominal} {it.unidade}</legend>
@@ -182,7 +182,7 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
 
       {it.tipo === "QUALITATIVA" && (
         <>
-          <h4 style={{ margin: 0, fontSize: 15 }}>Subitens (Passa / Falha / N/A)</h4>
+          <h4 style={{ margin: 0, fontSize: 16 }}>Subitens (Passa / Falha / N/A)</h4>
           {(it.subitens ?? []).map((s, i) => (
             <div key={s.id} style={grade}>
               <div><label htmlFor={`${id}-s${i}`} style={rotulo}>Subitem {i + 1}</label><input id={`${id}-s${i}`} style={campo} value={s.texto} disabled={ro} onChange={(e) => set({ subitens: (it.subitens ?? []).map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)) })} /></div>

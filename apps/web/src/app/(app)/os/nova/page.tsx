@@ -4,17 +4,11 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useWorkspaceStore } from "@/store/windows";
-import { labelResponsavel } from "@/lib/session";
+import { labelResponsavel, useSession } from "@/lib/session";
 import Link from "next/link";
-import {
-  Btn,
-  Err,
-  FieldLabel,
-  PageHeader,
-  Surface,
-  fieldStyle,
-} from "@/components/ui/aion-ui";
+import { Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { EquipLookup } from "@/components/ws/EquipLookup";
+import { TelaWs } from "@/components/ws/tela";
 
 interface Colaborador {
   id: string;
@@ -31,6 +25,7 @@ interface EstoqueItem {
 
 export default function NovaOsPage() {
   const router = useRouter();
+  const eu = useSession();
   const [cols, setCols] = useState<Colaborador[]>([]);
   const [pecas, setPecas] = useState<EstoqueItem[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -123,23 +118,16 @@ export default function NovaOsPage() {
   }
 
   return (
-    <div style={{ maxWidth: 720 }}>
-      <PageHeader
-        title="Nova OS"
-        subtitle={
-          <span>
-            Duplicidade não bloqueia · peça reserva estoque até fechar/cancelar ·{" "}
-            <Link href="/os/rapida" style={{ color: "oklch(0.45 0.14 255)", fontWeight: 600 }}>
-              fluxo rápido
-            </Link>
-          </span>
-        }
-      />
-
-      <Surface>
-        <form ref={formRef} onSubmit={(e) => void onSubmit(e)} style={{ display: "grid", gap: 12 }}>
-          <div>
-            <FieldLabel>TAG do equipamento</FieldLabel>
+    <TelaWs titulo="Nova OS">
+      <div className="bb-form-page">
+        <h1 className="bb-screen-title">Nova OS</h1>
+        <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--bb-text-muted)" }}>
+          Duplicidade não bloqueia · peça reserva estoque até fechar/cancelar ·{" "}
+          <Link href="/os/rapida">fluxo rápido</Link>
+        </p>
+        <form ref={formRef} onSubmit={(e) => void onSubmit(e)} className="bb-form-grid">
+          <div className="bb-field-stack bb-span-6">
+            <FieldLabel required>TAG do equipamento</FieldLabel>
             <EquipLookup
               codigo={tagInicial}
               required
@@ -149,39 +137,28 @@ export default function NovaOsPage() {
               }}
             />
           </div>
-          {aviso && (
-            <div style={{ background: "oklch(0.97 0.05 85)", borderRadius: 10, padding: 10, fontSize: 13 }}>
-              {aviso}
-            </div>
-          )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <div>
-              <FieldLabel>Tipo</FieldLabel>
-              <select name="tipo" defaultValue="CORRETIVA" style={fieldStyle}>
-                <option value="CORRETIVA">Corretiva</option>
-                <option value="PREVENTIVA">Preventiva</option>
-                <option value="CALIBRACAO">Calibração</option>
-                <option value="TSE">TSE</option>
-                <option value="QUALIFICACAO">Qualificação</option>
-              </select>
-            </div>
-            <div>
-              <FieldLabel>Prioridade</FieldLabel>
-              <select name="prioridade" defaultValue="MEDIA" style={fieldStyle}>
-                <option value="BAIXA">Baixa</option>
-                <option value="MEDIA">Média</option>
-                <option value="ALTA">Alta</option>
-                <option value="URGENTE">Urgente</option>
-              </select>
-            </div>
+          <div className="bb-field-stack bb-span-3">
+            <FieldLabel htmlFor="os-tipo">Tipo</FieldLabel>
+            <select id="os-tipo" name="tipo" aria-label="Tipo" defaultValue="CORRETIVA" className="bb-field" style={fieldStyle}>
+              <option value="CORRETIVA">Corretiva</option>
+              <option value="PREVENTIVA">Preventiva</option>
+              <option value="CALIBRACAO">Calibração</option>
+              <option value="TSE">TSE</option>
+              <option value="QUALIFICACAO">Qualificação</option>
+            </select>
           </div>
-          <div>
-            <FieldLabel>Oficina</FieldLabel>
-            <input name="oficina" placeholder="Oficina" style={fieldStyle} />
+          <div className="bb-field-stack bb-span-3">
+            <FieldLabel htmlFor="os-prio">Prioridade</FieldLabel>
+            <select id="os-prio" name="prioridade" aria-label="Prioridade" defaultValue="MEDIA" className="bb-field" style={fieldStyle}>
+              <option value="BAIXA">Baixa</option>
+              <option value="MEDIA">Média</option>
+              <option value="ALTA">Alta</option>
+              <option value="URGENTE">Urgente</option>
+            </select>
           </div>
-          <div>
-            <FieldLabel>Responsável</FieldLabel>
-            <select name="responsavelId" defaultValue="" style={fieldStyle}>
+          <div className="bb-field-stack bb-span-4">
+            <FieldLabel htmlFor="os-resp">Responsável</FieldLabel>
+            <select id="os-resp" name="responsavelId" aria-label="Responsável" defaultValue="" className="bb-field" style={fieldStyle}>
               <option value="">Sem responsável (Não Atribuída)</option>
               {cols.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -190,46 +167,54 @@ export default function NovaOsPage() {
               ))}
             </select>
           </div>
-          <div>
-            <FieldLabel>Ocorrência / observação</FieldLabel>
-            <textarea name="observacaoRequisicao" placeholder="Ocorrência / observação" rows={3} style={fieldStyle} />
+          <div className="bb-field-stack bb-span-4">
+            <FieldLabel htmlFor="os-oficina">Setor</FieldLabel>
+            <input id="os-oficina" name="oficina" aria-label="Setor" placeholder="Ex.: Oficina Central" className="bb-field" style={fieldStyle} />
           </div>
-          <div>
-            <FieldLabel>Pendência</FieldLabel>
-            <input name="pendencia" placeholder="Pendência (bloqueia fechamento se preenchida)" style={fieldStyle} />
+          <div className="bb-field-stack bb-span-4">
+            <FieldLabel htmlFor="os-solicitante">Solicitante</FieldLabel>
+            <input id="os-solicitante" aria-label="Solicitante" value={eu?.nome ?? ""} readOnly className="bb-field" style={fieldStyle} />
           </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
-            <div>
-              <FieldLabel>Peça (opcional)</FieldLabel>
-              <select value={pecaCodigo} onChange={(e) => setPecaCodigo(e.target.value)} style={fieldStyle}>
-                <option value="">Peça (opcional)</option>
-                {pecas.map((p) => (
-                  <option key={p.codigo} value={p.codigo}>
-                    {p.codigo} — {p.descricao} (disp. {p.disponivel})
-                  </option>
-                ))}
-              </select>
+          {aviso && (
+            <div className="bb-span-12" style={{ background: "var(--bb-warning-bg)", color: "var(--bb-warning-text)", borderRadius: 4, padding: 8, fontSize: 13 }}>
+              {aviso}
             </div>
-            <div>
-              <FieldLabel>Quantidade</FieldLabel>
-              <input
-                type="number"
-                min={0.01}
-                step={0.01}
-                value={pecaQtd}
-                onChange={(e) => setPecaQtd(Number(e.target.value))}
-                style={fieldStyle}
-              />
-            </div>
+          )}
+          <div className="bb-field-stack bb-span-12">
+            <FieldLabel htmlFor="os-ocorrencia">Ocorrência</FieldLabel>
+            <textarea id="os-ocorrencia" name="observacaoRequisicao" aria-label="Ocorrência" placeholder="Descreva o problema relatado" rows={3} className="bb-field" style={fieldStyle} />
           </div>
-
-          {erro && <Err>{erro}</Err>}
-          <Btn type="submit" disabled={busy}>
-            {busy ? "Aguarde — já estamos abrindo…" : "Abrir OS"}
-          </Btn>
+          <div className="bb-field-stack bb-span-6">
+            <FieldLabel htmlFor="os-pendencia">Pendência</FieldLabel>
+            <input id="os-pendencia" name="pendencia" aria-label="Pendência" placeholder="O que falta para concluir" className="bb-field" style={fieldStyle} />
+          </div>
+          <div className="bb-field-stack bb-span-4">
+            <FieldLabel htmlFor="os-peca">Peça</FieldLabel>
+            <select id="os-peca" aria-label="Peça" value={pecaCodigo} onChange={(e) => setPecaCodigo(e.target.value)} className="bb-field" style={fieldStyle}>
+              <option value="">Nenhuma</option>
+              {pecas.map((p) => (
+                <option key={p.codigo} value={p.codigo}>
+                  {p.codigo} — {p.descricao} (disp. {p.disponivel})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="bb-field-stack bb-span-2">
+            <FieldLabel htmlFor="os-qtd">Quantidade</FieldLabel>
+            <input id="os-qtd" aria-label="Quantidade" type="number" min={0.01} step={0.01} value={pecaQtd} onChange={(e) => setPecaQtd(Number(e.target.value))} className="bb-field" style={fieldStyle} />
+          </div>
+          {erro && (
+            <div className="bb-span-12">
+              <Err>{erro}</Err>
+            </div>
+          )}
+          <div className="bb-form-actions">
+            <Btn type="submit" disabled={busy}>
+              {busy ? "Aguarde — já estamos abrindo…" : "Abrir OS"}
+            </Btn>
+          </div>
         </form>
-      </Surface>
-    </div>
+      </div>
+    </TelaWs>
   );
 }

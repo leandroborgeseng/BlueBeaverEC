@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -252,13 +253,10 @@ export default function AuditoriasPage() {
             </div>
             <div>
               <FieldLabel htmlFor="plano-prazo">Prazo</FieldLabel>
-              <input
-                id="plano-prazo"
-                type="date"
+              <BbDate id="plano-prazo"
                 value={planoDraft.prazo}
-                onChange={(e) => setPlanoDraft({ ...planoDraft, prazo: e.target.value })}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setPlanoDraft({ ...planoDraft, prazo: iso })}
+                style={fieldStyle} />
             </div>
           </>
         )}

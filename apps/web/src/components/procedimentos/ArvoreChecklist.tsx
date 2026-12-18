@@ -127,7 +127,7 @@ export function ArvoreChecklist({
 
   return (
     <div>
-      <p id="arvore-ajuda" style={{ fontSize: 12.5, color: TEXTO_SUAVE, margin: "0 0 8px" }}>
+      <p id="arvore-ajuda" style={{ fontSize: 13, color: TEXTO_SUAVE, margin: "0 0 8px" }}>
         Setas navegam · Enter abre · Alt+↑/↓ move · Alt+→ aninha · Alt+← desaninha · Del exclui. Todas as ações também estão no menu ⋮.
       </p>
       <ul role="tree" aria-label="Checklist do procedimento" aria-describedby="arvore-ajuda" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -240,7 +240,7 @@ export function ArvoreChecklist({
       </ul>
       {moverDe && (
         <div role="dialog" aria-modal="true" aria-labelledby="mover-titulo" style={{ marginTop: 12, padding: 12, border: `1px solid ${BORDA_FORTE}`, borderRadius: 8 }}>
-          <h3 id="mover-titulo" style={{ fontSize: 15, margin: "0 0 8px" }}>Mover para…</h3>
+          <h3 id="mover-titulo" style={{ fontSize: 16, margin: "0 0 8px" }}>Mover para…</h3>
           <select
             autoFocus
             aria-label="Destino"

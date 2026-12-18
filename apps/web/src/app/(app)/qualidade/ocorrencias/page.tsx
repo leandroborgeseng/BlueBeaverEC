@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Oc = {
   id: string;
@@ -203,7 +204,7 @@ export default function OcorrenciasPage() {
                   <div key={i.id} style={{ fontSize: 13, marginTop: 6 }}>
                     {i.relato}
                     {i.hipotese && <div style={{ color: "oklch(0.5 0.02 250)" }}>Hipótese: {i.hipotese}</div>}
-                    <div style={{ fontSize: 11 }}>{i.createdBy?.nome} · {fmtData(i.createdAt)}</div>
+                    <div style={{ fontSize: 12 }}>{i.createdBy?.nome} · {fmtData(i.createdAt)}</div>
                   </div>
                 ))}
                 {canEdit && sel.status !== "CONCLUIDA" && (
@@ -275,7 +276,7 @@ export default function OcorrenciasPage() {
                   >
                     <input name="descricao" required placeholder="Ação" style={fieldStyle} />
                     <input name="responsavelNome" placeholder="Responsável" style={fieldStyle} />
-                    <input name="prazo" type="date" style={fieldStyle} />
+                    <BbDate name="prazo" style={fieldStyle} />
                     <Btn type="submit" variant="secondary">
                       Incluir ação
                     </Btn>

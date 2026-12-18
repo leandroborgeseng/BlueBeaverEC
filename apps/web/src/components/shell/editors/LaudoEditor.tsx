@@ -6,6 +6,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Badge, Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { api, downloadApi } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   avaliarPontoCalibracao,
   pontoComHeranca,
@@ -643,12 +644,9 @@ export function LaudoEditor({
           {!viewMode && displayTipo === "PREVENTIVA" && (
             <div>
               <FieldLabel>Próxima preventiva</FieldLabel>
-              <input
-                type="date"
-                value={proximaPreventiva}
-                onChange={(e) => setProximaPreventiva(e.target.value)}
-                style={fieldStyle}
-              />
+              <BbDate value={proximaPreventiva}
+                onChange={(iso) => setProximaPreventiva(iso)}
+                style={fieldStyle} />
             </div>
           )}
 

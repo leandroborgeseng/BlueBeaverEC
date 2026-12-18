@@ -57,7 +57,7 @@ export default function EtiquetaPage() {
           {data.setor}
           {data.patrimonio ? ` · pat. ${data.patrimonio}` : ""}
         </div>
-        <div style={{ fontSize: 11, marginTop: 8, wordBreak: "break-all" }}>Consulta autenticada</div>
+        <div style={{ fontSize: 12, marginTop: 8, wordBreak: "break-all" }}>Consulta autenticada</div>
       </Surface>
     </div>
   );

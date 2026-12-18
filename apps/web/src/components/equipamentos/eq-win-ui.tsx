@@ -125,9 +125,11 @@ export const winFld: CSSProperties = {
   border: "1px solid var(--bb-border-control)",
   borderRadius: "var(--bb-radius-s)",
   fontSize: "var(--bb-fs-base)",
-  padding: "0 8px",
-  background: "var(--bb-surface)",
+  fontFamily: "var(--bb-font)",
+  padding: "0 var(--bb-pad-x)",
+  backgroundColor: "var(--bb-surface)",
   color: "var(--bb-text)",
+  boxSizing: "border-box",
   minWidth: 0,
 };
 

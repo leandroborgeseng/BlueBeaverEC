@@ -237,7 +237,7 @@ export default function CertificadosPage() {
               }}
             >
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>
                   {preview.cert.numero} · {preview.cert.tipo}
                 </div>
                 <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
