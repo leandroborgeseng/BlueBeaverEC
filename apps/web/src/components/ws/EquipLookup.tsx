@@ -50,6 +50,7 @@ export function EquipLookup({
   const [buscaAvancada, setBuscaAvancada] = useState("");
   const timer = useRef<number | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const pedido = useRef(0);
 
   const visiveis = aberto ? (consulta.trim().length >= 2 ? sugestoes : recentes) : [];
 
@@ -69,39 +70,53 @@ export function EquipLookup({
     }));
   }
 
+  function cancelarBusca() {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    abort.current?.abort();
+    abort.current = null;
+    pedido.current += 1;
+    setOcupado(false);
+  }
+
   function agendar(q: string) {
     setConsulta(q);
     setErro(null);
     if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
     abort.current?.abort();
-    if (q.trim().length < 2) {
+    abort.current = null;
+    const id = ++pedido.current;
+    const texto = q.trim();
+    setOcupado(false);
+    setAberto(true);
+    if (texto.length < 2) {
       setSugestoes([]);
-      setOcupado(false);
-      setAberto(true);
       return;
     }
-    setOcupado(true);
-    setAberto(true);
     timer.current = window.setTimeout(() => {
+      if (pedido.current !== id) return;
       const ctrl = new AbortController();
       abort.current = ctrl;
-      void buscar(q.trim(), ctrl.signal)
+      setOcupado(true);
+      void buscar(texto, ctrl.signal)
         .then((lista) => {
-          if (ctrl.signal.aborted) return;
+          if (pedido.current !== id || ctrl.signal.aborted) return;
           setSugestoes(lista);
           setIndice(lista.length ? 0 : -1);
           setOcupado(false);
         })
-        .catch((e: unknown) => {
-          if (ctrl.signal.aborted) return;
-          setOcupado(false);
+        .catch(() => {
+          if (pedido.current !== id || ctrl.signal.aborted) return;
           setSugestoes([]);
-          setErro(e instanceof Error ? "Não foi possível buscar. Tente de novo." : "Não foi possível buscar. Tente de novo.");
+          setOcupado(false);
+          setErro("Não foi possível buscar. Tente de novo.");
         });
     }, 250);
   }
 
   function escolher(item: EquipEscolha) {
+    cancelarBusca();
     gravarRecente(item);
     setDescricao(item.descricao);
     setAberto(false);
@@ -233,14 +248,10 @@ export function EquipLookup({
           if (q.trim().length >= 2) agendar(q);
         }}
       >
-        {ocupado ? (
-          "…"
-        ) : (
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M10.4 10.4 13.5 13.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        )}
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M10.4 10.4 13.5 13.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
       </button>
       {aberto && visiveis.length > 0 && (
         <ul id={listId} className="bb-lookup-list" role="listbox" aria-label="Sugestões de equipamento">
