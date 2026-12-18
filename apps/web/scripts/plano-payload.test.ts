@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { corpoPlano, formularioPlano, linhasRh } from "../src/components/planos/plano-payload";
+import { corpoPlano, diferencasVisiveis, formularioPlano, janelaDoPlanoCriado, linhasRh } from "../src/components/planos/plano-payload";
+import { createState, openWindow, setDirty, updateWindow, writeDraft } from "../src/store/workspace-logic.mjs";
 
 const proibidos = [
   "id",
@@ -89,6 +90,47 @@ test("o corpo do plano não leva campos recusados pelo DTO e mantém versão e f
 test("o PUT de RH não reenvia id, plano e minutos vindos da API", () => {
   const linhas = linhasRh([{ id: "rh-zz", planoId: "plano-zz", servico: "VERIFICAÇÃO", quantidade: "1:00", minutos: 60 }]);
   assert.deepEqual(linhas, [{ servico: "VERIFICAÇÃO", quantidade: "1:00" }]);
+});
+
+test("depois de criar, a janela passa a ser o plano gravado e o rascunho atrasado não suja de novo", () => {
+  const aberto = openWindow(createState(), {
+    kind: "plano",
+    title: "Novo plano",
+    key: "plano:novo",
+    payload: { id: "novo" },
+    mode: "alterar",
+  });
+  const janela = aberto.window;
+  if (!janela) throw new Error("janela não abriu");
+  const suja = setDirty(aberto.state, janela.id, true, 3);
+  const patch = janelaDoPlanoCriado({ id: "pl-zz", codigo: 2 });
+  assert.equal(patch.title, "Plano 2");
+  assert.equal(patch.dirty, false);
+  assert.equal(patch.dirtyCount, 0);
+  const gravada = updateWindow(suja, janela.id, patch);
+  const atrasado = writeDraft(gravada, "plano:novo", { descricao: "ZZTESTE RT2 plano", oficina: "OFICINA CENTRAL" });
+  const win = atrasado.windows[0];
+  assert.equal(win.title, "Plano 2");
+  assert.equal(win.key, "plano:pl-zz");
+  assert.equal(win.payload?.id, "pl-zz");
+  assert.equal(win.dirty, false);
+  assert.equal(win.dirtyCount, 0);
+});
+
+test("ver diferenças esconde campo vazio contra vazio e mantém descricao e observacao", () => {
+  const linhas = diferencasVisiveis([
+    "descricao: ZZTESTE RT2 plano editado v2 → ZZTESTE RT2 plano editado v2 A",
+    "ocorrenciaPadrao: — → ",
+    "causaPadrao: — → ",
+    "pendenciaPadrao: — → ",
+    "observacao: ZZTESTE RT2 obs B-A → ZZTESTE RT2 obs",
+    "periodicidadeIdealUnidade: — → ",
+    "emailsExternos: — → ",
+  ]);
+  assert.deepEqual(linhas, [
+    "descricao: ZZTESTE RT2 plano editado v2 → ZZTESTE RT2 plano editado v2 A",
+    "observacao: ZZTESTE RT2 obs B-A → ZZTESTE RT2 obs",
+  ]);
 });
 
 test("plano novo omite versaoRegistro e ainda envia forcar", () => {

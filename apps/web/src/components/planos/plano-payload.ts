@@ -72,3 +72,30 @@ export function corpoPlano(
 export function linhasRh(items: Array<Record<string, unknown>>) {
   return items.map((r) => ({ servico: String(r.servico ?? ""), quantidade: String(r.quantidade ?? "") }));
 }
+
+/** A janela deixa de ser “novo” e passa a ser o plano gravado, sem selo de alteração. */
+export function janelaDoPlanoCriado(plano: { id: string; codigo?: number | null }) {
+  return {
+    title: `Plano ${plano.codigo ?? ""}`.trim(),
+    key: `plano:${plano.id}`,
+    payload: { id: plano.id, codigo: plano.codigo ?? null },
+    dirty: false as const,
+    dirtyCount: 0,
+  };
+}
+
+function ladoEmBranco(valor: string) {
+  const texto = valor.trim();
+  return texto === "" || texto === "—" || texto === "-" || texto === "null";
+}
+
+/** O conflito lista campo vazio contra vazio. Essas linhas não são diferença. */
+export function diferencasVisiveis(linhas: string[] | undefined | null): string[] {
+  return (linhas ?? []).filter((linha) => {
+    const seta = linha.indexOf("→");
+    if (seta < 0) return true;
+    const esq = linha.slice(0, seta);
+    const anterior = esq.includes(":") ? esq.slice(esq.indexOf(":") + 1) : esq;
+    return !(ladoEmBranco(anterior) && ladoEmBranco(linha.slice(seta + 1)));
+  });
+}

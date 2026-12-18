@@ -9,7 +9,7 @@ import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { limparSeloEdicao } from "@/components/ws/limpar-selo";
-import { corpoPlano, formularioPlano, linhasRh } from "./plano-payload";
+import { corpoPlano, diferencasVisiveis, formularioPlano, janelaDoPlanoCriado, linhasRh } from "./plano-payload";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { useCan, useSession } from "@/lib/session";
 import {
@@ -88,6 +88,7 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
   const [oferta, setOferta] = useState<{ fields: Record<string, string> } | null>(null);
   const discardDraft = useWorkspaceStore((s) => s.discardDraft);
   const writeDraft = useWorkspaceStore((s) => s.writeDraft);
+  const updateWindow = useWorkspaceStore((s) => s.update);
   const [erro, setErro] = useState("");
   const [campos, setCampos] = useState<Record<string, string>>({});
   const [dom, setDom] = useState<OsDominiosMap | null>(null);
@@ -164,27 +165,33 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
     if (!administra) return;
     setErro("");
     setCampos({});
+    if (planoId === "novo") ignorarRascunho.current = true;
     const body = corpoPlano(form, { novo: planoId === "novo", versaoRegistro, forcar });
     try {
       let id = planoId;
+      let criado: { id: string; codigo?: number | null } | null = null;
       if (planoId === "novo") {
-        const criado = await api<{ id: string }>("/planos-manutencao", { method: "POST", body: JSON.stringify(body) });
+        criado = await api<{ id: string; codigo?: number }>("/planos-manutencao", { method: "POST", body: JSON.stringify(body) });
         id = criado.id;
+        if (criado.codigo != null) setForm((f) => ({ ...f, codigo: criado?.codigo ?? undefined }));
       } else {
         const salvo = await api<{ versaoRegistro?: number }>(`/planos-manutencao/${planoId}`, { method: "PATCH", body: JSON.stringify(body) });
         if (salvo?.versaoRegistro != null) setVersaoRegistro(salvo.versaoRegistro);
       }
       setConflito(null);
-      writeDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`, {});
+      discardDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`);
       await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: linhasRh(rh) }) });
       await api(`/planos-manutencao/${id}/materiais`, { method: "PUT", body: JSON.stringify({ items: mats.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: m.quantidade })) }) });
       await api(`/planos-manutencao/${id}/observadores`, { method: "PUT", body: JSON.stringify({ items: obs.map((o) => ({ colaboradorId: o.colaboradorId, usuarioId: o.usuarioId })) }) });
       if (form.abrangencia === "RONDA") {
         await api(`/planos-manutencao/${id}/ronda-alvos`, { method: "PUT", body: JSON.stringify({ setorIds: rondaSetores, equipamentoIds: rondaEqs }) });
       }
+      if (criado && windowId) updateWindow(windowId, janelaDoPlanoCriado(criado));
+      window.setTimeout(() => limparSeloEdicao(windowId), 0);
       if (fechar) router.push("/gestao/planos-manutencao");
-      else if (planoId === "novo") router.replace(`/gestao/planos-manutencao/${id}`);
+      else if (planoId === "novo" && !windowId) router.replace(`/gestao/planos-manutencao/${id}`);
     } catch (e) {
+      if (planoId === "novo") ignorarRascunho.current = false;
       const err = e as Error & { body?: { campos?: Record<string, string>; code?: string; message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } };
       if (err.body?.code === "VERSAO") {
         setVerDiff(false);
@@ -215,6 +222,7 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
 
   const chave = planoId === "novo" ? "plano:novo" : `plano:${planoId}`;
   const rascunhoPronto = useRef(false);
+  const ignorarRascunho = useRef(false);
 
   useEffect(() => {
     rascunhoPronto.current = false;
@@ -230,6 +238,7 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
     if (planoId !== "novo") return;
     if (!rascunhoPronto.current && !form.descricao && !form.oficina) return;
     const timer = window.setTimeout(() => {
+      if (ignorarRascunho.current) return;
       const campos = { descricao: form.descricao, oficina: form.oficina };
       writeDraft(chave, campos);
       const tab = useWorkspaceStore.getState().tabs.find((t) => t.key === "/gestao/planos-manutencao/novo");
@@ -291,9 +300,12 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
             <p>Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}.</p>
             {verDiff && (
               <ul>
-                {(conflito.diferencas?.length ? conflito.diferencas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
-                  <li key={linha}>{linha}</li>
-                ))}
+                {(() => {
+                  const linhas = diferencasVisiveis(conflito.diferencas);
+                  return (linhas.length ? linhas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
+                    <li key={linha}>{linha}</li>
+                  ));
+                })()}
               </ul>
             )}
             <div className="bb-dialog-actions">
