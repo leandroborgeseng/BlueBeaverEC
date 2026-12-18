@@ -44,10 +44,10 @@ export default function PrevistoRealizadoPage() {
       />
       {erro && <Err>{erro}</Err>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-        <div><FieldLabel>Oficina</FieldLabel><input value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} /></div>
-        <div><FieldLabel>Mês</FieldLabel><input type="number" min={1} max={12} value={mes} onChange={(e) => setMes(e.target.value)} style={fieldStyle} /></div>
-        <div><FieldLabel>Ano</FieldLabel><input type="number" value={ano} onChange={(e) => setAno(e.target.value)} style={fieldStyle} /></div>
-        <div><FieldLabel>Índice desejado (%)</FieldLabel><input type="number" value={indice} onChange={(e) => setIndice(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-oficina">Oficina</FieldLabel><input id="pr-oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-mes">Mês</FieldLabel><input id="pr-mes" type="number" min={1} max={12} value={mes} onChange={(e) => setMes(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-ano">Ano</FieldLabel><input id="pr-ano" type="number" value={ano} onChange={(e) => setAno(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-indice">Índice desejado (%)</FieldLabel><input id="pr-indice" type="number" value={indice} onChange={(e) => setIndice(e.target.value)} style={fieldStyle} /></div>
         <div>
           <FieldLabel>Tipo de atividade</FieldLabel>
           <select aria-label="Tipo de atividade" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>

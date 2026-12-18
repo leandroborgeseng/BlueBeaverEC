@@ -303,12 +303,12 @@ export default function PlanosManutencaoScreen() {
       {aviso && <p style={{ color: "var(--aion-warning)" }}>{aviso}</p>}
       <FilterBar>
         <div>
-          <FieldLabel>Buscar</FieldLabel>
-          <input value={q} onChange={(e) => setQ(e.target.value)} style={input} placeholder="Texto" />
+          <FieldLabel htmlFor="pm-q">Buscar</FieldLabel>
+          <input id="pm-q" value={q} onChange={(e) => setQ(e.target.value)} style={input} placeholder="Texto" />
         </div>
         <div>
-          <FieldLabel>em</FieldLabel>
-          <select value={em} onChange={(e) => setEm(e.target.value)} style={input}>
+          <FieldLabel htmlFor="pm-em">em</FieldLabel>
+          <select id="pm-em" value={em} onChange={(e) => setEm(e.target.value)} style={input}>
             <option value="descricao">Descrição</option>
             <option value="oficina">Oficina</option>
             <option value="equipamento">Equipamento</option>
@@ -317,28 +317,28 @@ export default function PlanosManutencaoScreen() {
           </select>
         </div>
         <div>
-          <FieldLabel>TAG</FieldLabel>
-          <input value={tag} onChange={(e) => setTag(e.target.value)} style={input} />
+          <FieldLabel htmlFor="pm-tag">TAG</FieldLabel>
+          <input id="pm-tag" value={tag} onChange={(e) => setTag(e.target.value)} style={input} />
         </div>
         <div>
-          <FieldLabel>Patrimônio</FieldLabel>
-          <input value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} style={input} />
+          <FieldLabel htmlFor="pm-pat">Patrimônio</FieldLabel>
+          <input id="pm-pat" value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} style={input} />
         </div>
         <div>
-          <FieldLabel>Nº série</FieldLabel>
-          <input value={nSerie} onChange={(e) => setNSerie(e.target.value)} style={input} />
+          <FieldLabel htmlFor="pm-serie">Nº série</FieldLabel>
+          <input id="pm-serie" value={nSerie} onChange={(e) => setNSerie(e.target.value)} style={input} />
         </div>
         <div>
-          <FieldLabel>Modelo</FieldLabel>
-          <input value={modelo} onChange={(e) => setModelo(e.target.value)} style={input} />
+          <FieldLabel htmlFor="pm-modelo">Modelo</FieldLabel>
+          <input id="pm-modelo" value={modelo} onChange={(e) => setModelo(e.target.value)} style={input} />
         </div>
         <div>
-          <FieldLabel>Oficina</FieldLabel>
-          <input value={oficina} onChange={(e) => setOficina(e.target.value)} style={input} />
+          <FieldLabel htmlFor="pm-oficina">Oficina</FieldLabel>
+          <input id="pm-oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={input} />
         </div>
         <div>
-          <FieldLabel>Abrangência</FieldLabel>
-          <select value={abrangencia} onChange={(e) => setAbrangencia(e.target.value)} style={input}>
+          <FieldLabel htmlFor="pm-abr">Abrangência</FieldLabel>
+          <select id="pm-abr" value={abrangencia} onChange={(e) => setAbrangencia(e.target.value)} style={input}>
             <option value="">Todas</option>
             <option value="EQUIPAMENTOS">Equipamentos</option>
             <option value="SETORES">Setores</option>
@@ -346,16 +346,16 @@ export default function PlanosManutencaoScreen() {
           </select>
         </div>
         <div>
-          <FieldLabel>Exibir</FieldLabel>
-          <select value={exibir} onChange={(e) => setExibir(e.target.value)} style={input}>
+          <FieldLabel htmlFor="pm-exibir">Exibir</FieldLabel>
+          <select id="pm-exibir" value={exibir} onChange={(e) => setExibir(e.target.value)} style={input}>
             <option value="">Todos</option>
             <option value="vinculados">Vinculados</option>
             <option value="nao-vinculados">Não vinculados</option>
           </select>
         </div>
         <div>
-          <FieldLabel>Situação</FieldLabel>
-          <select value={situacao} onChange={(e) => setSituacao(e.target.value)} style={input}>
+          <FieldLabel htmlFor="pm-sit">Situação</FieldLabel>
+          <select id="pm-sit" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={input}>
             <option value="">Ativos e pausados</option>
             <option value="todos">Todos</option>
             <option value="inativos">Só inativos</option>

@@ -214,11 +214,11 @@ export default function OsAreaPage() {
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>
-          <input value={setor} onChange={(e) => setSetor(e.target.value)} style={fieldStyle} />
+          <input aria-label="Setor" value={setor} onChange={(e) => setSetor(e.target.value)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Equipamento</FieldLabel>
-          <input value={equipamento} onChange={(e) => setEquipamento(e.target.value)} style={fieldStyle} />
+          <input aria-label="Equipamento" value={equipamento} onChange={(e) => setEquipamento(e.target.value)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Responsável</FieldLabel>

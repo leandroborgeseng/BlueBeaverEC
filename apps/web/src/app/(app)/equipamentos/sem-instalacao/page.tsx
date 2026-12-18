@@ -122,6 +122,7 @@ export default function SemInstalacaoPage() {
           <FRow>
             <FItem label="Equipamento:" grow>
               <input
+                aria-label="Equipamento"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && setApplied({ q, setorId })}

@@ -101,7 +101,7 @@ export default function PrevistasPage() {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginBottom: 12 }}>
         <div><FieldLabel>Data inicial</FieldLabel><BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} /></div>
         <div><FieldLabel>Data final</FieldLabel><BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} /></div>
-        <div><FieldLabel>Plano (id)</FieldLabel><input value={planoId} onChange={(e) => setPlanoId(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="prev-plano">Plano (id)</FieldLabel><input id="prev-plano" value={planoId} onChange={(e) => setPlanoId(e.target.value)} style={fieldStyle} /></div>
         <Btn variant="ghost" onClick={() => atalho("hoje")}>Hoje</Btn>
         <Btn variant="ghost" onClick={() => atalho("semana")}>Esta semana</Btn>
         <Btn variant="ghost" onClick={() => atalho("mes")}>Este mês</Btn>

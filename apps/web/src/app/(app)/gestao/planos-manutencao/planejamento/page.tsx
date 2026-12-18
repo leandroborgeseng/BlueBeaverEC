@@ -63,8 +63,8 @@ function Tela() {
         <>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <div>
-              <FieldLabel>Oficina</FieldLabel>
-              <input value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} />
+              <FieldLabel htmlFor="plan-oficina">Oficina</FieldLabel>
+              <input id="plan-oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Mês inicial</FieldLabel>

@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useWorkspaceStore } from "@/store/windows";
 import { labelResponsavel, useSession } from "@/lib/session";
-import Link from "next/link";
 import { Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { EquipLookup } from "@/components/ws/EquipLookup";
-import { TelaWs } from "@/components/ws/tela";
+import { TBtn, TelaWs } from "@/components/ws/tela";
 
 interface Colaborador {
   id: string;
@@ -58,7 +57,7 @@ export default function NovaOsPage() {
     return () => window.removeEventListener("bb-ws-save", onSave);
   }, []);
 
-  useEffect(() => {
+  function recarregar() {
     void Promise.all([
       api<Colaborador[]>("/os/responsaveis"),
       api<{ items: EstoqueItem[] }>("/estoque/itens?pageSize=100"),
@@ -66,6 +65,10 @@ export default function NovaOsPage() {
       setCols(c);
       setPecas(e.items);
     });
+  }
+
+  useEffect(() => {
+    recarregar();
   }, []);
 
   async function onTagBlur(tag: string) {
@@ -118,12 +121,15 @@ export default function NovaOsPage() {
   }
 
   return (
-    <TelaWs titulo="Nova OS">
+    <TelaWs
+      titulo="Nova OS"
+      onAtualizar={recarregar}
+      acoes={<TBtn onClick={() => router.push("/os/rapida")}>OS rápida</TBtn>}
+    >
       <div className="bb-form-page">
         <h1 className="bb-screen-title">Nova OS</h1>
         <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--bb-text-muted)" }}>
-          Duplicidade não bloqueia · peça reserva estoque até fechar/cancelar ·{" "}
-          <Link href="/os/rapida">fluxo rápido</Link>
+          Duplicidade não bloqueia · peça reserva estoque até fechar/cancelar
         </p>
         <form ref={formRef} onSubmit={(e) => void onSubmit(e)} className="bb-form-grid">
           <div className="bb-field-stack bb-span-6">

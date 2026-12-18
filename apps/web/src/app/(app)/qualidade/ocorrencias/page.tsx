@@ -126,7 +126,7 @@ export default function OcorrenciasPage() {
                   </option>
                 ))}
               </select>
-              <input name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
+              <input aria-label="Data do ocorrido" name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
               <textarea name="descricao" required placeholder="Descrição (sem dados de paciente)" rows={3} style={fieldStyle} />
               <textarea name="medidasImediatas" placeholder="Medidas imediatas" rows={2} style={fieldStyle} />
               <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">

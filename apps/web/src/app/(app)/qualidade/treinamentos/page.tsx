@@ -164,7 +164,7 @@ export default function TreinamentosPage() {
                   </option>
                 ))}
               </select>
-              <input type="file" name="arquivo" accept="application/pdf,image/*" />
+              <input aria-label="Arquivo do treinamento" type="file" name="arquivo" accept="application/pdf,image/*" />
               <Btn type="submit">Registrar treinamento</Btn>
             </form>
           )}

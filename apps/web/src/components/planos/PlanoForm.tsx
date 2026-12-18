@@ -336,11 +336,11 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       )}
       <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 180px", gap: 12, marginBottom: 12 }}>
         <div>
-          <FieldLabel>Código</FieldLabel>
-          <input readOnly value={form.codigo ?? "automático"} style={fieldStyle} />
+          <FieldLabel htmlFor="plano-codigo">Código</FieldLabel>
+          <input id="plano-codigo" readOnly value={form.codigo ?? "automático"} style={fieldStyle} />
         </div>
         <div>
-          <FieldLabel><span className="bb-req-label">Descrição</span></FieldLabel>
+          <FieldLabel htmlFor="plano-descricao"><span className="bb-req-label">Descrição</span></FieldLabel>
           <input id="plano-descricao" aria-required="true" value={form.descricao} onChange={(e) => set("descricao", e.target.value)} style={{ ...fieldStyle, background: "var(--bb-required)", borderColor: "var(--bb-required-border)" }} disabled={!administra} />
           {hint("descricao")}
         </div>
@@ -499,8 +499,8 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
               </select>
             </div>
           </div>
-          <FieldLabel>Observação</FieldLabel>
-          <textarea value={form.observacao} onChange={(e) => set("observacao", e.target.value)} style={{ ...fieldStyle, minHeight: 70 }} disabled={!administra} />
+          <FieldLabel htmlFor="plano-obs">Observação</FieldLabel>
+          <textarea id="plano-obs" value={form.observacao} onChange={(e) => set("observacao", e.target.value)} style={{ ...fieldStyle, minHeight: 70 }} disabled={!administra} />
           <label style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <input type="checkbox" checked={form.exigirChecklist} onChange={(e) => set("exigirChecklist", e.target.checked)} disabled={!administra} />
             Exigir checklist preenchido para fechamento da OS

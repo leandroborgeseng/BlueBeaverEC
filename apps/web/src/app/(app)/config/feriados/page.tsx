@@ -58,7 +58,7 @@ export default function FeriadosPage() {
           }}
         >
           <div><FieldLabel>Data</FieldLabel><BbDate required value={data} onChange={(iso) => setData(iso)} style={fieldStyle} /></div>
-          <div><FieldLabel>Nome</FieldLabel><input required value={nome} onChange={(e) => setNome(e.target.value)} style={fieldStyle} /></div>
+          <div><FieldLabel htmlFor="feriado-nome">Nome</FieldLabel><input id="feriado-nome" required value={nome} onChange={(e) => setNome(e.target.value)} style={fieldStyle} /></div>
           <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input type="checkbox" checked={repete} onChange={(e) => setRepete(e.target.checked)} /> Repete anualmente
           </label>

@@ -87,7 +87,7 @@ export default function ObsolescenciaPage() {
       filters={
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ fontSize: 12 }}>Buscar:</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} style={{ ...winFld, width: 260 }} />
+          <input aria-label="Buscar" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...winFld, width: 260 }} />
         </div>
       }
       footer={<span style={{ marginLeft: "auto" }}>{padCount(filtrados.length)} itens</span>}

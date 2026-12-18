@@ -247,7 +247,7 @@ export function ConsolidarCadastroDialog({
         <FRow>
           {isModelo && (
             <FItem label="Fabricante:" grow>
-              <select value={fabId} onChange={(e) => setFabId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+              <select aria-label="Fabricante" value={fabId} onChange={(e) => setFabId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                 <option value="">Todos</option>
                 {fabs.map((f) => (
                   <option key={f.id} value={f.id}>

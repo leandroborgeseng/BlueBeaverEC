@@ -308,7 +308,7 @@ export default function OsListaScreen() {
         </div>
         <div>
           <FieldLabel>Prioridade</FieldLabel>
-          <select value={qPrio} onChange={(e) => setQPrio(e.target.value)} style={fieldStyle}>
+          <select aria-label="Prioridade" value={qPrio} onChange={(e) => setQPrio(e.target.value)} style={fieldStyle}>
             <option>Todas</option>
             <option value="URGENTE">URGENTE</option>
             <option value="ALTA">ALTA</option>
@@ -318,7 +318,7 @@ export default function OsListaScreen() {
         </div>
         <div>
           <FieldLabel>Situação</FieldLabel>
-          <select value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
+          <select aria-label="Situação" value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
             <option>Todas</option>
             <option value="NAO_ATRIBUIDA">ABERTA (sem responsável)</option>
             <option value="ABERTA">ATRIBUÍDA</option>

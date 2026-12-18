@@ -1,13 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { labelResponsavel } from "@/lib/session";
 import { Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { EquipLookup } from "@/components/ws/EquipLookup";
-import { TelaWs } from "@/components/ws/tela";
+import { TBtn, TelaWs } from "@/components/ws/tela";
 
 interface Colaborador {
   id: string;
@@ -31,7 +30,7 @@ export default function OsRapidaPage() {
   const [busy, setBusy] = useState(false);
   const [tag, setTag] = useState("");
 
-  useEffect(() => {
+  function recarregar() {
     void Promise.all([
       api<Colaborador[]>("/os/responsaveis"),
       api<{ items: EstoqueItem[] }>("/estoque/itens?pageSize=100"),
@@ -39,6 +38,10 @@ export default function OsRapidaPage() {
       setCols(c);
       setPecas(e.items);
     });
+  }
+
+  useEffect(() => {
+    recarregar();
   }, []);
 
   async function onTagBlur(tag: string) {
@@ -101,11 +104,15 @@ export default function OsRapidaPage() {
   }
 
   return (
-    <TelaWs titulo="OS rápida">
+    <TelaWs
+      titulo="OS rápida"
+      onAtualizar={recarregar}
+      acoes={<TBtn onClick={() => router.push("/os/nova")}>Formulário completo</TBtn>}
+    >
       <div className="bb-form-page">
         <h1 className="bb-screen-title">OS rápida</h1>
         <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--bb-text-muted)" }}>
-          Abertura + execução em um passo · <Link href="/os/nova">formulário completo</Link>
+          Abertura + execução em um passo
         </p>
         {aviso && <div style={{ marginBottom: 8, color: "var(--bb-warning-text)", fontWeight: 600, fontSize: 13 }}>{aviso}</div>}
         {erro && <Err>{erro}</Err>}

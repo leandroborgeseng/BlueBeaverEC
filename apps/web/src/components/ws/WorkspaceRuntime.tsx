@@ -43,6 +43,19 @@ export function fecharAvisoSessao() {
   publicarAviso(null);
 }
 
+/** O mesmo efeito do botão Desfazer de antes: esvazia a sessão restaurada e some o aviso. */
+export function desfazerSessaoRestaurada() {
+  useWorkspaceStore.setState({
+    tabs: [],
+    windows: [],
+    activeTabId: null,
+    activeWindowId: null,
+    drafts: {},
+    scrolls: {},
+  });
+  publicarAviso(null);
+}
+
 export function limparRascunhosLocais(userId: string) {
   const entries: Array<{ key: string; value: string }> = [];
   for (let i = 0; i < localStorage.length; i += 1) {
@@ -77,10 +90,7 @@ export function WorkspaceRuntime() {
       publicarAviso({
         texto: restored.notice,
         carimbo,
-        desfazer: () => {
-          useWorkspaceStore.setState({ tabs: [], windows: [], activeTabId: null, activeWindowId: null, drafts: {}, scrolls: {} });
-          publicarAviso(null);
-        },
+        desfazer: desfazerSessaoRestaurada,
       });
     } catch {
       return undefined;

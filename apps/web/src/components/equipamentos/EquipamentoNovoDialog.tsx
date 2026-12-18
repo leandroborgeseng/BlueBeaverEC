@@ -325,7 +325,27 @@ export function EquipamentoNovoDialog({
               <input id="eq-tag" aria-required="true" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Ex.: ZZ-0001" className="bb-field" style={fld} />
             </label>
           )}
-          <label className={`bb-field-stack ${multiplos ? "bb-span-6" : "bb-span-6"}`}>
+          <label className="bb-field-stack bb-span-6">
+            <span className="bb-label bb-req-label">Descrição</span>
+            <input aria-label="Filtrar descrição" value={filtroDesc} onChange={(e) => setFiltroDesc(e.target.value)} placeholder="Ex.: bomba" className="bb-field" style={{ ...fld, marginBottom: 4 }} />
+            <select id="eq-descricao" aria-label="Descrição" aria-required="true" value={descricaoId} onChange={(e) => aplicarDescricao(e.target.value)} className="bb-field" style={fld}>
+              <option value="">Selecione…</option>
+              {planosVis.map((p) => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
+              ))}
+            </select>
+          </label>
+          <label className="bb-field-stack bb-span-3">
+            <span className="bb-label">Criticidade</span>
+            <select id="eq-criticidade" aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value as CriticidadeEq | "")} className="bb-field" style={fld}>
+              {CRIT.map((c) => (
+                <option key={c.id || "n"} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="bb-field-stack bb-span-12">
             <span className="bb-label bb-req-label">Equipamento</span>
             <input
               id="eq-nome"
@@ -340,28 +360,8 @@ export function EquipamentoNovoDialog({
               style={fld}
             />
           </label>
-          <label className="bb-field-stack bb-span-3">
-            <span className="bb-label">Criticidade</span>
-            <select id="eq-criticidade" aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value as CriticidadeEq | "")} className="bb-field" style={fld}>
-              {CRIT.map((c) => (
-                <option key={c.id || "n"} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </select>
-          </label>
 
           <h2 className="bb-section-title">Classificação</h2>
-          <label className="bb-field-stack bb-span-4">
-            <span className="bb-label bb-req-label">Descrição</span>
-            <input aria-label="Filtrar descrição" value={filtroDesc} onChange={(e) => setFiltroDesc(e.target.value)} placeholder="Ex.: bomba" className="bb-field" style={{ ...fld, marginBottom: 4 }} />
-            <select id="eq-descricao" aria-label="Descrição" aria-required="true" value={descricaoId} onChange={(e) => aplicarDescricao(e.target.value)} className="bb-field" style={fld}>
-              <option value="">Selecione…</option>
-              {planosVis.map((p) => (
-                <option key={p.id} value={p.id}>{p.nome}</option>
-              ))}
-            </select>
-          </label>
           <label className="bb-field-stack bb-span-4">
             <span className="bb-label bb-req-label">Modelo</span>
             <input aria-label="Filtrar modelo" value={filtroModelo} onChange={(e) => setFiltroModelo(e.target.value)} placeholder="Ex.: Infusomat" className="bb-field" style={{ ...fld, marginBottom: 4 }} />
