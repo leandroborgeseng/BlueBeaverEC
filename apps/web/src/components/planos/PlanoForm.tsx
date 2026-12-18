@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { validationItems } from "@/store/workspace-logic.mjs";
 import { EquipLookup } from "@/components/ws/EquipLookup";
 import { useWorkspaceStore } from "@/store/windows";
@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
+import { corpoPlano, formularioPlano, linhasRh } from "./plano-payload";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { useCan, useSession } from "@/lib/session";
 import {
@@ -73,15 +75,7 @@ const ABA_CAMPO: Record<string, string> = {
   notificarDiasAntes: "Periodicidade",
 };
 
-function formulario(p?: Partial<Form> | null): Form {
-  const next = { ...vazio, ...(p ?? {}) } as Form;
-  for (const key of Object.keys(vazio) as Array<keyof typeof vazio>) {
-    if (next[key] == null) (next as Record<string, unknown>)[key] = vazio[key];
-  }
-  return next;
-}
-
-export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
+export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; windowId?: string }) {
   const router = useRouter();
   const me = useSession();
   const podeAdministrar = useCan("os", PERMISSAO_NIVEL.EDICAO_APROVACAO);
@@ -138,46 +132,39 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
     ]);
   }, []);
 
+  const recarregarDoServidor = useCallback(async () => {
+    if (planoId === "novo") return;
+    const p = await api<Form & { itens?: Array<Record<string, unknown>>; versaoRegistro?: number }>(`/planos-manutencao/${planoId}`);
+    setForm(formularioPlano(vazio, { ...p, periodicidadeValor: p.periodicidadeValor ?? 1 }));
+    setVersaoRegistro(p.versaoRegistro ?? 1);
+    setCobertura(p.itens ?? []);
+    const [rhRows, matRows, obsRows, rondaRows, logRows] = await Promise.all([
+      api<{ items: Array<{ servico: string; quantidade: string }> }>(`/planos-manutencao/${planoId}/rh`),
+      api<Array<{ estoqueItemId: string; quantidade: number; estoqueItem?: Est }>>(`/planos-manutencao/${planoId}/materiais`),
+      api<Array<{ colaboradorId?: string; usuarioId?: string; colaborador?: Opt; usuario?: Opt }>>(`/planos-manutencao/${planoId}/observadores`),
+      api<Array<{ setorId?: string; equipamentoId?: string }>>(`/planos-manutencao/${planoId}/ronda-alvos`),
+      api<{ items: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}/log`),
+    ]);
+    setRh(linhasRh(rhRows.items));
+    setMats(matRows.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: Number(m.quantidade), descricao: m.estoqueItem?.descricao, unidade: m.estoqueItem?.unidade })));
+    setObs(obsRows.map((o) => ({ colaboradorId: o.colaboradorId ?? undefined, usuarioId: o.usuarioId ?? undefined, nome: o.colaborador?.nome ?? o.usuario?.nome })));
+    setRondaSetores(rondaRows.map((r) => r.setorId).filter((x): x is string => Boolean(x)));
+    setRondaEqs(rondaRows.map((r) => r.equipamentoId).filter((x): x is string => Boolean(x)));
+    setLog(logRows.items);
+    void api<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>(`/planos-manutencao/${planoId}/previa-datas`).then(setPrevia).catch(() => undefined);
+    window.setTimeout(() => limparSeloEdicao(windowId), 0);
+  }, [planoId, windowId]);
+
   useEffect(() => {
     if (planoId === "novo") return;
-    void api<Form & { itens?: Array<Record<string, unknown>>; versaoRegistro?: number }>(`/planos-manutencao/${planoId}`).then((p) => {
-      setForm(formulario({ ...p, periodicidadeValor: p.periodicidadeValor ?? 1 }));
-      setVersaoRegistro(p.versaoRegistro ?? 1);
-      setCobertura(p.itens ?? []);
-    });
-    void api<{ items: Array<{ servico: string; quantidade: string }> }>(`/planos-manutencao/${planoId}/rh`).then((r) => setRh(r.items));
-    void api<Array<{ estoqueItemId: string; quantidade: number; estoqueItem?: Est }>>(`/planos-manutencao/${planoId}/materiais`).then((rows) =>
-      setMats(rows.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: Number(m.quantidade), descricao: m.estoqueItem?.descricao, unidade: m.estoqueItem?.unidade }))),
-    );
-    void api<Array<{ colaboradorId?: string; usuarioId?: string; colaborador?: Opt; usuario?: Opt }>>(`/planos-manutencao/${planoId}/observadores`).then((rows) =>
-      setObs(rows.map((o) => ({ colaboradorId: o.colaboradorId ?? undefined, usuarioId: o.usuarioId ?? undefined, nome: o.colaborador?.nome ?? o.usuario?.nome }))),
-    );
-    void api<Array<{ setorId?: string; equipamentoId?: string }>>(`/planos-manutencao/${planoId}/ronda-alvos`).then((rows) => {
-      setRondaSetores(rows.map((r) => r.setorId).filter((x): x is string => Boolean(x)));
-      setRondaEqs(rows.map((r) => r.equipamentoId).filter((x): x is string => Boolean(x)));
-    });
-    void api<{ items: Array<Record<string, unknown>> }>(`/planos-manutencao/${planoId}/log`).then((r) => setLog(r.items));
-    void api<Array<{ dataPrevistaOriginal: string; dataProgramada: string }>>(`/planos-manutencao/${planoId}/previa-datas`).then(setPrevia).catch(() => undefined);
-  }, [planoId]);
+    void recarregarDoServidor();
+  }, [planoId, recarregarDoServidor]);
 
   async function salvar(fechar: boolean, forcar = false) {
     if (!administra) return;
     setErro("");
     setCampos({});
-    const body = {
-      ...form,
-      usarFechamentoQualquerOs: false,
-      responsavelId: form.responsavelId || null,
-      procedimentoId: form.procedimentoId || null,
-      fornecedorServicoExternoId: form.fornecedorServicoExternoId || null,
-      contratoId: form.contratoId || null,
-      periodicidadeIdealValor: form.periodicidadeIdealValor === "" ? null : Number(form.periodicidadeIdealValor),
-      notificarIdealDiasAntes: form.notificarIdealDiasAntes === "" ? null : Number(form.notificarIdealDiasAntes),
-      periodicidadeValor: Number(form.periodicidadeValor),
-      notificarDiasAntes: form.notificarDiasAntes === null ? null : Number(form.notificarDiasAntes),
-      versaoRegistro: planoId === "novo" ? undefined : versaoRegistro,
-      forcar,
-    };
+    const body = corpoPlano(form, { novo: planoId === "novo", versaoRegistro, forcar });
     try {
       let id = planoId;
       if (planoId === "novo") {
@@ -189,7 +176,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
       }
       setConflito(null);
       writeDraft(planoId === "novo" ? "plano:novo" : `plano:${planoId}`, {});
-      await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: rh }) });
+      await api(`/planos-manutencao/${id}/rh`, { method: "PUT", body: JSON.stringify({ items: linhasRh(rh) }) });
       await api(`/planos-manutencao/${id}/materiais`, { method: "PUT", body: JSON.stringify({ items: mats.map((m) => ({ estoqueItemId: m.estoqueItemId, quantidade: m.quantidade })) }) });
       await api(`/planos-manutencao/${id}/observadores`, { method: "PUT", body: JSON.stringify({ items: obs.map((o) => ({ colaboradorId: o.colaboradorId, usuarioId: o.usuarioId })) }) });
       if (form.abrangencia === "RONDA") {
@@ -311,7 +298,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
             )}
             <div className="bb-dialog-actions">
               <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>Ver diferenças</button>
-              <button type="button" className="bb-btn" onClick={() => { setConflito(null); router.refresh(); }}>Recarregar</button>
+              <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void recarregarDoServidor(); }}>Recarregar</button>
               <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>Manter as minhas e salvar</button>
             </div>
           </div>

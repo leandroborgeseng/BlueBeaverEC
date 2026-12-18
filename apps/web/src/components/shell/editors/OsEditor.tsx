@@ -15,6 +15,7 @@ import { LABEL_DESTINO_FISICO, SLA_HORAS } from "@aion/shared";
 import { useWindowStore } from "@/store/windows";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 
 interface Colaborador {
   id: string;
@@ -355,7 +356,7 @@ export function OsEditor({
                 </ul>
               )}
               <div className="bb-dialog-actions">
-                <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void load(); }}>
+                <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void load().then(() => window.setTimeout(() => limparSeloEdicao(windowId), 0)); }}>
                   Recarregar
                 </button>
                 <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>

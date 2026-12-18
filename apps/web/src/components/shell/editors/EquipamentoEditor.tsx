@@ -9,6 +9,7 @@ import { useWindowStore } from "@/store/windows";
 import { LABEL_PROPRIEDADE, type PropriedadeEquipamento } from "@aion/shared";
 import { BbDate } from "@/components/ws/BbDate";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 
 interface Lookup {
   id: string;
@@ -320,6 +321,7 @@ export function EquipamentoEditor({
     applyForm(eq);
     setConflito(null);
     setVerDiff(false);
+    window.setTimeout(() => limparSeloEdicao(windowId), 0);
   }
 
   async function confirmarArquivar() {
