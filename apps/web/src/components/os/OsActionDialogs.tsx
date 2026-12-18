@@ -1241,7 +1241,7 @@ function DialogAnexos({
       width="min(980px, 100%)"
     >
       <Cabecalho ctx={ctx} />
-      <div style={{ fontSize: 12, color: "#888", marginBottom: 6 }}>Arquivos anexados ao registro:</div>
+      <div style={{ fontSize: 12, color: "var(--bb-text-muted)", marginBottom: 6 }}>Arquivos anexados ao registro:</div>
       <div style={{ background: "white", border: "1px solid #ccc", minHeight: 220, marginBottom: 12 }}>
         {anexos.map((a) => (
           <button

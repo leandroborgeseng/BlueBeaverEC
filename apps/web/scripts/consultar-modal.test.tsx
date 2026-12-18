@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import type { SessionMe } from "../src/lib/session";
 import { SessionProvider } from "../src/lib/session";
-import { CadastrosScreen, resetConsultasFechadas } from "../src/components/screens/CadastrosScreen";
+import { CadastrosScreen, esquecerConsultasNaMemoria, pedirConsulta, resetConsultasFechadas } from "../src/components/screens/CadastrosScreen";
 
 const sessao: SessionMe = {
   id: "u-zz",
@@ -92,8 +92,9 @@ afterEach(async () => {
   globalThis.fetch = fetchOriginal;
 });
 
-test("Consultar fecha com Esc e não reabre ao remontar a aba", async () => {
+test("Consultar fecha com Esc e não reabre ao voltar à aba, mesmo sem a memória do módulo", async () => {
   mockFetch();
+  pedirConsulta("fabricantes", "fab-zz");
   await montar();
   await esperar(tituloConsultar);
   assert.match(document.body.textContent ?? "", /ZZTESTE Fabricante/);
@@ -107,9 +108,18 @@ test("Consultar fecha com Esc e não reabre ao remontar a aba", async () => {
     root?.unmount();
   });
   host?.remove();
+  esquecerConsultasNaMemoria();
   await montar();
   await act(async () => {
     await new Promise((r) => setTimeout(r, 80));
   });
-  assert.equal(tituloConsultar(), false);
+  assert.equal(tituloConsultar(), false, "o modal reabriu só porque a rota ainda tem o id");
+
+  await act(async () => {
+    root?.unmount();
+  });
+  host?.remove();
+  pedirConsulta("fabricantes", "fab-zz");
+  await montar();
+  await esperar(tituloConsultar);
 });

@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "@/store/windows";
 import { useRouter } from "next/navigation";
 import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { useCan, useSession } from "@/lib/session";
 import {
@@ -297,7 +298,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
         </div>
       )}
       {conflito && (
-        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="plano-conflito">
+        <DialogoVeil labelledBy="plano-conflito">
           <div className="bb-dialog">
             <h2 id="plano-conflito">{conflito.message}</h2>
             <p>Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}.</p>
@@ -314,7 +315,7 @@ export function PlanoForm({ planoId }: { planoId: "novo" | string }) {
               <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>Manter as minhas e salvar</button>
             </div>
           </div>
-        </div>
+        </DialogoVeil>
       )}
       {banner.count > 0 && (
         <div role="alert" style={{ background: "#fde4e1", color: "#8f1d14", padding: "8px 12px", borderRadius: 6, marginBottom: 12 }}>

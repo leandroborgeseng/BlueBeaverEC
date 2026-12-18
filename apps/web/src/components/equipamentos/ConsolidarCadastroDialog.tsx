@@ -292,7 +292,7 @@ export function ConsolidarCadastroDialog({
             </ZebraTable>
           )}
           {modo === "sugestoes" && grupos.length === 0 && (
-            <div style={{ padding: 16, fontSize: 13, color: "#777" }}>
+            <div style={{ padding: 16, fontSize: 13, color: "var(--bb-text-muted)" }}>
               Nenhum nome parecido. Use “Mesclar na mão”.
             </div>
           )}

@@ -49,14 +49,54 @@ interface Plano extends Named {
 export type CadastroTab = "fabricantes" | "modelos" | "setores" | "localizacoes" | "planos" | "fornecedores";
 
 const consultasFechadas = new Set<string>();
+const consultasPedidas = new Set<string>();
+const CONSULTA_STORAGE = "bbec.consulta.fechada";
 
 function chaveConsulta(tab: string, id: string) {
   return `${tab}:${id}`;
 }
 
+function lerFechadas(): string[] {
+  if (typeof sessionStorage === "undefined") return [];
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(CONSULTA_STORAGE) || "[]") as unknown;
+    return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function hidratarFechadas() {
+  for (const chave of lerFechadas()) consultasFechadas.add(chave);
+}
+
+function gravarFechadas() {
+  if (typeof sessionStorage === "undefined") return;
+  sessionStorage.setItem(CONSULTA_STORAGE, JSON.stringify([...consultasFechadas]));
+}
+
+hidratarFechadas();
+
+/** O duplo clique pede o modal uma vez. Remontar a aba não deriva o modal da rota. */
+export function pedirConsulta(tab: string, id: string) {
+  hidratarFechadas();
+  const chave = chaveConsulta(tab, id);
+  consultasFechadas.delete(chave);
+  consultasPedidas.add(chave);
+  gravarFechadas();
+}
+
+/** Testes: simula outro carregamento do módulo, sem apagar o fechamento já gravado. */
+export function esquecerConsultasNaMemoria() {
+  consultasFechadas.clear();
+  consultasPedidas.clear();
+}
+
 /** Testes: o modal Consultar fechado não pode reabrir ao remontar a aba. */
 export function resetConsultasFechadas() {
   consultasFechadas.clear();
+  consultasPedidas.clear();
+  if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(CONSULTA_STORAGE);
 }
 type DialogKind = "novo" | "alterar" | "consultar" | "consolidar-modelos" | "consolidar-fabricantes";
 export const TAB_KEYS: CadastroTab[] = ["fabricantes", "modelos", "setores", "localizacoes", "planos", "fornecedores"];
@@ -136,13 +176,24 @@ export function CadastrosScreen({
   }, []);
 
   const fecharDialogo = useCallback(() => {
-    if (registroId) consultasFechadas.add(chaveConsulta(tab, registroId));
+    if (registroId) {
+      const chave = chaveConsulta(tab, registroId);
+      hidratarFechadas();
+      consultasFechadas.add(chave);
+      consultasPedidas.delete(chave);
+      gravarFechadas();
+    }
     setDialog(null);
   }, [registroId, tab]);
 
   const abrirDialogo = useCallback(
     (kind: DialogKind) => {
-      if (kind === "consultar" && registroId) consultasFechadas.delete(chaveConsulta(tab, registroId));
+      if (kind === "consultar" && registroId) {
+        const chave = chaveConsulta(tab, registroId);
+        consultasFechadas.delete(chave);
+        consultasPedidas.delete(chave);
+        gravarFechadas();
+      }
       setDialog(kind);
     },
     [registroId, tab],
@@ -151,16 +202,19 @@ export function CadastrosScreen({
   useEffect(() => {
     setQ("");
     setMsg(null);
-    if (registroId) {
-      setSelectedId(registroId);
-      setDialog(consultasFechadas.has(chaveConsulta(tab, registroId)) ? null : "consultar");
-    } else {
+    if (!registroId) {
       setSelectedId(null);
       setDialog(null);
+      return;
     }
+    setSelectedId(registroId);
+    const chave = chaveConsulta(tab, registroId);
+    hidratarFechadas();
+    setDialog(consultasPedidas.has(chave) ? "consultar" : null);
   }, [tab, registroId]);
 
   function abrirConsulta(id: string, nome: string) {
+    pedirConsulta(tab, id);
     const q = new URLSearchParams();
     q.set("tab", tab);
     q.set("id", id);
@@ -172,6 +226,7 @@ export function CadastrosScreen({
       module: "Equipamentos",
     });
     router.push(href);
+    if (registroId === id) setDialog("consultar");
   }
 
   const termo = q.trim().toLowerCase();
@@ -852,10 +907,10 @@ function PlanosTree({
                 gap: 8,
               }}
             >
-              <span style={{ color: "#888" }}>▤</span>
+              <span style={{ color: "var(--bb-text-muted)" }} aria-hidden="true">▤</span>
               <span>
                 {i + 1} — {p.nome}
-                <span style={{ color: "#777", marginLeft: 8, fontSize: 12 }}>
+                <span style={{ color: "var(--bb-text-muted)", marginLeft: 8, fontSize: 12 }}>
                   {p.criticidade}
                   {p._count?.equipamentos != null ? ` · ${p._count.equipamentos} eq.` : ""}
                 </span>

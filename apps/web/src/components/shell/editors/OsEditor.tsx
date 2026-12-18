@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { api } from "@/lib/api";
@@ -14,6 +14,7 @@ import { labelResponsavel, useSession } from "@/lib/session";
 import { LABEL_DESTINO_FISICO, SLA_HORAS } from "@aion/shared";
 import { useWindowStore } from "@/store/windows";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
 
 interface Colaborador {
   id: string;
@@ -339,7 +340,7 @@ export function OsEditor({
           </div>
         )}
         {conflito && (
-          <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="os-conflito">
+          <DialogoVeil labelledBy="os-conflito">
             <div className="bb-dialog">
               <h2 id="os-conflito">{conflito.message}</h2>
               <p>
@@ -365,7 +366,7 @@ export function OsEditor({
                 </button>
               </div>
             </div>
-          </div>
+          </DialogoVeil>
         )}
         {msg && (
           <div style={{ padding: "8px 14px", fontSize: 12, fontWeight: 600, color: "#2f7d4a" }}>{msg}</div>
@@ -543,7 +544,7 @@ export function OsEditor({
               <input readOnly value={brl(totais.total, verValores)} className="bb-field" style={inp} />
             </FichaField>
           </div>
-          <div style={{ fontSize: 12, color: "#888", marginTop: 4 }}>
+          <div style={{ fontSize: 12, color: "var(--bb-text-muted)", marginTop: 4 }}>
             Equipamento: {os.equipamento ? `${os.equipamento.nome} (${os.equipamento.tag})` : "Chamado do setor (sem TAG)"}
             {prioLabel ? ` · SLA ${prioLabel}` : ""}
           </div>
@@ -709,9 +710,9 @@ export function OsEditor({
             {(os.timeline ?? []).map((t) => (
               <div key={t.id} style={{ padding: 8, border: "1px solid #eee", borderRadius: 4, fontSize: 12 }}>
                 <strong>{labelAcaoOS(t.acao)}</strong>
-                <span style={{ float: "right", color: "#888" }}>{fmtDt(t.createdAt)}</span>
+                <span style={{ float: "right", color: "var(--bb-text-muted)" }}>{fmtDt(t.createdAt)}</span>
                 {t.texto && <div style={{ marginTop: 4 }}>{t.texto}</div>}
-                {t.autor && <div style={{ color: "#888", marginTop: 2 }}>{t.autor}</div>}
+                {t.autor && <div style={{ color: "var(--bb-text-muted)", marginTop: 2 }}>{t.autor}</div>}
               </div>
             ))}
             <textarea
@@ -961,6 +962,27 @@ function Section({
   );
 }
 
+function rotularCampo(node: ReactNode, labelId: string, obrigatorio: boolean): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    const tipo = child.type;
+    if (tipo === "input" || tipo === "select" || tipo === "textarea") {
+      const props = child.props as { type?: string; "aria-labelledby"?: string };
+      if (tipo === "input" && (props.type === "radio" || props.type === "checkbox" || props.type === "hidden" || props.type === "button")) {
+        return child;
+      }
+      if (props["aria-labelledby"]) return child;
+      return cloneElement(child as ReactElement<{ "aria-labelledby"?: string; "aria-required"?: boolean }>, {
+        "aria-labelledby": labelId,
+        ...(obrigatorio ? { "aria-required": true } : {}),
+      });
+    }
+    const filhos = (child.props as { children?: ReactNode }).children;
+    if (filhos == null) return child;
+    return cloneElement(child as ReactElement<{ children?: ReactNode }>, {}, rotularCampo(filhos, labelId, obrigatorio));
+  });
+}
+
 function FichaField({
   label,
   required,
@@ -972,16 +994,15 @@ function FichaField({
   children: ReactNode;
   style?: CSSProperties;
 }) {
+  const labelId = useId();
   const texto = label.replace(/\s*\*$/, "");
   const obrigatorio = Boolean(required) || /\*$/.test(label.trim());
-  const filho =
-    obrigatorio && isValidElement(children)
-      ? cloneElement(children as ReactElement<{ "aria-required"?: boolean }>, { "aria-required": true })
-      : children;
   return (
     <div className="bb-field-stack" style={style}>
-      <div className={obrigatorio ? "bb-label bb-req-label" : "bb-label"}>{texto}</div>
-      {filho}
+      <label id={labelId} className={obrigatorio ? "bb-label bb-req-label" : "bb-label"}>
+        {texto}
+      </label>
+      {rotularCampo(children, labelId, obrigatorio)}
     </div>
   );
 }

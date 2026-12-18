@@ -8,6 +8,7 @@ import { useSession } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
 import { LABEL_PROPRIEDADE, type PropriedadeEquipamento } from "@aion/shared";
 import { BbDate } from "@/components/ws/BbDate";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
 
 interface Lookup {
   id: string;
@@ -371,7 +372,7 @@ export function EquipamentoEditor({
       {erro && <Err>{erro}</Err>}
       {msg && <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.4 0.14 150)" }}>{msg}</div>}
       {conflito && (
-        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="eq-conflito">
+        <DialogoVeil labelledBy="eq-conflito">
           <div className="bb-dialog">
             <h2 id="eq-conflito">{conflito.message}</h2>
             <p>
@@ -397,7 +398,7 @@ export function EquipamentoEditor({
               </button>
             </div>
           </div>
-        </div>
+        </DialogoVeil>
       )}
 
       {Boolean(data.checklistRecebimentoPendente) && (

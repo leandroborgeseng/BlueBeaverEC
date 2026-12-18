@@ -187,8 +187,9 @@ export default function OsAreaPage() {
 
       <FilterBar>
         <div style={{ gridColumn: "span 2" }}>
-          <FieldLabel>Busca (protocolo, patrimônio, equipamento)</FieldLabel>
+          <FieldLabel htmlFor="area-busca">Busca (protocolo, patrimônio, equipamento)</FieldLabel>
           <input
+            id="area-busca"
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             placeholder="OS-00012, HEF-0044, n° série…"
@@ -232,12 +233,12 @@ export default function OsAreaPage() {
           </select>
         </div>
         <div>
-          <FieldLabel>De</FieldLabel>
-          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
+          <FieldLabel htmlFor="area-de">De</FieldLabel>
+          <BbDate id="area-de" value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
-          <FieldLabel>Até</FieldLabel>
-          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
+          <FieldLabel htmlFor="area-ate">Até</FieldLabel>
+          <BbDate id="area-ate" value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
       </FilterBar>
 
