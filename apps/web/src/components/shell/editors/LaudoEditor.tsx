@@ -8,6 +8,7 @@ import { api, downloadApi } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
 import { PadroesLaudo } from "@/components/laudos/PadroesLaudo";
+import { MedicoesLaudo } from "@/components/laudos/MedicoesLaudo";
 import { BbDate } from "@/components/ws/BbDate";
 import {
   avaliarPontoCalibracao,
@@ -646,6 +647,34 @@ export function LaudoEditor({
                 if (viewMode) void loadLaudo();
               }}
             />
+          )}
+
+          {(laudo?.id || laudoIdAtual) && (laudo?.fluxoAnalise || usaFluxo) && (
+            <MedicoesLaudo
+              laudoId={(laudo?.id ?? laudoIdAtual) as string}
+              windowId={windowId}
+              somenteLeitura={laudo?.statusDocumento === "FINAL"}
+              onSaved={() => {
+                if (viewMode) void loadLaudo();
+              }}
+            />
+          )}
+
+          {(laudo?.id || laudoIdAtual) && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+              <button
+                type="button"
+                className="bb-btn"
+                onClick={() =>
+                  window.open(
+                    `/api/laudos/${laudo?.id ?? laudoIdAtual}/certificado.pdf?calculos=1`,
+                    "_blank",
+                  )
+                }
+              >
+                Prévia do PDF
+              </button>
+            </div>
           )}
 
           {!viewMode && displayTipo === "CALIBRACAO" && (

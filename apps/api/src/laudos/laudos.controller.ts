@@ -170,15 +170,31 @@ class AprovarAnaliseDto {
 }
 
 class ReprovarAnaliseDto {
-  @IsString()
-  @MinLength(1)
+  @IsString({ message: "Parecer obrigatório na reprovação." })
+  @MinLength(1, { message: "Parecer obrigatório na reprovação." })
   parecer!: string;
 }
 
 class DevolverAnaliseDto {
-  @IsString()
-  @MinLength(1)
+  @IsString({ message: "Motivo obrigatório para devolver o laudo." })
+  @MinLength(1, { message: "Motivo obrigatório para devolver o laudo." })
   motivo!: string;
+}
+
+class MedicoesDto {
+  @IsArray()
+  medicoes!: Array<{
+    itemId: string;
+    pontoId: string;
+    leituras: Array<number | null | undefined>;
+    laudoPadraoId?: string | null;
+    ordem?: number;
+  }>;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  versaoRegistro?: number;
 }
 
 @Controller("laudos")
@@ -187,11 +203,19 @@ class DevolverAnaliseDto {
 export class LaudosController {
   constructor(private readonly laudos: LaudosService) {}
 
-  /** Fila de análise. Rota estática antes de `:id`. */
+  /** Fila de análise. Rota estática antes de `:id`. RN-L41: filtros + contador. */
   @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO)
   @Get("aguardando-analise")
-  fila(@CurrentUser() user: AuthUser) {
-    return this.laudos.filaAnalise(user);
+  fila(
+    @CurrentUser() user: AuthUser,
+    @Query("tipo") tipo?: string,
+    @Query("procedimento") procedimento?: string,
+    @Query("tecnico") tecnico?: string,
+    @Query("oficina") oficina?: string,
+    @Query("de") de?: string,
+    @Query("ate") ate?: string,
+  ) {
+    return this.laudos.filaAnalise(user, { tipo, procedimento, tecnico, oficina, de, ate });
   }
 
   @Get()
@@ -202,6 +226,12 @@ export class LaudosController {
     @Query("resultado") resultado?: ResultadoLaudo,
   ) {
     return this.laudos.list(user.estabelecimentoId, tipo, equipamentoTag, resultado);
+  }
+
+  /** RN-L44: certificados/laudos vinculados à OS. */
+  @Get("os/:osNumero/certificados")
+  certificadosOs(@CurrentUser() user: AuthUser, @Param("osNumero") osNumero: string) {
+    return this.laudos.certificadosDaOs(user, osNumero);
   }
 
   @Get(":id/previa")
@@ -222,9 +252,31 @@ export class LaudosController {
     return this.laudos.listarPadroes(user, id);
   }
 
+  @Get(":id/medicoes")
+  medicoes(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.laudos.listarMedicoes(user, id);
+  }
+
   @Get(":id/eventos")
   eventos(@CurrentUser() user: AuthUser, @Param("id") id: string) {
     return this.laudos.eventosAnalise(user, id);
+  }
+
+  @Get(":id/certificado.pdf")
+  async certificadoPdf(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Query("calculos") calculos: string | undefined,
+    @Query("assinatura") assinatura: string | undefined,
+    @Res() res: Response,
+  ) {
+    const { pdf, nome } = await this.laudos.certificadoLaudoPdf(user.estabelecimentoId, id, {
+      incluirCalculos: calculos === "1" || calculos === "true",
+      incluirAssinaturaDigital: assinatura === "1" || assinatura === "true",
+    });
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `inline; filename="${nome.replace(/"/g, "")}"`);
+    res.send(pdf);
   }
 
   @Get(":id")
@@ -261,6 +313,18 @@ export class LaudosController {
   @Put(":id/padroes")
   definirPadroes(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: DefinirPadroesDto) {
     return this.laudos.definirPadroes(user, id, body);
+  }
+
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO)
+  @Put(":id/medicoes")
+  salvarMedicoes(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: MedicoesDto) {
+    return this.laudos.salvarMedicoes(user, id, body);
+  }
+
+  @RequirePermission("laudos", PERMISSAO_NIVEL.EDICAO)
+  @Post(":id/calcular")
+  calcular(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: MedicoesDto) {
+    return this.laudos.calcularMedicoes(user, id, body);
   }
 
   /** Emissão: técnico envia o fluxo novo para análise. Laudo legado continua exigindo aprovação dentro do serviço. */

@@ -3,8 +3,57 @@ import { isoDeGravado, isoHoje } from "./regras";
 import { aprovarLaudo, cancelarOsPlano, fecharOsPlano, reabrirOsPlano, type LancamentosOs } from "./fluxo";
 import { carregarEstado, gravarEstado } from "./estado-prisma";
 
-export function laudosQueContamParaOPlano<T extends { statusDocumento?: string | null }>(laudos: T[]): T[] {
-  return laudos.filter((l) => l.statusDocumento === "FINAL");
+/**
+ * RN-L46 / RN-L47: laudo legado (fluxoAnalise=false) conta com statusDocumento=FINAL.
+ * Laudo do fluxo novo só conta se FINAL e statusAnalise=APROVADO.
+ */
+export function laudosQueContamParaOPlano<
+  T extends {
+    statusDocumento?: string | null;
+    fluxoAnalise?: boolean | null;
+    statusAnalise?: string | null;
+  },
+>(laudos: T[]): T[] {
+  return laudos.filter((l) => {
+    if (l.statusDocumento !== "FINAL") return false;
+    if (l.fluxoAnalise) return l.statusAnalise === "APROVADO";
+    return true;
+  });
+}
+
+/**
+ * RN-L46: para fluxo novo, só avança/desfaz o plano quando há decisão de análise
+ * (aprovado) ou quando uma aprovação é desfeita (reprovação, retificação, reabertura).
+ * Finalizar/enviar para análise não chama isto com resultado aprovado.
+ */
+export function deveChamarGanchoLaudo(laudo: {
+  fluxoAnalise?: boolean | null;
+  statusDocumento?: string | null;
+  statusAnalise?: string | null;
+}): boolean {
+  if (!laudo.fluxoAnalise) return laudo.statusDocumento === "FINAL";
+  if (laudo.statusDocumento !== "FINAL") return false;
+  return (
+    laudo.statusAnalise === "APROVADO" ||
+    laudo.statusAnalise === "REPROVADO" ||
+    laudo.statusAnalise === "AGUARDANDO_ANALISE"
+  );
+}
+
+/** Resultado efetivo para o motor do plano: aprovado só se análise APROVADO no fluxo novo. */
+export function resultadoEfetivoParaPlano(laudo: {
+  fluxoAnalise?: boolean | null;
+  statusAnalise?: string | null;
+  resultado?: string | null;
+}): string {
+  if (laudo.fluxoAnalise) {
+    if (laudo.statusAnalise === "APROVADO") {
+      return laudo.resultado === "APROVADO_COM_RESSALVAS" ? "APROVADO_COM_RESSALVAS" : "APROVADO";
+    }
+    // RN-L48 / retificação / reabertura: não aprovado → ocorrência volta a AGUARDANDO_LAUDO
+    return "REPROVADO";
+  }
+  return String(laudo.resultado ?? "NAO_AVALIADO");
 }
 
 async function lancamentosDaOs(prisma: PrismaClient, osId: string): Promise<LancamentosOs> {
@@ -21,7 +70,13 @@ async function lancamentosDaOs(prisma: PrismaClient, osId: string): Promise<Lanc
     }),
     prisma.laudo.findMany({
       where: { estabelecimentoId: os.estabelecimentoId, osNumero: os.numero },
-      select: { dataExecucao: true, resultado: true, statusDocumento: true },
+      select: {
+        dataExecucao: true,
+        resultado: true,
+        statusDocumento: true,
+        fluxoAnalise: true,
+        statusAnalise: true,
+      },
     }),
   ]);
   return {
@@ -93,9 +148,22 @@ export async function ganchoLaudoPlano(
     resultado?: string | null;
     dataExecucao?: Date | string | null;
     usuarioId?: string | null;
+    /** L2b: passa o laudo para aplicar RN-L46..49. */
+    laudo?: {
+      fluxoAnalise?: boolean | null;
+      statusDocumento?: string | null;
+      statusAnalise?: string | null;
+      resultado?: string | null;
+    } | null;
   },
 ) {
-  if (!opts.osNumero || !opts.resultado) return;
+  if (opts.laudo) {
+    if (!deveChamarGanchoLaudo(opts.laudo)) return;
+  }
+  const resultado = opts.laudo
+    ? resultadoEfetivoParaPlano(opts.laudo)
+    : opts.resultado;
+  if (!opts.osNumero || !resultado) return;
   const os = await prisma.ordemServico.findFirst({
     where: { estabelecimentoId: opts.estabelecimentoId, numero: opts.osNumero, planoManutencaoId: { not: null } },
     select: { id: true },
@@ -103,6 +171,6 @@ export async function ganchoLaudoPlano(
   if (!os) return;
   const antes = await carregarEstado(prisma, opts.estabelecimentoId, isoHoje(), [os.id]);
   const data = isoDeGravado(opts.dataExecucao ?? new Date()) ?? isoHoje();
-  const depois = aprovarLaudo(antes, os.id, String(opts.resultado ?? ""), data, opts.usuarioId ?? null);
+  const depois = aprovarLaudo(antes, os.id, String(resultado ?? ""), data, opts.usuarioId ?? null);
   await gravarEstado(prisma, antes, depois, opts.usuarioId ?? null);
 }

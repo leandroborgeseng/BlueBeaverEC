@@ -21,8 +21,25 @@ export class CertificadosController {
   constructor(private readonly laudos: LaudosService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthUser, @Query("tipo") tipo?: TipoLaudo) {
-    return this.laudos.certificados(user.estabelecimentoId, tipo);
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query("tipo") tipo?: TipoLaudo,
+    @Query("situacao") situacao?: string,
+    @Query("numero") numero?: string,
+    @Query("tag") tag?: string,
+    @Query("procedimento") procedimento?: string,
+    @Query("de") de?: string,
+    @Query("ate") ate?: string,
+  ) {
+    return this.laudos.certificadosListagem(user.estabelecimentoId, {
+      tipo,
+      situacao,
+      numero,
+      tag,
+      procedimento,
+      de,
+      ate,
+    });
   }
 
   @Get(":id/documento.pdf")

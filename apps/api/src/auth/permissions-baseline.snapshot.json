@@ -2415,6 +2415,36 @@
     }
   },
   {
+    "route": "/laudos/:id/calcular",
+    "method": "POST",
+    "handler": "LaudosController.calcular",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/:id/certificado.pdf",
+    "method": "GET",
+    "handler": "LaudosController.certificadoPdf",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
     "route": "/laudos/:id/devolver",
     "method": "POST",
     "handler": "LaudosController.devolver",
@@ -2463,6 +2493,36 @@
     "route": "/laudos/:id/gerar-os-corretiva",
     "method": "POST",
     "handler": "LaudosController.gerar",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/:id/medicoes",
+    "method": "GET",
+    "handler": "LaudosController.medicoes",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
+    }
+  },
+  {
+    "route": "/laudos/:id/medicoes",
+    "method": "PUT",
+    "handler": "LaudosController.salvarMedicoes",
     "isPublic": false,
     "results": {
       "ADMIN": "PERMITIDO",
@@ -2607,6 +2667,21 @@
       "TECNICO_RESTRITO": "NEGADO",
       "SOLICITANTE": "NEGADO",
       "AUDITORIA": "NEGADO"
+    }
+  },
+  {
+    "route": "/laudos/os/:osNumero/certificados",
+    "method": "GET",
+    "handler": "LaudosController.certificadosOs",
+    "isPublic": false,
+    "results": {
+      "ADMIN": "PERMITIDO",
+      "GESTOR": "PERMITIDO",
+      "ENGENHEIRO": "PERMITIDO",
+      "TECNICO": "PERMITIDO",
+      "TECNICO_RESTRITO": "PERMITIDO",
+      "SOLICITANTE": "NEGADO",
+      "AUDITORIA": "PERMITIDO"
     }
   },
   {
