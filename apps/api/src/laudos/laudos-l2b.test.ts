@@ -18,7 +18,11 @@ import {
   type EstadoFluxo,
   type PlanoF,
 } from "../planos-manutencao/fluxo";
-import { resultadoFechaCiclo } from "../planos/plano-regras";
+import { resultadoFechaCiclo, startOfDay } from "../planos/plano-regras";
+import {
+  desfazerExecucaoPlanoLegado,
+  registrarExecucaoPlano,
+} from "../planos/plano-ocorrencia";
 import {
   MSG_PONTOS_INCOMPLETOS,
   listarPontosIncompletos,
@@ -28,6 +32,125 @@ import {
 } from "./laudo-medicoes";
 import { MSG_PARECER, MSG_MOTIVO_DEVOLVER } from "./laudo-ciclo";
 import { buildCertificadoLaudoPdf, formatarMemoriaCalculo } from "./certificado-laudo-pdf";
+
+type Row = Record<string, any>;
+
+/** Prisma em memória mínimo para RN-L49 (planos legados B5/B6). */
+function fakePlanoLegadoPrisma(seed: {
+  plano: Row;
+  ocorrencias?: Row[];
+  os?: Row[];
+}) {
+  const db = {
+    planos: [{ ...seed.plano }],
+    ocorrencias: [...(seed.ocorrencias ?? [])],
+    os: [...(seed.os ?? [])],
+    historico: [] as Row[],
+  };
+  let seq = 0;
+  const matchWhere = (row: Row, where: Row = {}) => {
+    for (const [k, v] of Object.entries(where)) {
+      if (k === "AND") {
+        if (!(v as Row[]).every((w) => matchWhere(row, w))) return false;
+        continue;
+      }
+      if (k === "OR") {
+        if (!(v as Row[]).some((w) => matchWhere(row, w))) return false;
+        continue;
+      }
+      if (k === "NOT") {
+        if (matchWhere(row, v as Row)) return false;
+        continue;
+      }
+      if (v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date)) {
+        if ("not" in v && row[k] === (v as Row).not) return false;
+        if ("in" in v && !(v as Row).in.includes(row[k])) return false;
+        continue;
+      }
+      if (row[k] !== v) return false;
+    }
+    return true;
+  };
+  const prisma: Row = {
+    db,
+    planoInstancia: {
+      findFirst: async ({ where }: Row) => db.planos.find((p) => matchWhere(p, where)) ?? null,
+      findUnique: async ({ where }: Row) => db.planos.find((p) => p.id === where.id) ?? null,
+      update: async ({ where, data }: Row) => {
+        const p = db.planos.find((x) => x.id === where.id)!;
+        Object.assign(p, data);
+        return p;
+      },
+      findMany: async ({ where }: Row = {}) => db.planos.filter((p) => matchWhere(p, where ?? {})),
+    },
+    planoOcorrencia: {
+      findFirst: async ({ where }: Row) => db.ocorrencias.find((o) => matchWhere(o, where)) ?? null,
+      findUnique: async ({ where }: Row) => {
+        if (where.id) return db.ocorrencias.find((o) => o.id === where.id) ?? null;
+        const key = where.planoInstanciaId_dataPrevistaOriginal;
+        if (key) {
+          return (
+            db.ocorrencias.find(
+              (o) =>
+                o.planoInstanciaId === key.planoInstanciaId &&
+                startOfDay(o.dataPrevistaOriginal).getTime() === startOfDay(key.dataPrevistaOriginal).getTime(),
+            ) ?? null
+          );
+        }
+        return null;
+      },
+      create: async ({ data }: Row) => {
+        const row = { id: `oc${++seq}`, cumpriuPlano: false, executadaEm: null, osId: null, laudoId: null, resultado: null, atrasoDias: 0, ...data };
+        db.ocorrencias.push(row);
+        return row;
+      },
+      update: async ({ where, data }: Row) => {
+        const o = db.ocorrencias.find((x) => x.id === where.id)!;
+        const next = { ...data };
+        if (next.checklist === undefined) delete next.checklist;
+        Object.assign(o, next);
+        return o;
+      },
+      delete: async ({ where }: Row) => {
+        const i = db.ocorrencias.findIndex((x) => x.id === where.id);
+        const [removed] = db.ocorrencias.splice(i, 1);
+        return removed;
+      },
+    },
+    planoHistorico: {
+      create: async ({ data }: Row) => {
+        const row = { id: `h${++seq}`, ...data };
+        db.historico.push(row);
+        return row;
+      },
+    },
+    ordemServico: {
+      findFirst: async ({ where }: Row) => db.os.find((o) => matchWhere(o, where)) ?? null,
+    },
+  };
+  return prisma;
+}
+
+function planoLegadoBase(parcial: Partial<Row> = {}): Row {
+  const proxima = startOfDay(new Date("2026-12-23T12:00:00"));
+  return {
+    id: "plano1",
+    estabelecimentoId: "est",
+    equipamentoId: "eq1",
+    tipo: "CALIBRACAO",
+    status: "ATIVO",
+    planoItemId: null,
+    grupoId: null,
+    modoAgendamento: "INTERVALO_EXECUCAO",
+    periodicidadeMeses: 12,
+    diaFixo: null,
+    mesFixo: null,
+    antecedenciaDias: 15,
+    proximaData: proxima,
+    dataPrevistaOriginal: proxima,
+    ...parcial,
+  };
+}
 
 function planoBase(parcial: Partial<PlanoF> = {}): PlanoF {
   return {
@@ -249,6 +372,250 @@ describe("L2b — B3/B4 transições reais do plano (RN-L47)", () => {
     const queFecham = queContam.filter((l) => resultadoFechaCiclo(l.resultado));
     assert.equal(queFecham.length, 2);
     assert.equal(resultadoFechaCiclo("REPROVADO"), false);
+  });
+});
+
+describe("L2b — B5/B6 plano legado por equipamento (RN-L49)", () => {
+  const dataExec = new Date("2026-12-23T15:00:00");
+  const data2026 = startOfDay(new Date("2026-12-23T12:00:00"));
+
+  it("B5: aprovar com OS aberta não consome ciclo; fechar OS consome 1 vez (não pula 1 ano)", async () => {
+    const prisma = fakePlanoLegadoPrisma({
+      plano: planoLegadoBase(),
+      ocorrencias: [
+        {
+          id: "oc2026",
+          planoInstanciaId: "plano1",
+          estabelecimentoId: "est",
+          dataPrevista: data2026,
+          dataPrevistaOriginal: data2026,
+          status: "OS_GERADA",
+          cumpriuPlano: false,
+          osId: "os8",
+          laudoId: null,
+          resultado: null,
+          executadaEm: null,
+          atrasoDias: 0,
+          executorNome: null,
+          executorId: null,
+          fornecedorExecId: null,
+        },
+      ],
+      os: [{ id: "os8", estabelecimentoId: "est", numero: 8, equipamentoId: "eq1", status: "ABERTA" }],
+    });
+
+    // Aprovar laudo com OS ainda aberta → não registra
+    const r1 = await registrarExecucaoPlano({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      resultado: "APROVADO",
+      dataExecucao: dataExec,
+      osNumero: 8,
+      laudoId: "laudo-202600006",
+      usuarioId: "u1",
+    });
+    assert.equal(r1?.motivo, "os_ainda_aberta");
+    assert.equal(r1?.avancou, false);
+    assert.equal(prisma.db.ocorrencias.filter((o: Row) => o.cumpriuPlano).length, 0);
+    assert.equal(startOfDay(prisma.db.planos[0].proximaData).getTime(), data2026.getTime());
+
+    // Fecha a OS → agora CONCLUIDA
+    prisma.db.os[0].status = "CONCLUIDA";
+    const r2 = await registrarExecucaoPlano({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      resultado: "APROVADO",
+      dataExecucao: dataExec,
+      osId: "os8",
+      osNumero: 8,
+      laudoId: "laudo-202600006",
+      usuarioId: "u1",
+    });
+    assert.equal(r2?.avancou, true);
+    assert.equal(prisma.db.ocorrencias.filter((o: Row) => o.cumpriuPlano).length, 1);
+    const cumprida = prisma.db.ocorrencias.find((o: Row) => o.id === "oc2026")!;
+    assert.equal(cumprida.osId, "os8");
+    assert.equal(cumprida.laudoId, "laudo-202600006");
+    assert.equal(cumprida.status, "EXECUTADA");
+    const proxima2027 = startOfDay(prisma.db.planos[0].proximaData);
+    assert.ok(proxima2027.getFullYear() === 2027, `esperava 2027, veio ${proxima2027.toISOString()}`);
+
+    // Reexecutar gancho (fechar de novo / aprovar de novo) → idempotente, não consome 2027
+    const r3 = await registrarExecucaoPlano({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      resultado: "APROVADO",
+      dataExecucao: dataExec,
+      osId: "os8",
+      osNumero: 8,
+      laudoId: "laudo-202600006",
+      usuarioId: "u1",
+    });
+    assert.ok(r3?.motivo === "ja_cumprida_laudo" || r3?.motivo === "ja_cumprida_os");
+    assert.equal(r3?.avancou, false);
+    assert.equal(prisma.db.ocorrencias.filter((o: Row) => o.cumpriuPlano).length, 1);
+    assert.equal(prisma.db.historico.filter((h: Row) => h.acao === "EXECUTADA_APROVADA").length, 1);
+    assert.equal(startOfDay(prisma.db.planos[0].proximaData).getTime(), proxima2027.getTime());
+  });
+
+  it("B5: fechar OS antes de aprovar — OS CONCLUIDA sem APROVADO não avança; depois aprovar consome 1 ciclo", async () => {
+    const prisma = fakePlanoLegadoPrisma({
+      plano: planoLegadoBase(),
+      ocorrencias: [
+        {
+          id: "oc2026",
+          planoInstanciaId: "plano1",
+          estabelecimentoId: "est",
+          dataPrevista: data2026,
+          dataPrevistaOriginal: data2026,
+          status: "OS_GERADA",
+          cumpriuPlano: false,
+          osId: "os9",
+          laudoId: null,
+          resultado: null,
+          executadaEm: null,
+          atrasoDias: 0,
+          executorNome: null,
+          executorId: null,
+          fornecedorExecId: null,
+        },
+      ],
+      os: [{ id: "os9", estabelecimentoId: "est", numero: 9, equipamentoId: "eq1", status: "CONCLUIDA" }],
+    });
+
+    // Simula gancho de fechamento sem laudo aprovado (fluxo aguardando → os.service não chama;
+    // se chamado com resultado não liberador, não avança proximaData).
+    const rFecha = await registrarExecucaoPlano({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      resultado: "REPROVADO",
+      dataExecucao: dataExec,
+      osId: "os9",
+      osNumero: 9,
+      laudoId: "laudo-aguardando",
+      usuarioId: "u1",
+    });
+    assert.equal(rFecha?.avancou, false);
+    assert.equal(rFecha?.motivo, "reprovado_nao_libera");
+    assert.equal(startOfDay(prisma.db.planos[0].proximaData).getTime(), data2026.getTime());
+
+    // Nova aprovação do mesmo ciclo (retifica resultado / reaprova) — idempotência por osId
+    // ainda não cumpriu; limpa marca parcial e aprova de fato.
+    Object.assign(prisma.db.ocorrencias[0], {
+      cumpriuPlano: false,
+      executadaEm: null,
+      resultado: null,
+      status: "OS_GERADA",
+      laudoId: null,
+    });
+
+    const rAprova = await registrarExecucaoPlano({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      resultado: "APROVADO",
+      dataExecucao: dataExec,
+      osId: "os9",
+      osNumero: 9,
+      laudoId: "laudo-x",
+      usuarioId: "u1",
+    });
+    assert.equal(rAprova?.avancou, true);
+    assert.equal(prisma.db.ocorrencias[0].laudoId, "laudo-x");
+    assert.equal(prisma.db.ocorrencias[0].osId, "os9");
+    assert.equal(startOfDay(prisma.db.planos[0].proximaData).getFullYear(), 2027);
+    assert.equal(prisma.db.ocorrencias.filter((o: Row) => o.cumpriuPlano).length, 1);
+  });
+
+  it("B6: desfazer após aprovar restaura ocorrência e proximaData; remove futura não executada", async () => {
+    const prisma = fakePlanoLegadoPrisma({
+      plano: planoLegadoBase(),
+      ocorrencias: [
+        {
+          id: "oc2026",
+          planoInstanciaId: "plano1",
+          estabelecimentoId: "est",
+          dataPrevista: data2026,
+          dataPrevistaOriginal: data2026,
+          status: "OS_GERADA",
+          cumpriuPlano: false,
+          osId: "os8",
+          laudoId: null,
+          resultado: null,
+          executadaEm: null,
+          atrasoDias: 0,
+          executorNome: null,
+          executorId: null,
+          fornecedorExecId: null,
+        },
+      ],
+      os: [{ id: "os8", estabelecimentoId: "est", numero: 8, equipamentoId: "eq1", status: "CONCLUIDA" }],
+    });
+
+    await registrarExecucaoPlano({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      resultado: "APROVADO",
+      dataExecucao: dataExec,
+      osId: "os8",
+      osNumero: 8,
+      laudoId: "laudo-202600006",
+      usuarioId: "u1",
+    });
+    assert.equal(prisma.db.ocorrencias.find((o: Row) => o.id === "oc2026")!.status, "EXECUTADA");
+    assert.equal(startOfDay(prisma.db.planos[0].proximaData).getFullYear(), 2027);
+    assert.ok(prisma.db.ocorrencias.some((o: Row) => o.id !== "oc2026"), "deve existir ocorrência futura em cascata");
+
+    const desfez = await desfazerExecucaoPlanoLegado({
+      prisma: prisma as any,
+      estabelecimentoId: "est",
+      equipamentoId: "eq1",
+      tipoOs: "CALIBRACAO",
+      laudoId: "laudo-202600006",
+      osNumero: 8,
+      usuarioId: "u1",
+    });
+    assert.equal(desfez?.desfeito, true);
+    const oc = prisma.db.ocorrencias.find((o: Row) => o.id === "oc2026")!;
+    assert.equal(oc.cumpriuPlano, false);
+    assert.equal(oc.executadaEm, null);
+    assert.equal(oc.resultado, null);
+    assert.equal(oc.status, "OS_GERADA");
+    assert.equal(startOfDay(prisma.db.planos[0].proximaData).getTime(), data2026.getTime());
+    assert.equal(
+      prisma.db.ocorrencias.filter((o: Row) => o.id !== "oc2026" && !o.cumpriuPlano && !o.osId).length,
+      0,
+      "ocorrência futura sem OS deve ter sido removida",
+    );
+    assert.ok(prisma.db.historico.some((h: Row) => h.acao === "DESFAZER_EXECUCAO"));
+    assert.ok(prisma.db.historico.some((h: Row) => h.acao === "EXECUTADA_APROVADA"), "histórico de execução preservado");
+  });
+
+  it("B4 menor: reabrir usa AGUARDANDO_ANALISE + resultado null (efetivo desfaz, não REPROVADO)", () => {
+    assert.equal(
+      resultadoEfetivoParaPlano({
+        fluxoAnalise: true,
+        statusAnalise: "AGUARDANDO_ANALISE",
+        resultado: null,
+      }),
+      "",
+    );
+    const src = readFileSync(resolve(__dirname, "laudo-fluxo.service.ts"), "utf8");
+    const trecho = src.slice(src.indexOf("async reabrir"), src.indexOf("async listarMedicoes"));
+    assert.match(trecho, /statusAnalise:\s*StatusAnaliseLaudo\.AGUARDANDO_ANALISE/);
+    assert.match(trecho, /resultado:\s*null/);
+    assert.equal(/resultado:\s*ResultadoLaudo\.REPROVADO/.test(trecho), false);
   });
 });
 

@@ -46,7 +46,8 @@ import {
   type ItemSnapshotMedicao,
   type MedicaoEntrada,
 } from "./laudo-medicoes";
-import { ganchoLaudoPlano } from "../planos-manutencao/ganchos";
+import { ganchoLaudoPlano, resultadoEfetivoParaPlano } from "../planos-manutencao/ganchos";
+import { desfazerExecucaoPlanoLegado } from "../planos/plano-ocorrencia";
 import { agendarProximaOsPlano } from "../planos/proxima-os-plano";
 
 export type PadraoEntrada = {
@@ -452,12 +453,13 @@ export class LaudoFluxoService {
     await this.evento(id, "REABERTO", laudo.statusAnalise, StatusDocumentoLaudo.RASCUNHO, justificativa.trim(), user, autor);
     await this.auditar(user, autor, laudo, "statusDocumento", laudo.statusDocumento, StatusDocumentoLaudo.RASCUNHO);
     if (eraAprovado) {
+      // B4 menor: desfaz com resultado null (igual retificar), sem gravar REPROVADO indevido.
       await this.chamarGanchoPlano(user, {
         ...updated,
         fluxoAnalise: true,
         statusDocumento: StatusDocumentoLaudo.FINAL,
-        statusAnalise: StatusAnaliseLaudo.REPROVADO,
-        resultado: ResultadoLaudo.REPROVADO,
+        statusAnalise: StatusAnaliseLaudo.AGUARDANDO_ANALISE,
+        resultado: null,
       });
     }
     return updated;
@@ -723,32 +725,54 @@ export class LaudoFluxoService {
         resultado: laudo.resultado,
       },
     });
-    // RN-L49: planos legados por equipamento — mesma regra (só aprovado na análise conta)
+    // RN-L49: planos legados por equipamento — mesma regra de RN-L47 (só OS CONCLUIDA + APROVADO;
+    // reabrir/retificar desfaz; idempotência por osId/laudoId em registrarExecucaoPlano).
     if (
-      laudo.fluxoAnalise &&
-      laudo.statusDocumento === StatusDocumentoLaudo.FINAL &&
-      laudo.statusAnalise === StatusAnaliseLaudo.APROVADO &&
-      laudo.equipamentoId &&
-      (laudo.tipo === TipoLaudo.CALIBRACAO ||
+      !laudo.fluxoAnalise ||
+      !laudo.equipamentoId ||
+      !(
+        laudo.tipo === TipoLaudo.CALIBRACAO ||
         laudo.tipo === TipoLaudo.TSE ||
         laudo.tipo === TipoLaudo.PREVENTIVA ||
-        laudo.tipo === TipoLaudo.QUALIFICACAO)
+        laudo.tipo === TipoLaudo.QUALIFICACAO
+      )
     ) {
-      try {
-        await agendarProximaOsPlano(this.prisma, {
+      return;
+    }
+    const efetivo = resultadoEfetivoParaPlano({
+      fluxoAnalise: laudo.fluxoAnalise,
+      statusAnalise: laudo.statusAnalise,
+      resultado: laudo.resultado,
+    });
+    try {
+      if (efetivo === "APROVADO" || efetivo === "APROVADO_COM_RESSALVAS") {
+        if (laudo.statusDocumento === StatusDocumentoLaudo.FINAL) {
+          await agendarProximaOsPlano(this.prisma, {
+            estabelecimentoId: user.estabelecimentoId,
+            equipamentoId: laudo.equipamentoId,
+            tipo: laudo.tipo,
+            dataExecucao: laudo.dataExecucao ?? new Date(),
+            periodicidadeMeses: 0,
+            resultado: (efetivo as ResultadoLaudo) ?? ResultadoLaudo.APROVADO,
+            osNumero: laudo.osNumero,
+            laudoId: laudo.id,
+            usuarioId: user.userId,
+          });
+        }
+      } else if (laudo.id) {
+        // B6: retificar/reabrir (efetivo "") ou reprovar — desfaz ocorrência cumprida se houver.
+        await desfazerExecucaoPlanoLegado({
+          prisma: this.prisma,
           estabelecimentoId: user.estabelecimentoId,
           equipamentoId: laudo.equipamentoId,
-          tipo: laudo.tipo,
-          dataExecucao: laudo.dataExecucao ?? new Date(),
-          periodicidadeMeses: 0,
-          resultado: (laudo.resultado as ResultadoLaudo) ?? ResultadoLaudo.APROVADO,
-          osNumero: laudo.osNumero,
+          tipoOs: laudo.tipo,
           laudoId: laudo.id,
+          osNumero: laudo.osNumero,
           usuarioId: user.userId,
         });
-      } catch {
-        // Sem tabelas de plano legado no mock de teste; produção tem o schema completo.
       }
+    } catch {
+      // Sem tabelas de plano legado no mock de teste; produção tem o schema completo.
     }
   }
 

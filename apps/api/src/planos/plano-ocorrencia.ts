@@ -421,25 +421,60 @@ export async function registrarExecucaoPlano(opts: {
     return { avancou: false, motivo: "gerido_por_plano_novo" };
   }
 
-  let oc = opts.osId
-    ? await opts.prisma.planoOcorrencia.findFirst({
-        where: { osId: opts.osId, planoInstanciaId: plano.id },
-      })
-    : null;
-  if (!oc && opts.osNumero) {
+  // Resolve OS early: vincula osId e aplica RN-L47/L49 (só registra com OS CONCLUIDA).
+  let osId = opts.osId ?? null;
+  let osStatus: StatusOS | null = null;
+  if (osId) {
+    const os = await opts.prisma.ordemServico.findFirst({
+      where: { id: osId, estabelecimentoId: opts.estabelecimentoId },
+      select: { id: true, status: true },
+    });
+    if (os) osStatus = os.status;
+  } else if (opts.osNumero != null) {
     const os = await opts.prisma.ordemServico.findFirst({
       where: {
         estabelecimentoId: opts.estabelecimentoId,
         numero: opts.osNumero,
         equipamentoId: opts.equipamentoId,
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
     if (os) {
-      oc = await opts.prisma.planoOcorrencia.findFirst({
-        where: { osId: os.id, planoInstanciaId: plano.id },
-      });
+      osId = os.id;
+      osStatus = os.status;
     }
+  }
+  if (osId && osStatus && osStatus !== StatusOS.CONCLUIDA) {
+    return { avancou: false, motivo: "os_ainda_aberta" };
+  }
+
+  // Idempotência por laudoId / osId — fechar OS ou reexecutar o gancho não consome outro ciclo.
+  if (opts.laudoId) {
+    const jaLaudo = await opts.prisma.planoOcorrencia.findFirst({
+      where: { planoInstanciaId: plano.id, laudoId: opts.laudoId, cumpriuPlano: true },
+    });
+    if (jaLaudo) {
+      return { ocorrenciaId: jaLaudo.id, avancou: false, motivo: "ja_cumprida_laudo" };
+    }
+  }
+  if (osId) {
+    const jaOs = await opts.prisma.planoOcorrencia.findFirst({
+      where: { planoInstanciaId: plano.id, osId, cumpriuPlano: true },
+    });
+    if (jaOs) {
+      return { ocorrenciaId: jaOs.id, avancou: false, motivo: "ja_cumprida_os" };
+    }
+  }
+
+  let oc = osId
+    ? await opts.prisma.planoOcorrencia.findFirst({
+        where: { osId, planoInstanciaId: plano.id },
+      })
+    : null;
+  if (!oc && opts.laudoId) {
+    oc = await opts.prisma.planoOcorrencia.findFirst({
+      where: { laudoId: opts.laudoId, planoInstanciaId: plano.id },
+    });
   }
   if (!oc) {
     oc = await ensureOcorrenciaAberta(opts.prisma, plano, opts.dataExecucao);
@@ -465,7 +500,7 @@ export async function registrarExecucaoPlano(opts: {
       cumpriuPlano: cumpriu,
       atrasoDias: atraso,
       status: cumpriu ? StatusOcorrenciaPlano.EXECUTADA : StatusOcorrenciaPlano.VENCIDA,
-      osId: opts.osId ?? oc.osId,
+      osId: osId ?? oc.osId,
     },
   });
 
@@ -473,7 +508,7 @@ export async function registrarExecucaoPlano(opts: {
     opts.prisma,
     plano.id,
     cumpriu ? "EXECUTADA_APROVADA" : "EXECUTADA_NAO_LIBERA",
-    `resultado=${opts.resultado ?? "sem_resultado"} · atraso=${atraso}d`,
+    `resultado=${opts.resultado ?? "sem_resultado"} · atraso=${atraso}d · os=${osId ?? "sem_os"} · laudo=${opts.laudoId ?? "sem_laudo"}`,
     opts.usuarioId,
   );
 
@@ -487,6 +522,121 @@ export async function registrarExecucaoPlano(opts: {
     avancou: avanco.avanco,
     motivo: avanco.avanco ? undefined : avanco.motivo,
   };
+}
+
+/**
+ * RN-L49 / B6: ao reabrir ou retificar laudo antes APROVADO, desfaz a ocorrência
+ * cumprida no plano legado e restaura proximaData (sem apagar histórico).
+ */
+export async function desfazerExecucaoPlanoLegado(opts: {
+  prisma: PrismaPlanos;
+  estabelecimentoId: string;
+  equipamentoId: string;
+  tipoOs: string;
+  laudoId: string;
+  osNumero?: number | null;
+  usuarioId?: string | null;
+}): Promise<{ desfeito: boolean; ocorrenciaId?: string; motivo?: string } | null> {
+  if (!tipoOsCumprePlano(opts.tipoOs)) {
+    return { desfeito: false, motivo: "corretiva_nao_cumpre" };
+  }
+
+  const tipoAtividade = opts.tipoOs as TipoAtividadePlano;
+  const plano = await opts.prisma.planoInstancia.findFirst({
+    where: {
+      estabelecimentoId: opts.estabelecimentoId,
+      equipamentoId: opts.equipamentoId,
+      tipo: tipoAtividade,
+      status: { not: StatusPlanoInstancia.DESATIVADO },
+    },
+  });
+  if (!plano) return null;
+  if (plano.planoItemId) {
+    return { desfeito: false, motivo: "gerido_por_plano_novo" };
+  }
+
+  let oc = await opts.prisma.planoOcorrencia.findFirst({
+    where: { planoInstanciaId: plano.id, laudoId: opts.laudoId },
+  });
+  if (!oc && opts.osNumero != null) {
+    const os = await opts.prisma.ordemServico.findFirst({
+      where: {
+        estabelecimentoId: opts.estabelecimentoId,
+        numero: opts.osNumero,
+        equipamentoId: opts.equipamentoId,
+      },
+      select: { id: true },
+    });
+    if (os) {
+      oc = await opts.prisma.planoOcorrencia.findFirst({
+        where: { planoInstanciaId: plano.id, osId: os.id, cumpriuPlano: true },
+      });
+    }
+  }
+  if (!oc || !oc.cumpriuPlano) {
+    return { desfeito: false, motivo: "nada_a_desfazer", ocorrenciaId: oc?.id };
+  }
+
+  const proximaAntes = plano.proximaData ? startOfDay(plano.proximaData) : null;
+  const cicloOriginal = startOfDay(oc.dataPrevistaOriginal);
+
+  // Remove/reverte ocorrência futura gerada em cascata se ainda não executada e sem OS.
+  if (proximaAntes && proximaAntes.getTime() !== cicloOriginal.getTime()) {
+    const futura = await opts.prisma.planoOcorrencia.findUnique({
+      where: {
+        planoInstanciaId_dataPrevistaOriginal: {
+          planoInstanciaId: plano.id,
+          dataPrevistaOriginal: proximaAntes,
+        },
+      },
+    });
+    if (futura && !futura.cumpriuPlano && !futura.executadaEm && !futura.osId) {
+      await opts.prisma.planoOcorrencia.delete({ where: { id: futura.id } });
+    } else if (futura && !futura.cumpriuPlano && !futura.executadaEm && futura.osId) {
+      // Mantém vínculo com OS; marca cancelada para não confundir o ciclo restaurado.
+      await opts.prisma.planoOcorrencia.update({
+        where: { id: futura.id },
+        data: { status: StatusOcorrenciaPlano.CANCELADA },
+      });
+    }
+  }
+
+  await opts.prisma.planoInstancia.update({
+    where: { id: plano.id },
+    data: {
+      proximaData: oc.dataPrevista,
+      dataPrevistaOriginal: oc.dataPrevistaOriginal,
+    },
+  });
+
+  const statusRestaurado = oc.osId
+    ? StatusOcorrenciaPlano.OS_GERADA
+    : (classificarAgenda(oc.dataPrevista, plano.antecedenciaDias, new Date(), {
+        osId: oc.osId,
+        executada: false,
+        cumpriu: false,
+      }) as StatusOcorrenciaPlano);
+
+  await opts.prisma.planoOcorrencia.update({
+    where: { id: oc.id },
+    data: {
+      cumpriuPlano: false,
+      executadaEm: null,
+      resultado: null,
+      status: statusRestaurado,
+      // Mantém laudoId/osId para re-vínculo e idempotência na reaprovação.
+    },
+  });
+
+  await historico(
+    opts.prisma,
+    plano.id,
+    "DESFAZER_EXECUCAO",
+    `laudo=${opts.laudoId} · ocorrência ${cicloOriginal.toISOString().slice(0, 10)} restaurada`,
+    opts.usuarioId,
+  );
+
+  return { desfeito: true, ocorrenciaId: oc.id };
 }
 
 export async function reprogramarOcorrencia(
