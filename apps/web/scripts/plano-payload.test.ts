@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { corpoPlano, diferencasVisiveis, formularioPlano, janelaDoPlanoCriado, linhasRh } from "../src/components/planos/plano-payload";
-import { createState, openWindow, setDirty, updateWindow, writeDraft } from "../src/store/workspace-logic.mjs";
+import {
+  corpoPlano,
+  destinoAposSalvarPlano,
+  diferencasVisiveis,
+  formularioPlano,
+  janelaDoPlanoCriado,
+  linhasRh,
+} from "../src/components/planos/plano-payload";
+import {
+  closeTab,
+  closeWindow,
+  createState,
+  openTab,
+  openWindow,
+  setDirty,
+  updateWindow,
+  writeDraft,
+} from "../src/store/workspace-logic.mjs";
 
 const proibidos = [
   "id",
@@ -138,4 +154,79 @@ test("plano novo omite versaoRegistro e ainda envia forcar", () => {
   assert.equal("versaoRegistro" in body, false);
   assert.equal(body.forcar, false);
   assert.equal("codigo" in body, false);
+});
+
+test("Salvar e fechar em FloatingWindow fecha a janela e não a troca pelo plano criado", () => {
+  const destino = destinoAposSalvarPlano({
+    fechar: true,
+    planoId: "novo",
+    windowId: "win-zz",
+    criadoId: "pl-zz",
+  });
+  assert.equal(destino.fecharJanela, true);
+  assert.equal(destino.atualizarJanelaCriada, false);
+  assert.equal(destino.fecharAbaKey, null);
+  assert.equal(destino.navegarPara, null);
+
+  const aberto = openWindow(createState(), {
+    kind: "plano",
+    title: "Novo plano",
+    key: "plano:novo",
+    payload: { id: "novo" },
+    mode: "alterar",
+  });
+  const janela = aberto.window;
+  if (!janela) throw new Error("janela não abriu");
+  const suja = setDirty(aberto.state, janela.id, true, 2);
+  const limpa = setDirty(suja, janela.id, false, 0);
+  const fechada = closeWindow(limpa, janela.id);
+  assert.equal(fechada.windows.some((w: { id: string }) => w.id === janela.id), false);
+});
+
+test("Salvar e fechar em /gestao/planos-manutencao/novo fecha a aba Novo plano e vai à lista", () => {
+  const destino = destinoAposSalvarPlano({
+    fechar: true,
+    planoId: "novo",
+    windowId: null,
+    criadoId: "pl-zz",
+  });
+  assert.equal(destino.fecharJanela, false);
+  assert.equal(destino.fecharAbaKey, "/gestao/planos-manutencao/novo");
+  assert.equal(destino.navegarPara, "/gestao/planos-manutencao");
+  assert.equal(destino.substituirRota, null);
+
+  let state = openTab(createState(), {
+    key: "/gestao/planos-manutencao/novo",
+    title: "Novo plano",
+    module: "Gestão da Manutenção",
+  });
+  const tab = state.tabs.find((t: { key: string }) => t.key === "/gestao/planos-manutencao/novo");
+  if (!tab) throw new Error("aba novo não abriu");
+  state = setDirty(state, tab.id, true, 1);
+  state = setDirty(state, tab.id, false, 0);
+  state = closeTab(state, tab.id);
+  assert.equal(state.tabs.some((t: { key: string }) => t.key === "/gestao/planos-manutencao/novo"), false);
+});
+
+test("Salvar sem fechar em novo sem janela troca a rota para o id criado", () => {
+  const destino = destinoAposSalvarPlano({
+    fechar: false,
+    planoId: "novo",
+    windowId: null,
+    criadoId: "pl-zz",
+  });
+  assert.equal(destino.substituirRota, "/gestao/planos-manutencao/pl-zz");
+  assert.equal(destino.atualizarJanelaCriada, false);
+  assert.equal(destino.fecharJanela, false);
+});
+
+test("Salvar sem fechar em FloatingWindow atualiza a janela para o plano criado", () => {
+  const destino = destinoAposSalvarPlano({
+    fechar: false,
+    planoId: "novo",
+    windowId: "win-zz",
+    criadoId: "pl-zz",
+  });
+  assert.equal(destino.atualizarJanelaCriada, true);
+  assert.equal(destino.fecharJanela, false);
 });

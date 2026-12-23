@@ -21,7 +21,16 @@ test("telas novas de planos existem com os títulos da entrega", () => {
     assert.match(form, new RegExp(aba));
   }
   assert.match(form, /Salvar e fechar/);
+  assert.match(form, /destinoAposSalvarPlano/);
+  assert.match(form, /onDone/);
+  assert.match(form, /closeTab/);
   assert.match(form, /Disponível em versão futura|disponível em versão futura/i);
+
+  const floating = readFileSync(
+    fileURLToPath(new URL("../src/components/shell/FloatingWindow.tsx", import.meta.url)),
+    "utf8",
+  );
+  assert.match(floating, /PlanoForm[\s\S]*onDone=\{onClose\}/);
   assert.match(form, /Cadastro de feriados/);
   assert.match(form, /A primeira é a próxima data gravada do item/);
   assert.match(form, /Indisponível: a próxima data só avança com laudo aprovado/);

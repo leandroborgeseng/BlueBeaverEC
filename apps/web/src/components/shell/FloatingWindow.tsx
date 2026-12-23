@@ -305,7 +305,7 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
     return <OsEditor numero={Number(payload.numero)} codigo={String(payload.codigo ?? win.title)} onDone={onClose} windowId={win.id} />;
   }
   if (win.kind === "plano" && payload.id) {
-    return <PlanoForm planoId={String(payload.id)} windowId={win.id} />;
+    return <PlanoForm planoId={String(payload.id)} windowId={win.id} onDone={onClose} />;
   }
   if (win.kind === "procedimento" && payload.id) {
     return <ProcedimentoNaJanela id={String(payload.id)} onClose={onClose} />;

@@ -792,4 +792,106 @@ describe("L2b — mensagens PT e PDF", () => {
     });
     assert.equal(/[{}]/.test(mem), false);
   });
+
+  it("PDF Effort multipágina: cabeçalho, rodapé Pág. X de Y, seções, GUM e assinaturas", async () => {
+    const src = readFileSync(resolve(__dirname, "certificado-laudo-pdf.ts"), "utf8");
+    assert.match(src, /bufferPages:\s*true/);
+    assert.match(src, /bufferedPageRange/);
+    assert.match(src, /Pág\. \$\{i \+ 1\} de \$\{range\.count\}/);
+    assert.match(src, /#6B7C8C/);
+    assert.match(src, /LEITURAS/);
+    assert.match(src, /RESULTADOS/);
+    assert.match(src, /Padrões Utilizados/);
+    assert.match(src, /Técnico Executor/);
+    assert.match(src, /Responsável Técnico/);
+    assert.match(src, /Aprovação Final/);
+    assert.match(src, /roundedRect/);
+    assert.equal(src.includes("rotate(-18"), false);
+
+    const pdf = await buildCertificadoLaudoPdf(
+      {
+        instituicao: {
+          nome: "Hospital ZZTESTE Unidade Central",
+          cnpj: "00.000.000/0001-91",
+          endereco: "Rua ZZTESTE, 100 — Cidade ZZ — SP, CEP 00000-000",
+          telefone: "(00) 0000-0000",
+          website: "https://zzteste.aion.local",
+        },
+        numero: "202600003",
+        revisaoNumero: 1,
+        tipo: "CALIBRACAO",
+        titulo: "CERTIFICADO DE CALIBRAÇÃO",
+        statusDocumento: "FINAL",
+        statusAnalise: "APROVADO",
+        dataExecucao: "2026-10-14",
+        validadeAte: "2027-10-14",
+        analisadoPorNome: "Leandro ZZTESTE",
+        analisadoEm: "2026-10-15",
+        tecnicoNome: "Wendel ZZTESTE",
+        responsavelTecnico: { nome: "Leandro ZZTESTE", registro: "5062623248" },
+        equipamento: {
+          tag: "ZZTESTE-03019",
+          nome: "Termômetro infravermelho DET-3018 (G-TECH)",
+          fabricante: "G-TECH",
+          modelo: "DET-3018",
+          patrimonio: "21821",
+          nSerie: "80275319027",
+          setor: "Hemodiálise / Hospital Rim - 91",
+        },
+        procedimento: { nome: "POP Calibração Termômetro ZZTESTE", codigo: "POP-CAL-ZZ", versao: 2 },
+        padroes: [
+          {
+            nome: "Calibrador ZZTESTE CA-01",
+            nSerie: "SN-ZZ-001",
+            certificadoNumero: "CERT-ZZ-7788",
+            dataEmissao: "2026-01-10",
+            dataValidade: "2027-01-10",
+            rastreabilidade: "RBC/INMETRO ZZ",
+          },
+        ],
+        condicoesAmbientais: [
+          { ponto: "TEMPERATURA (ºC)", leitura: "24,200" },
+          { ponto: "UMIDADE RELATIVA (UR (%))", leitura: "62,000" },
+        ],
+        checklist: [
+          { item: "Integridade física", ok: true, observacao: "" },
+          { item: "Ausência de pixels queimados no display", ok: true },
+          { item: "Função do botão liga/desliga", ok: true },
+          { item: "Função do sensor de temperatura", ok: true },
+          { item: "Limpeza", ok: false, observacao: "ZZTESTE observação" },
+        ],
+        medicoes: [
+          {
+            titulo: "Temperatura 20 °C",
+            unidade: "ºC",
+            vn: 20,
+            leituras: [20.0, 20.0, 20.0],
+            media: 20,
+            desvioPadrao: 0,
+            uA: 0.01,
+            uResolucao: 0.003,
+            uPadrao: 0.05,
+            uc: 0.052,
+            fatorK: 2,
+            uk: 0.104,
+            erro: 0,
+            erroRelativoPct: 0,
+            limiteMin: 19.5,
+            limiteMax: 20.5,
+            conformidade: "CONFORME",
+            memoria: { n: 3, k: 2, s: 0, uEquipamento: 0.0104 },
+          },
+        ],
+        idCurto: "zztest01",
+      },
+      { incluirCalculos: true, incluirAssinaturaDigital: true },
+    );
+    assert.ok(Buffer.isBuffer(pdf));
+    assert.ok(pdf.length > 1200);
+    assert.equal(pdf.subarray(0, 4).toString(), "%PDF");
+    // Multipágina: /Type /Page aparece mais de uma vez no xref simples; PDFKit gera /Count N.
+    const asText = pdf.toString("latin1");
+    assert.match(asText, /\/Type\s*\/Pages/);
+    assert.ok((asText.match(/\/Type\s*\/Page[^s]/g) ?? []).length >= 2, "espera ≥2 páginas");
+  });
 });
