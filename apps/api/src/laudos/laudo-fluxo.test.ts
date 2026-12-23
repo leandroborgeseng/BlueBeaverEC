@@ -44,12 +44,14 @@ function memoria() {
   const db: Row = {
     laudos: [] as Row[],
     padroes: [] as Row[],
+    medicoes: [] as Row[],
     eventos: [] as Row[],
     revisoes: [] as Row[],
     auditoria: [] as Row[],
     insts: [] as Row[],
     certs: [] as Row[],
     oss: [] as Row[],
+    ganchos: [] as Row[],
     usuarios: [
       { id: "u-exec", nome: "Executor ZZTESTE" },
       { id: "u-fin", nome: "Finalizador ZZTESTE" },
@@ -103,6 +105,20 @@ function memoria() {
         return { ...row };
       },
     },
+    laudoMedicao: {
+      findMany: async ({ where }: Row) => db.medicoes.filter((m: Row) => m.laudoId === where.laudoId),
+      deleteMany: async ({ where }: Row) => {
+        const antes = db.medicoes.length;
+        db.medicoes = db.medicoes.filter((m: Row) => m.laudoId !== where.laudoId);
+        return { count: antes - db.medicoes.length };
+      },
+      create: async ({ data }: Row) => {
+        const row = { id: nid(), updatedAt: new Date(), ...data };
+        db.medicoes.push(row);
+        return { ...row };
+      },
+    },
+    $transaction: async (fn: (tx: Row) => Promise<unknown>) => fn(prisma),
     laudoAnaliseEvento: {
       create: async ({ data }: Row) => {
         const row = { id: nid(), createdAt: new Date(), ...data };
@@ -215,10 +231,9 @@ describe("L2a — padrões e bloqueio D4", () => {
   it("não consulta bloquearPadraoVencido: vencido sempre bloqueia", () => {
     const src = readFileSync(resolve(__dirname, "laudo-fluxo.service.ts"), "utf8");
     assert.doesNotMatch(src, /bloquearPadraoVencido/);
-    assert.doesNotMatch(src, /ganchoLaudoPlano|agendarProximaOsPlano/);
-    const gancho = readFileSync(resolve(__dirname, "../planos-manutencao/ganchos.ts"), "utf8");
-    assert.doesNotMatch(gancho, /laudo-ciclo|contaParaPlano/);
-    assert.equal(existsSync(resolve(__dirname, "certificado-laudo-pdf.ts")), false);
+    // L2b: ganchos do plano e PDF do certificado passam a existir neste módulo.
+    assert.match(src, /ganchoLaudoPlano/);
+    assert.equal(existsSync(resolve(__dirname, "certificado-laudo-pdf.ts")), true);
   });
 
   it("grava vários padrões vigentes e recusa vencido, futuro e repetido", async () => {
@@ -328,7 +343,8 @@ describe("L2a — ciclo, fila, D9 e D10", () => {
       rascunho("l-velho", { statusDocumento: "FINAL", statusAnalise: "AGUARDANDO_ANALISE", enviadoAnaliseEm: new Date("2026-06-01T15:00:00Z"), numero: "202600001" }),
     );
     const fila = await fluxo.fila(apr);
-    assert.deepEqual(fila.map((f) => f.numero), ["202600001", "202600002"]);
+    assert.deepEqual(fila.items.map((f) => f.numero), ["202600001", "202600002"]);
+    assert.equal(fila.total, 2);
     await assert.rejects(fluxo.fila(tec), (e: any) => e instanceof ForbiddenException && e.getStatus() === 403);
     await assert.rejects(fluxo.reprovar(apr, "l-velho", "  "), (e: any) => e instanceof BadRequestException && msg(e) === MSG_PARECER);
     await fluxo.reprovar(apr, "l-velho", "Fora do critério ZZTESTE");

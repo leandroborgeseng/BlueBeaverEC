@@ -750,31 +750,79 @@ export class LaudosService {
   }
 
   certificados(estabelecimentoId: string, tipo?: TipoLaudo) {
-    const tipos: TipoLaudo[] = tipo
-      ? [tipo]
-      : [TipoLaudo.CALIBRACAO, TipoLaudo.TSE];
+    return this.certificadosListagem(estabelecimentoId, { tipo });
+  }
 
-    return this.prisma.laudo
-      .findMany({
-        where: {
-          estabelecimentoId,
-          tipo: { in: tipos },
-          statusDocumento: StatusDocumentoLaudo.FINAL,
-          resultado: { in: [ResultadoLaudo.APROVADO, ResultadoLaudo.APROVADO_COM_RESSALVAS] },
-        },
-        include: {
-          equipamento: { include: { setor: true } },
-          anexos: { select: { id: true, nomeArquivo: true } },
-        },
-        orderBy: { validadeAte: "asc" },
-      })
-      .then((rows) =>
-        rows.map((l) => ({
-          ...l,
-          temAnexoOriginal: (l.anexos?.length ?? 0) > 0,
-          statusCertificado: this.statusCertificado(l.validadeAte),
-        })),
-      );
+  /** Listagem dos Certificados (SPEC 13.6) com filtros e situação do ciclo de análise. */
+  async certificadosListagem(
+    estabelecimentoId: string,
+    filtros: {
+      tipo?: TipoLaudo;
+      situacao?: string;
+      numero?: string;
+      tag?: string;
+      procedimento?: string;
+      de?: string;
+      ate?: string;
+    } = {},
+  ) {
+    const tipos: TipoLaudo[] = filtros.tipo
+      ? [filtros.tipo]
+      : [TipoLaudo.CALIBRACAO, TipoLaudo.TSE, TipoLaudo.PREVENTIVA, TipoLaudo.QUALIFICACAO, TipoLaudo.RECEBIMENTO];
+
+    const rows = await this.prisma.laudo.findMany({
+      where: {
+        estabelecimentoId,
+        tipo: { in: tipos },
+        ...(filtros.numero?.trim() ? { numero: { contains: filtros.numero.trim(), mode: "insensitive" } } : {}),
+        ...(filtros.de || filtros.ate
+          ? {
+              dataExecucao: {
+                ...(filtros.de ? { gte: new Date(`${filtros.de}T00:00:00.000Z`) } : {}),
+                ...(filtros.ate ? { lte: new Date(`${filtros.ate}T23:59:59.999Z`) } : {}),
+              },
+            }
+          : {}),
+        ...(filtros.tag?.trim()
+          ? { equipamento: { tag: { contains: filtros.tag.trim(), mode: "insensitive" } } }
+          : {}),
+      },
+      include: {
+        equipamento: { include: { setor: true } },
+        anexos: { select: { id: true, nomeArquivo: true } },
+      },
+      orderBy: [{ dataExecucao: "desc" }, { numero: "desc" }],
+    });
+
+    const { seloLaudo, textoSelo } = await import("./laudo-ciclo");
+    let lista = rows.map((l) => {
+      const snap = (l.procedimentoSnapshot ?? {}) as { nome?: string; codigo?: string };
+      const situacao = textoSelo(seloLaudo(l));
+      return {
+        ...l,
+        temAnexoOriginal: (l.anexos?.length ?? 0) > 0,
+        statusCertificado: this.statusCertificado(l.validadeAte),
+        situacao,
+        procedimentoNome: snap.nome ?? snap.codigo ?? l.procedimentoId ?? "",
+        revisaoNumero: l.revisaoNumero,
+      };
+    });
+
+    if (filtros.situacao && filtros.situacao !== "Todos") {
+      const s = filtros.situacao.toUpperCase();
+      lista = lista.filter((l) => {
+        if (s === "RASCUNHO") return l.statusDocumento !== "FINAL";
+        if (s === "AGUARDANDO_ANALISE" || s === "AGUARDANDO ANÁLISE") return l.situacao.includes("AGUARDANDO");
+        if (s === "APROVADO") return l.situacao === "APROVADO";
+        if (s === "REPROVADO") return l.situacao === "REPROVADO";
+        return l.situacao.toUpperCase().includes(s);
+      });
+    }
+    if (filtros.procedimento?.trim()) {
+      const q = filtros.procedimento.trim().toLowerCase();
+      lista = lista.filter((l) => String(l.procedimentoNome).toLowerCase().includes(q));
+    }
+    return lista;
   }
 
   async certificadoDocumento(estabelecimentoId: string, id: string) {
@@ -1167,8 +1215,27 @@ export class LaudosService {
     return new LaudoFluxoService(this.prisma).listarPadroes(user, id);
   }
 
-  filaAnalise(user: AuthUser) {
-    return new LaudoFluxoService(this.prisma).fila(user);
+  listarMedicoes(user: AuthUser, id: string) {
+    return new LaudoFluxoService(this.prisma).listarMedicoes(user, id);
+  }
+
+  salvarMedicoes(user: AuthUser, id: string, body: { medicoes: Array<{ itemId: string; pontoId: string; leituras: Array<number | null | undefined>; laudoPadraoId?: string | null; ordem?: number }>; versaoRegistro?: number }) {
+    return new LaudoFluxoService(this.prisma).salvarMedicoes(user, id, body);
+  }
+
+  calcularMedicoes(user: AuthUser, id: string, body: { medicoes: Array<{ itemId: string; pontoId: string; leituras: Array<number | null | undefined> }> }) {
+    return new LaudoFluxoService(this.prisma).calcularMedicoes(user, id, body);
+  }
+
+  certificadosDaOs(user: AuthUser, osIdOuNumero: string) {
+    return new LaudoFluxoService(this.prisma).certificadosDaOs(user, osIdOuNumero);
+  }
+
+  filaAnalise(
+    user: AuthUser,
+    filtros: { tipo?: string; procedimento?: string; tecnico?: string; oficina?: string; de?: string; ate?: string } = {},
+  ) {
+    return new LaudoFluxoService(this.prisma).fila(user, filtros);
   }
 
   aprovarAnalise(user: AuthUser, id: string, body: { parecer?: string; resultado?: "APROVADO" | "APROVADO_COM_RESSALVAS"; justificativaRessalva?: string }) {
@@ -1185,6 +1252,119 @@ export class LaudosService {
 
   eventosAnalise(user: AuthUser, id: string) {
     return new LaudoFluxoService(this.prisma).eventos(user, id);
+  }
+
+  async certificadoLaudoPdf(
+    estabelecimentoId: string,
+    id: string,
+    opts: { incluirCalculos?: boolean; incluirAssinaturaDigital?: boolean } = {},
+  ) {
+    const l = await this.prisma.laudo.findFirst({
+      where: { id, estabelecimentoId },
+      include: {
+        equipamento: { include: { setor: true, fabricante: true, modelo: true } },
+        procedimento: true,
+        responsavelTecnico: true,
+        padroes: true,
+        medicoes: { orderBy: { ordem: "asc" } },
+        estabelecimento: { select: { nome: true, cnpj: true } },
+      },
+    });
+    if (!l) throw new NotFoundException("Certificado não encontrado");
+    const snap = (l.procedimentoSnapshot ?? {}) as {
+      nome?: string;
+      codigo?: string;
+      versao?: number;
+      certificadoCfg?: CertificadoCfg;
+      tituloLaudo?: string;
+    };
+    const titulo = tituloDocumentoEmitido(l.tipoDocumento ?? null, l.tipo, snap.certificadoCfg ?? null);
+    const { buildCertificadoLaudoPdf } = await import("./certificado-laudo-pdf");
+    const pdf = await buildCertificadoLaudoPdf(
+      {
+        instituicao: {
+          nome: l.estabelecimento.nome,
+          cnpj: l.estabelecimento.cnpj,
+          endereco: null,
+        },
+        numero: l.numero,
+        revisaoNumero: l.revisaoNumero,
+        tipo: l.tipo,
+        titulo,
+        statusDocumento: l.statusDocumento,
+        statusAnalise: l.statusAnalise,
+        resultado: l.resultado,
+        dataExecucao: l.dataExecucao,
+        validadeAte: l.validadeAte,
+        analisadoPorNome: l.analisadoPorNome,
+        analisadoEm: l.analisadoEm,
+        tecnicoNome: l.tecnicoNome,
+        responsavelTecnico: l.responsavelTecnico
+          ? { nome: l.responsavelTecnico.nome, registro: l.responsavelTecnico.registroProfissional }
+          : null,
+        equipamento: {
+          tag: l.equipamento.tag,
+          nome: l.equipamento.nome,
+          setor: l.equipamento.setor?.nome,
+          fabricante: l.equipamento.fabricante?.nome,
+          modelo: l.equipamento.modelo?.nome,
+          nSerie: l.equipamento.nSerie,
+          patrimonio: l.equipamento.patrimonio ?? null,
+        },
+        procedimento: {
+          nome: snap.tituloLaudo ?? snap.nome ?? l.procedimento?.nome ?? "",
+          versao: snap.versao ?? l.procedimentoVersao,
+          codigo: snap.codigo,
+        },
+        ocultarPadroes: snap.certificadoCfg?.ocultarPadroes === true,
+        fraseLiberacao: snap.certificadoCfg?.fraseLiberacao !== false,
+        padroes: l.padroes.map((p) => {
+          const s = (p.snapshot ?? {}) as {
+            nome?: string;
+            nSerie?: string;
+            certificado?: {
+              numero?: string | null;
+              dataEmissao?: string | null;
+              dataValidade?: string | null;
+              rastreabilidade?: string | null;
+            };
+          };
+          return {
+            nome: s.nome ?? "",
+            nSerie: s.nSerie,
+            certificadoNumero: s.certificado?.numero,
+            dataEmissao: s.certificado?.dataEmissao,
+            dataValidade: s.certificado?.dataValidade,
+            rastreabilidade: s.certificado?.rastreabilidade,
+          };
+        }),
+        medicoes: l.medicoes.map((m) => ({
+          titulo: `${m.vn ?? m.pontoId}`,
+          unidade: undefined,
+          vn: m.vn,
+          leituras: (m.leituras as number[]) ?? [],
+          media: m.media,
+          mediaCorrigida: m.mediaCorrigida,
+          desvioPadrao: m.desvioPadrao,
+          fatorK: m.fatorK,
+          uk: m.uk,
+          uA: m.uA,
+          uResolucao: m.uResolucao,
+          uPadrao: m.uPadrao,
+          uc: m.uc,
+          erro: m.erro,
+          erroRelativoPct: m.erroRelativoPct,
+          limiteMin: m.limiteMin,
+          limiteMax: m.limiteMax,
+          conformidade: m.conformidade,
+          memoria: (m.memoria as Record<string, unknown>) ?? null,
+        })),
+        idCurto: l.id.slice(-8),
+      },
+      opts,
+    );
+    const nome = `certificado-${l.numero}${l.revisaoNumero ? `-rev${l.revisaoNumero}` : ""}.pdf`;
+    return { pdf, nome };
   }
 
   private async nextNumeroFluxo(estabelecimentoId: string, dataExecucao: Date) {

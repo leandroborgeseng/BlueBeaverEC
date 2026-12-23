@@ -3,7 +3,7 @@
 import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
-import { api } from "@/lib/api";
+import { api, openBlobAutenticado } from "@/lib/api";
 import { labelAcaoOS, labelStatusOS } from "@/lib/os-ui";
 import { OsItemDialogs, type OsItemMeta } from "@/components/os/OsItemDialogs";
 import { OsActionDialogs } from "@/components/os/OsActionDialogs";
@@ -93,11 +93,22 @@ type ItemAba =
   | "pendencia"
   | "externo-item"
   | "procedimento"
+  | "certificado"
   | "foto"
   | "assinatura"
   | "anexos"
   | "auditoria"
   | null;
+
+type CertOs = {
+  id: string;
+  numero: string;
+  dataExecucao?: string | null;
+  descricao: string;
+  observacao: string;
+  situacao: string;
+  revisaoNumero?: number | null;
+};
 
 const TIPOS_COM_LAUDO = new Set(["PREVENTIVA", "CALIBRACAO", "TSE", "QUALIFICACAO"]);
 const ORANGE = "var(--aion-primary)";
@@ -109,6 +120,7 @@ const ORANGE_BTNS: Array<{ id: Exclude<ItemAba, null>; label: string }> = [
   { id: "pendencia", label: "Pendência" },
   { id: "externo-item", label: "Serviço Externo" },
   { id: "procedimento", label: "Procedimento" },
+  { id: "certificado", label: "Certificado" },
   { id: "foto", label: "Foto" },
   { id: "assinatura", label: "Assinatura" },
   { id: "anexos", label: "Anexos" },
@@ -160,6 +172,7 @@ export function OsEditor({
   const [dominios, setDominios] = useState<OsDominiosMap | null>(null);
   const [impressaoAberta, setImpressaoAberta] = useState(false);
   const [etiquetaAberta, setEtiquetaAberta] = useState(false);
+  const [certsOs, setCertsOs] = useState<CertOs[]>([]);
 
   const load = useCallback(async () => {
     const data = await api<OsDetail>(`/os/${numero}`);
@@ -175,6 +188,8 @@ export function OsEditor({
     setOficina(data.oficina ?? "");
     setComplexidade(data.complexidade ?? "");
     setProjeto(data.projeto ?? "");
+    const certs = await api<CertOs[]>(`/laudos/os/${numero}/certificados`).catch(() => [] as CertOs[]);
+    setCertsOs(certs);
   }, [numero]);
 
   useEffect(() => {
@@ -617,8 +632,75 @@ export function OsEditor({
                   </td>
                 </tr>
               ))}
+              {certsOs.map((c) => (
+                <tr key={c.id} style={{ background: itemAba === "certificado" ? "#fff7ed" : undefined }}>
+                  <td style={td}>
+                    <button
+                      type="button"
+                      className="bb-btn"
+                      title="Abrir laudo"
+                      onClick={() =>
+                        open({
+                          kind: "laudo",
+                          title: `Laudo ${c.numero}`,
+                          payload: { id: c.id },
+                          mode: "consultar",
+                        })
+                      }
+                    >
+                      Abrir
+                    </button>
+                  </td>
+                  <td style={td}>{c.dataExecucao ? new Date(c.dataExecucao).toLocaleDateString("pt-BR") : "—"}</td>
+                  <td style={td}>Certificado · {c.descricao}</td>
+                  <td style={td}>
+                    {c.observacao}
+                    {c.revisaoNumero ? ` · Rev. ${c.revisaoNumero}` : ""}
+                    {" · "}
+                    <button
+                      type="button"
+                      className="bb-btn"
+                      onClick={() =>
+                        void openBlobAutenticado(`/laudos/${c.id}/certificado.pdf?calculos=1`).catch((err) =>
+                          setErro(err instanceof Error ? err.message : "Erro ao abrir PDF"),
+                        )
+                      }
+                    >
+                      PDF
+                    </button>
+                  </td>
+                  <td style={td} />
+                  <td style={td} />
+                  <td style={td} />
+                </tr>
+              ))}
             </tbody>
           </table>
+          {itemAba === "certificado" && (
+            <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                className="bb-btn is-primary"
+                onClick={() =>
+                  open({
+                    kind: "laudo",
+                    title: `Novo certificado · OS ${os.numero}`,
+                    payload: {
+                      tipo: os.tipo && TIPOS_COM_LAUDO.has(os.tipo) ? os.tipo : "CALIBRACAO",
+                      equipamentoTag: tag,
+                      osNumero: os.numero,
+                      fluxoAnalise: true,
+                    },
+                  })
+                }
+              >
+                Novo certificado
+              </button>
+              <span style={{ fontSize: 12, color: "#666" }}>
+                {certsOs.length} certificado{certsOs.length === 1 ? "" : "s"} nesta OS
+              </span>
+            </div>
+          )}
         </Section>
       </div>
 

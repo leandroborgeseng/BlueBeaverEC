@@ -63,12 +63,16 @@ export function PadroesLaudo({
       });
       setLinhas(lista.padroes);
       setVersao(lista.versaoRegistro);
+      setInstrumentoId("");
       setMsg("Padrões salvos");
+      if (windowId) {
+        window.dispatchEvent(new CustomEvent("bb-edicao-limpa", { detail: { id: windowId } }));
+      }
       onSaved?.();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao salvar padrões");
     }
-  }, [laudoId, linhas, onSaved, somenteLeitura, versao]);
+  }, [laudoId, linhas, onSaved, somenteLeitura, versao, windowId]);
 
   useEffect(() => {
     const onSave = (ev: Event) => {

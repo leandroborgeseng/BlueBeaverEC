@@ -199,9 +199,11 @@ describe("laudo, cancelamento, reabertura e antecipação", () => {
   it("reabrir recusa outra OS aberta e equipamento inativo; quando pode, desfaz a realização", () => {
     let e = gerarDia(estado("2026-03-01")).estado;
     const osId = e.os[0].id;
-    e = aprovarLaudo({ ...e, hoje: "2026-03-10" }, osId, "APROVADO", "2026-03-10");
+    // RN-L47: só REALIZADA com OS CONCLUIDA + laudo aprovado
     e.os.find((o) => o.id === osId)!.status = "CONCLUIDA";
     e.itens[0].osAbertaId = null;
+    e = aprovarLaudo({ ...e, hoje: "2026-03-10" }, osId, "APROVADO", "2026-03-10");
+    assert.equal(e.ocorrencias.find((o) => o.osId === osId)?.status, "REALIZADA");
     const ok = reabrirOsPlano(e, osId);
     assert.equal(ok.erro, undefined);
     assert.equal(ok.estado.ocorrencias.find((o) => o.osId === osId)?.status, "OS_ABERTA");

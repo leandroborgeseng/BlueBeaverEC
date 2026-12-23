@@ -25,6 +25,8 @@ interface Cert {
   tipo: string;
   validadeAte?: string | null;
   statusCertificado: string;
+  situacao?: string;
+  revisaoNumero?: number | null;
   resultado?: string | null;
   temAnexoOriginal?: boolean;
   equipamento: { tag: string; nome: string; setor: { nome: string } };
@@ -36,6 +38,9 @@ export default function CertificadosPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [qStatus, setQStatus] = useState("Todos");
   const [qTipo, setQTipo] = useState("Todos");
+  const [qSituacao, setQSituacao] = useState("Todos");
+  const [qNumero, setQNumero] = useState("");
+  const [qTag, setQTag] = useState("");
   const [preview, setPreview] = useState<{
     cert: Cert;
     url: string;
@@ -44,7 +49,12 @@ export default function CertificadosPage() {
   const [reabrirId, setReabrirId] = useState<string | null>(null);
 
   async function load() {
-    setItems(await api<Cert[]>("/certificados"));
+    const qs = new URLSearchParams();
+    if (qSituacao !== "Todos") qs.set("situacao", qSituacao);
+    if (qNumero.trim()) qs.set("numero", qNumero.trim());
+    if (qTag.trim()) qs.set("tag", qTag.trim());
+    if (qTipo !== "Todos") qs.set("tipo", qTipo);
+    setItems(await api<Cert[]>(`/certificados?${qs.toString()}`));
   }
 
   useEffect(() => {
@@ -61,9 +71,12 @@ export default function CertificadosPage() {
     return items.filter((c) => {
       if (qStatus !== "Todos" && c.statusCertificado !== qStatus) return false;
       if (qTipo !== "Todos" && c.tipo !== qTipo) return false;
+      if (qSituacao !== "Todos" && (c.situacao ?? "") !== qSituacao && !(qSituacao === "Aguardando análise" && (c.situacao ?? "").includes("AGUARDANDO"))) {
+        return false;
+      }
       return true;
     });
-  }, [items, qStatus, qTipo]);
+  }, [items, qStatus, qTipo, qSituacao]);
 
   const vencidos = items.filter((c) => c.statusCertificado === "VENCIDO").length;
   const aVencer = items.filter((c) => c.statusCertificado === "A_VENCER").length;
@@ -78,7 +91,7 @@ export default function CertificadosPage() {
     setPreview({ cert: c, url: "", loading: true });
     setErro(null);
     try {
-      const blob = await fetchBlob(`/certificados/${c.id}/documento.pdf`);
+      const blob = await fetchBlob(`/laudos/${c.id}/certificado.pdf?calculos=1`);
       const url = URL.createObjectURL(blob);
       setPreview({ cert: c, url, loading: false });
     } catch (err) {
@@ -96,11 +109,10 @@ export default function CertificadosPage() {
 
     <div>
       <PageHeader
-        title="Validade de calibração e TSE"
+        title="Listagem dos Certificados"
         subtitle={
           <span>
-            Acompanha validade de laudos de calibração e TSE. O PDF gerado é relatório de serviço, não certificado de calibração.{" "}
-            A vencer segundo a política do hospital.{" "}
+            Certificados emitidos com selo de situação e revisão.{" "}
             <strong style={{ color: vencidos ? "oklch(0.5 0.17 25)" : undefined }}>{vencidos} vencidos</strong>
             {" · "}
             <strong style={{ color: aVencer ? "oklch(0.55 0.12 75)" : undefined }}>{aVencer} a vencer</strong>
@@ -115,8 +127,26 @@ export default function CertificadosPage() {
 
       <FilterBar>
         <div>
-          <FieldLabel>Status</FieldLabel>
-          <select aria-label="Status" value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
+          <FieldLabel>Número</FieldLabel>
+          <input aria-label="Número do certificado" className="bb-field" value={qNumero} onChange={(e) => setQNumero(e.target.value)} style={fieldStyle} />
+        </div>
+        <div>
+          <FieldLabel>Situação</FieldLabel>
+          <select aria-label="Situação" className="bb-field" value={qSituacao} onChange={(e) => setQSituacao(e.target.value)} style={fieldStyle}>
+            <option>Todos</option>
+            <option value="RASCUNHO">Rascunho</option>
+            <option value="AGUARDANDO ANÁLISE">Aguardando análise</option>
+            <option value="APROVADO">Aprovado</option>
+            <option value="REPROVADO">Reprovado</option>
+          </select>
+        </div>
+        <div>
+          <FieldLabel>TAG</FieldLabel>
+          <input aria-label="TAG" className="bb-field" value={qTag} onChange={(e) => setQTag(e.target.value)} style={fieldStyle} />
+        </div>
+        <div>
+          <FieldLabel>Validade</FieldLabel>
+          <select aria-label="Status de validade" className="bb-field" value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
             <option>Todos</option>
             <option value="VALIDO">Válido</option>
             <option value="A_VENCER">A vencer</option>
@@ -125,11 +155,14 @@ export default function CertificadosPage() {
         </div>
         <div>
           <FieldLabel>Tipo</FieldLabel>
-          <select aria-label="Tipo" value={qTipo} onChange={(e) => setQTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo" className="bb-field" value={qTipo} onChange={(e) => setQTipo(e.target.value)} style={fieldStyle}>
             <option>Todos</option>
             <option value="CALIBRACAO">Calibração</option>
             <option value="TSE">TSE</option>
           </select>
+        </div>
+        <div style={{ alignSelf: "end" }}>
+          <Btn variant="primary" onClick={() => void load().catch((e) => setErro(e.message))}>Procurar</Btn>
         </div>
       </FilterBar>
 
@@ -139,11 +172,12 @@ export default function CertificadosPage() {
         <thead>
           <tr>
             <th style={th}>Nº</th>
+            <th style={th}>Situação</th>
             <th style={th}>Tipo</th>
             <th style={th}>Equipamento</th>
             <th style={th}>Setor</th>
             <th style={th}>Validade</th>
-            <th style={th}>Status</th>
+            <th style={th}>Validade cert.</th>
             <th style={th}>Ações</th>
           </tr>
         </thead>
@@ -152,7 +186,9 @@ export default function CertificadosPage() {
             <tr key={c.id}>
               <td style={td}>
                 <strong>{c.numero}</strong>
+                {c.revisaoNumero ? ` · Rev. ${c.revisaoNumero}` : ""}
               </td>
+              <td style={td}>{c.situacao ?? "—"}</td>
               <td style={td}>{c.tipo}</td>
               <td style={td}>
                 {c.equipamento.tag}
@@ -177,9 +213,9 @@ export default function CertificadosPage() {
                     style={{ padding: "6px 10px", fontSize: 12 }}
                     onClick={() =>
                       void downloadApi(
-                        `/certificados/${c.id}/documento.pdf`,
+                        `/laudos/${c.id}/certificado.pdf?calculos=1`,
                         { method: "GET" },
-                        c.temAnexoOriginal ? `${c.equipamento.tag}-${c.tipo}.pdf` : `relatorio-servico-${c.numero}.pdf`,
+                        `certificado-${c.numero}.pdf`,
                       ).catch((err) => setErro(err instanceof Error ? err.message : "Erro ao baixar PDF"))
                     }
                   >

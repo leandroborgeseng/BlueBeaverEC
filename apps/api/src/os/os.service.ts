@@ -11,6 +11,7 @@ import {
   PrioridadeOS,
   Prisma,
   ResultadoLaudo,
+  StatusAnaliseLaudo,
   StatusOS,
   TipoItemOS,
   TipoLaudo,
@@ -825,20 +826,28 @@ export class OsService {
           },
           orderBy: { dataExecucao: "desc" },
         });
-        await registrarExecucaoPlano({
-          prisma: this.prisma,
-          estabelecimentoId: user.estabelecimentoId,
-          equipamentoId: os.equipamentoId,
-          tipoOs: os.tipo,
-          resultado: laudo?.resultado,
-          dataExecucao: fechada.fechamento ?? new Date(),
-          osId: os.id,
-          osNumero: os.numero,
-          laudoId: laudo?.id,
-          checklist: laudo?.respostas,
-          executorId: fechada.responsavelId,
-          usuarioId: user.userId,
-        });
+        // RN-L49 / B5: fluxo novo só registra no legado se APROVADO; legado FINAL usa resultado.
+        const laudoLiberaLegado =
+          !laudo ||
+          (laudo.fluxoAnalise
+            ? laudo.statusAnalise === StatusAnaliseLaudo.APROVADO
+            : true);
+        if (laudoLiberaLegado) {
+          await registrarExecucaoPlano({
+            prisma: this.prisma,
+            estabelecimentoId: user.estabelecimentoId,
+            equipamentoId: os.equipamentoId,
+            tipoOs: os.tipo,
+            resultado: laudo?.resultado,
+            dataExecucao: fechada.fechamento ?? new Date(),
+            osId: os.id,
+            osNumero: os.numero,
+            laudoId: laudo?.id,
+            checklist: laudo?.respostas,
+            executorId: fechada.responsavelId,
+            usuarioId: user.userId,
+          });
+        }
       }
       await ganchoFecharPlano(this.prisma, user.estabelecimentoId, os.id, user.userId);
       return fechada;

@@ -8,7 +8,7 @@ import {
 import { podeEditarModulo } from "@aion/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthUser } from "../auth/current-user.decorator";
-import { statusCertificadoNaData } from "./laudo-regras";
+import { certificadoVigenteNaData, statusCertificadoNaData } from "./laudo-regras";
 import {
   janelaAlerta,
   camposObrigatoriosFaltando,
@@ -197,6 +197,7 @@ export class InstrumentosService {
           select: {
             id: true,
             numero: true,
+            dataEmissao: true,
             dataValidade: true,
             laboratorioEmissor: true,
             fatorAbrangencia: true,
@@ -213,6 +214,13 @@ export class InstrumentosService {
       const vigente = r.certificados[0] ?? null;
       const validade = vigente?.dataValidade ?? r.certificadoValidade;
       const st = statusCert(validade, dias);
+      // RN-L14: emissão futura não conta como vigente (mesmo sufixo "sem certificado vigente").
+      const cobrindoHoje = vigente
+        ? certificadoVigenteNaData(
+            [{ id: vigente.id, numero: vigente.numero, dataEmissao: vigente.dataEmissao, dataValidade: vigente.dataValidade }],
+            new Date(),
+          )
+        : null;
       return {
         id: r.id,
         nome: r.nome,
@@ -230,9 +238,9 @@ export class InstrumentosService {
         laboratorioEmissor: vigente?.laboratorioEmissor ?? r.laboratorioEmissor,
         certificadosCount: r._count.certificados,
         pontosVigente: vigente?._count.pontos ?? 0,
-        statusCertificado: st,
+        statusCertificado: cobrindoHoje ? st : vigente ? "SEM_CERTIFICADO" : st,
         vencido: st === "VENCIDO",
-        selecionavel: (st === "VALIDO" || st === "A_VENCER") && (vigente?._count.pontos ?? 0) > 0,
+        selecionavel: Boolean(cobrindoHoje) && (vigente?._count.pontos ?? 0) > 0,
         camposFaltando: [...camposObrigatoriosFaltando(r), ...problemasCertificadoVigente(vigente)],
         cadastroIncompleto:
           camposObrigatoriosFaltando(r).length > 0 || problemasCertificadoVigente(vigente).length > 0,
@@ -281,8 +289,14 @@ export class InstrumentosService {
       cadastroIncompleto:
         camposObrigatoriosFaltando(row).length > 0 || problemasCertificadoVigente(vigente).length > 0,
       pontosVigente: vigente?.pontos?.length ?? 0,
-      selecionavel:
-        (st === "VALIDO" || st === "A_VENCER") && (vigente?.pontos?.length ?? 0) > 0,
+      selecionavel: Boolean(
+        vigente &&
+          certificadoVigenteNaData(
+            [{ id: vigente.id, numero: vigente.numero, dataEmissao: vigente.dataEmissao, dataValidade: vigente.dataValidade }],
+            new Date(),
+          ) &&
+          (vigente.pontos?.length ?? 0) > 0,
+      ),
     };
   }
 
