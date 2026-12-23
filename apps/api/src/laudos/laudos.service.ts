@@ -30,6 +30,12 @@ import {
   type RespostaChecklist,
 } from "./laudo-regras";
 import { buildRelatorioServicoPdf, type RelatorioServicoPayload } from "./relatorio-servico-pdf";
+import {
+  mapearChecklistDeRespostas,
+  mapearCondicoesAmbientaisDeRespostas,
+  mapearMedicoesCertificadoPdf,
+} from "./certificado-laudo-payload";
+import type { ItemSnapshotMedicao } from "./laudo-medicoes";
 
 type RespostaItem = RespostaChecklist;
 
@@ -1277,8 +1283,10 @@ export class LaudosService {
       versao?: number;
       certificadoCfg?: CertificadoCfg;
       tituloLaudo?: string;
+      itens?: ItemSnapshotMedicao[];
     };
     const titulo = tituloDocumentoEmitido(l.tipoDocumento ?? null, l.tipo, snap.certificadoCfg ?? null);
+    const respostas = (l.respostas as RespostaItem[]) ?? [];
     const { buildCertificadoLaudoPdf } = await import("./certificado-laudo-pdf");
     const pdf = await buildCertificadoLaudoPdf(
       {
@@ -1338,27 +1346,9 @@ export class LaudosService {
             rastreabilidade: s.certificado?.rastreabilidade,
           };
         }),
-        medicoes: l.medicoes.map((m) => ({
-          titulo: `${m.vn ?? m.pontoId}`,
-          unidade: undefined,
-          vn: m.vn,
-          leituras: (m.leituras as number[]) ?? [],
-          media: m.media,
-          mediaCorrigida: m.mediaCorrigida,
-          desvioPadrao: m.desvioPadrao,
-          fatorK: m.fatorK,
-          uk: m.uk,
-          uA: m.uA,
-          uResolucao: m.uResolucao,
-          uPadrao: m.uPadrao,
-          uc: m.uc,
-          erro: m.erro,
-          erroRelativoPct: m.erroRelativoPct,
-          limiteMin: m.limiteMin,
-          limiteMax: m.limiteMax,
-          conformidade: m.conformidade,
-          memoria: (m.memoria as Record<string, unknown>) ?? null,
-        })),
+        condicoesAmbientais: mapearCondicoesAmbientaisDeRespostas(respostas),
+        checklist: mapearChecklistDeRespostas(respostas),
+        medicoes: mapearMedicoesCertificadoPdf(l.medicoes, snap.itens),
         idCurto: l.id.slice(-8),
       },
       opts,

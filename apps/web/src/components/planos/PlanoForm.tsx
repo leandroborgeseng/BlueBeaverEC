@@ -9,7 +9,14 @@ import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { limparSeloEdicao } from "@/components/ws/limpar-selo";
-import { corpoPlano, diferencasVisiveis, formularioPlano, janelaDoPlanoCriado, linhasRh } from "./plano-payload";
+import {
+  corpoPlano,
+  destinoAposSalvarPlano,
+  diferencasVisiveis,
+  formularioPlano,
+  janelaDoPlanoCriado,
+  linhasRh,
+} from "./plano-payload";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { useCan, useSession } from "@/lib/session";
 import {
@@ -75,7 +82,15 @@ const ABA_CAMPO: Record<string, string> = {
   notificarDiasAntes: "Periodicidade",
 };
 
-export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; windowId?: string }) {
+export function PlanoForm({
+  planoId,
+  windowId,
+  onDone,
+}: {
+  planoId: "novo" | string;
+  windowId?: string;
+  onDone?: () => void;
+}) {
   const router = useRouter();
   const me = useSession();
   const podeAdministrar = useCan("os", PERMISSAO_NIVEL.EDICAO_APROVACAO);
@@ -89,6 +104,9 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
   const discardDraft = useWorkspaceStore((s) => s.discardDraft);
   const writeDraft = useWorkspaceStore((s) => s.writeDraft);
   const updateWindow = useWorkspaceStore((s) => s.update);
+  const closeWindow = useWorkspaceStore((s) => s.close);
+  const closeTab = useWorkspaceStore((s) => s.closeTab);
+  const setDirty = useWorkspaceStore((s) => s.setDirty);
   const [erro, setErro] = useState("");
   const [campos, setCampos] = useState<Record<string, string>>({});
   const [dom, setDom] = useState<OsDominiosMap | null>(null);
@@ -186,10 +204,31 @@ export function PlanoForm({ planoId, windowId }: { planoId: "novo" | string; win
       if (form.abrangencia === "RONDA") {
         await api(`/planos-manutencao/${id}/ronda-alvos`, { method: "PUT", body: JSON.stringify({ setorIds: rondaSetores, equipamentoIds: rondaEqs }) });
       }
-      if (criado && windowId) updateWindow(windowId, janelaDoPlanoCriado(criado));
+      const destino = destinoAposSalvarPlano({
+        fechar,
+        planoId,
+        windowId,
+        criadoId: criado?.id ?? null,
+      });
+      if (criado && windowId && destino.atualizarJanelaCriada) {
+        updateWindow(windowId, janelaDoPlanoCriado(criado));
+      }
       window.setTimeout(() => limparSeloEdicao(windowId), 0);
-      if (fechar) router.push("/gestao/planos-manutencao");
-      else if (planoId === "novo" && !windowId) router.replace(`/gestao/planos-manutencao/${id}`);
+      if (destino.fecharJanela) {
+        // Limpa dirty antes do requestClose da FloatingWindow, senão o diálogo de “alterações não salvas” reabre.
+        if (windowId) setDirty(windowId, false, 0);
+        if (onDone) onDone();
+        else if (windowId) closeWindow(windowId);
+      }
+      if (destino.fecharAbaKey) {
+        const tab = useWorkspaceStore.getState().tabs.find((t) => t.key === destino.fecharAbaKey);
+        if (tab) {
+          setDirty(tab.id, false, 0);
+          closeTab(tab.id);
+        }
+      }
+      if (destino.navegarPara) router.push(destino.navegarPara);
+      else if (destino.substituirRota) router.replace(destino.substituirRota);
     } catch (e) {
       if (planoId === "novo") ignorarRascunho.current = false;
       const err = e as Error & { body?: { campos?: Record<string, string>; code?: string; message?: string; versaoAtual?: number; alteradoPor?: string; alteradoEm?: string | null; diferencas?: string[] } };

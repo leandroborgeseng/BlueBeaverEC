@@ -84,6 +84,69 @@ export function janelaDoPlanoCriado(plano: { id: string; codigo?: number | null 
   };
 }
 
+/**
+ * Depois de salvar o plano: o que fazer com janela flutuante / aba / rota.
+ * - Salvar e fechar em FloatingWindow → fecha a janela (não a transforma no plano criado).
+ * - Salvar e fechar em /gestao/planos-manutencao/novo → fecha a aba "Novo plano" e vai à lista.
+ * - Salvar (sem fechar) em novo sem janela → troca a rota para o id criado.
+ */
+export function destinoAposSalvarPlano(opts: {
+  fechar: boolean;
+  planoId: "novo" | string;
+  windowId?: string | null;
+  criadoId?: string | null;
+}): {
+  atualizarJanelaCriada: boolean;
+  fecharJanela: boolean;
+  fecharAbaKey: string | null;
+  navegarPara: string | null;
+  substituirRota: string | null;
+} {
+  if (opts.fechar) {
+    if (opts.windowId) {
+      return {
+        atualizarJanelaCriada: false,
+        fecharJanela: true,
+        fecharAbaKey: null,
+        navegarPara: null,
+        substituirRota: null,
+      };
+    }
+    return {
+      atualizarJanelaCriada: false,
+      fecharJanela: false,
+      fecharAbaKey: opts.planoId === "novo" ? "/gestao/planos-manutencao/novo" : null,
+      navegarPara: "/gestao/planos-manutencao",
+      substituirRota: null,
+    };
+  }
+  if (opts.planoId === "novo" && opts.windowId) {
+    return {
+      atualizarJanelaCriada: true,
+      fecharJanela: false,
+      fecharAbaKey: null,
+      navegarPara: null,
+      substituirRota: null,
+    };
+  }
+  if (opts.planoId === "novo" && !opts.windowId && opts.criadoId) {
+    return {
+      atualizarJanelaCriada: false,
+      fecharJanela: false,
+      fecharAbaKey: null,
+      navegarPara: null,
+      substituirRota: `/gestao/planos-manutencao/${opts.criadoId}`,
+    };
+  }
+  return {
+    atualizarJanelaCriada: false,
+    fecharJanela: false,
+    fecharAbaKey: null,
+    navegarPara: null,
+    substituirRota: null,
+  };
+}
+
 function ladoEmBranco(valor: string) {
   const texto = valor.trim();
   return texto === "" || texto === "—" || texto === "-" || texto === "null";
