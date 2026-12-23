@@ -119,6 +119,83 @@ async function main() {
   writeFileSync(pdfPath, pdf);
   console.log("PDF:", pdfPath, pdf.length, "bytes");
 
+  const pdfTse = await buildCertificadoLaudoPdf(
+    {
+      instituicao: {
+        nome: "Hospital ZZTESTE Unidade Central",
+        cnpj: "00.000.000/0001-91",
+        endereco: "Rua ZZTESTE, 100 — Bairro Demo — Cidade ZZ — SP, CEP 00000-000",
+        telefone: "(00) 0000-0000",
+        website: "https://zzteste.aion.local",
+      },
+      numero: "202600010",
+      tipo: "TSE",
+      titulo: "CERTIFICADO DE SEGURANÇA ELÉTRICA",
+      statusDocumento: "FINAL",
+      statusAnalise: "APROVADO",
+      resultado: "CONFORME",
+      dataExecucao: "2026-10-14",
+      validadeAte: "2027-10-14",
+      analisadoPorNome: "Eng. Responsável ZZTESTE",
+      analisadoEm: "2026-10-15",
+      tecnicoNome: "Técnico Executor ZZTESTE",
+      responsavelTecnico: { nome: "Eng. Responsável ZZTESTE", registro: "CREA-ZZ-000000" },
+      equipamento: {
+        tag: "ZZTESTE-TSE-01",
+        nome: "Monitor multiparamétrico ZZTESTE",
+        fabricante: "ZZFAB",
+        modelo: "MM-100",
+        patrimonio: "99001",
+        nSerie: "SN-TSE-ZZ-01",
+        setor: "UTI ZZTESTE",
+      },
+      procedimento: { nome: "POP TSE ZZTESTE", codigo: "POP-TSE-ZZ", versao: 1 },
+      padroes: [
+        {
+          nome: "Analisador elétrico ZZTESTE",
+          nSerie: "SN-AE-ZZ",
+          certificadoNumero: "CERT-TSE-ZZ",
+          dataEmissao: "2026-01-10",
+          dataValidade: "2027-01-10",
+          rastreabilidade: "RBC/INMETRO ZZ",
+        },
+      ],
+      condicoesAmbientais: [
+        { ponto: "TEMPERATURA (ºC)", leitura: "23,000" },
+        { ponto: "UMIDADE RELATIVA (UR (%))", leitura: "50,000" },
+      ],
+      checklist: [
+        { item: "Integridade física", ok: true },
+        { item: "Cabo de alimentação íntegro", ok: true },
+      ],
+      medicoes: [
+        {
+          titulo: "Corrente de fuga para terra",
+          unidade: "µA",
+          vn: 500,
+          leituras: [480, 490, 500],
+          media: 490,
+          desvioPadrao: 10,
+          uA: 5.8,
+          uResolucao: 1,
+          uPadrao: 10,
+          uc: 11.6,
+          fatorK: 2,
+          uk: 23.2,
+          erro: -10,
+          erroRelativoPct: -2,
+          conformidade: "CONFORME",
+          memoria: { n: 3, k: 2, s: 10 },
+        },
+      ],
+      idCurto: "zztse01",
+    },
+    { incluirCalculos: true, incluirAssinaturaDigital: true },
+  );
+  const tsePath = resolve(outDir, "laudo-pdf-effort-tse-demo.pdf");
+  writeFileSync(tsePath, pdfTse);
+  console.log("PDF TSE:", tsePath, pdfTse.length, "bytes");
+
   const pdftoppm =
     process.env.PDFTOPPM ||
     ["/tmp/poppler-env/bin/pdftoppm", "pdftoppm"].find((bin) => {
@@ -129,13 +206,17 @@ async function main() {
     console.warn("pdftoppm não encontrado — PNGs não gerados");
     return;
   }
-  const prefix = resolve(outDir, "laudo-pdf-effort-pag");
-  const r = spawnSync(pdftoppm, ["-png", "-r", "150", pdfPath, prefix], { encoding: "utf8" });
-  if (r.status !== 0) {
-    console.error(r.stderr || r.stdout);
-    process.exit(r.status ?? 1);
+  for (const [src, prefix] of [
+    [pdfPath, resolve(outDir, "laudo-pdf-effort-pag")],
+    [tsePath, resolve(outDir, "laudo-pdf-effort-tse-pag")],
+  ] as const) {
+    const r = spawnSync(pdftoppm, ["-png", "-r", "150", src, prefix], { encoding: "utf8" });
+    if (r.status !== 0) {
+      console.error(r.stderr || r.stdout);
+      process.exit(r.status ?? 1);
+    }
+    console.log("PNGs gerados com prefixo", prefix);
   }
-  console.log("PNGs gerados com prefixo", prefix);
 }
 
 main().catch((e) => {

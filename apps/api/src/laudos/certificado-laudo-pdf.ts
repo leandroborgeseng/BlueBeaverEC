@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import PDFDocument from "pdfkit";
 import { formatarDataCivil } from "@aion/shared";
 import { seloLaudo, textoSelo, type SeloLaudo } from "./laudo-ciclo";
+import { formatarCreaRegistro } from "./certificado-laudo-payload";
 
 export type CertificadoLaudoPdfOpts = {
   incluirCalculos?: boolean;
@@ -93,8 +94,10 @@ const INK = "#111111";
 const MUTED = "#333333";
 const LINE = "#222222";
 const MARGIN = 42;
-const HEADER_H = 58;
+const HEADER_H = 62;
 const FOOTER_H = 52;
+/** Reserva horizontal do logo (694×132 @ h=28 → ~147pt) + folga. */
+const LOGO_RESERVE = 155;
 const DECLARACAO =
   "Este documento certifica que os equipamentos contidos na lista Padrões Utilizados foram utilizados para avaliar o equipamento acima, de acordo com padrões adotados em procedimentos específicos.";
 
@@ -228,32 +231,50 @@ function drawHeader(ctx: Ctx) {
     doc.font("Helvetica-Bold").fontSize(9).fillColor(INK).text("BlueBeaver", left, y0 + 8, { lineBreak: false });
   }
 
+  const numTxt = `Nº ${payload.numero}${rev}`;
+  doc.font("Helvetica-Bold").fontSize(10);
+  const numW = Math.max(doc.widthOfString(numTxt) + 6, 72);
+  // Selo discreto (pílula) sob o número — reserva a mesma faixa à direita.
+  const pill = texto;
+  doc.font("Helvetica-Bold").fontSize(7);
+  const pw = Math.min(118, doc.widthOfString(pill) + 14);
+  const rightReserve = Math.max(numW, pw) + 10;
+
+  const titleLeft = left + LOGO_RESERVE;
+  const titleWidth = Math.max(80, width - LOGO_RESERVE - rightReserve);
   const titulo = payload.titulo?.trim() || "CERTIFICADO DE CALIBRAÇÃO";
-  doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text(titulo, left, y0 + 6, {
-    width,
+  let fontSize = 11;
+  doc.font("Helvetica-Bold").fontSize(fontSize);
+  while (fontSize > 7.5 && doc.widthOfString(titulo) > titleWidth) {
+    fontSize -= 0.5;
+    doc.fontSize(fontSize);
+  }
+  const titleH = doc.heightOfString(titulo, { width: titleWidth, align: "center" });
+  const titleBand = 34;
+  const titleY = y0 + Math.max(2, (titleBand - titleH) / 2);
+  doc.fillColor(INK).text(titulo, titleLeft, titleY, {
+    width: titleWidth,
     align: "center",
-    lineBreak: false,
   });
 
-  const numTxt = `Nº ${payload.numero}${rev}`;
-  doc.font("Helvetica-Bold").fontSize(10).fillColor(INK).text(numTxt, left, y0 + 2, {
-    width,
+  doc.font("Helvetica-Bold").fontSize(10).fillColor(INK).text(numTxt, left + width - rightReserve, y0 + 2, {
+    width: rightReserve,
     align: "right",
     lineBreak: false,
   });
 
-  // Selo discreto (pílula) sob o número — sem marca d'água rotacionada.
-  const pill = texto;
-  doc.font("Helvetica-Bold").fontSize(7);
-  const pw = Math.min(118, doc.widthOfString(pill) + 14);
   const px = left + width - pw;
   const py = y0 + 18;
   doc.save();
   doc.roundedRect(px, py, pw, 13, 6).fillAndStroke(corSelo(selo), corSelo(selo));
-  doc.fillColor("#ffffff").text(pill, px, py + 2.5, { width: pw, align: "center", lineBreak: false });
+  doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(7).text(pill, px, py + 2.5, {
+    width: pw,
+    align: "center",
+    lineBreak: false,
+  });
   doc.restore();
 
-  doc.moveTo(left, y0 + 40).lineTo(left + width, y0 + 40).strokeColor("#cccccc").lineWidth(0.6).stroke();
+  doc.moveTo(left, y0 + 44).lineTo(left + width, y0 + 44).strokeColor("#cccccc").lineWidth(0.6).stroke();
   doc.y = ctx.contentTop;
   doc.fillColor(INK);
 }
@@ -518,9 +539,7 @@ export function buildCertificadoLaudoPdf(
     });
     doc.font("Helvetica").fontSize(8).fillColor(MUTED);
     doc.text("Técnico Executor", left, sigY + 14, { width: colW - 12, align: "center" });
-    const crea = payload.responsavelTecnico?.registro
-      ? `CREA:${payload.responsavelTecnico.registro}`
-      : "";
+    const crea = formatarCreaRegistro(payload.responsavelTecnico?.registro);
     if (crea) {
       doc.text(crea, left + colW, sigY + 12, { width: colW - 12, align: "center" });
       doc.text("Responsável Técnico", left + colW, sigY + 24, { width: colW - 12, align: "center" });
@@ -623,25 +642,32 @@ export function buildCertificadoLaudoPdf(
         const wNo = width * 0.08;
         const wObs = width * 0.29;
         const rowH = 16;
+        const drawChecklistHeader = () => {
+          let y = doc.y;
+          doc.lineWidth(0.7).strokeColor(LINE);
+          doc.rect(left, y, wItem, rowH).stroke();
+          doc.rect(left + wItem, y, wOk, rowH).stroke();
+          doc.rect(left + wItem + wOk, y, wNo, rowH).stroke();
+          doc.rect(left + wItem + wOk + wNo, y, wObs, rowH).stroke();
+          doc.font("Helvetica-Bold").fontSize(8).fillColor(INK);
+          doc.text("Item", left + 4, y + 4, { width: wItem - 8, lineBreak: false });
+          drawCheck(doc, left + wItem + wOk / 2 - 4, y + 3, true);
+          drawCheck(doc, left + wItem + wOk + wNo / 2 - 4, y + 3, false);
+          doc.text("Observação", left + wItem + wOk + wNo + 4, y + 4, {
+            width: wObs - 8,
+            lineBreak: false,
+          });
+          doc.y = y + rowH;
+        };
         ensure(ctx, rowH + 4);
-        let y = doc.y;
-        doc.lineWidth(0.7).strokeColor(LINE);
-        doc.rect(left, y, wItem, rowH).stroke();
-        doc.rect(left + wItem, y, wOk, rowH).stroke();
-        doc.rect(left + wItem + wOk, y, wNo, rowH).stroke();
-        doc.rect(left + wItem + wOk + wNo, y, wObs, rowH).stroke();
-        doc.font("Helvetica-Bold").fontSize(8).fillColor(INK);
-        doc.text("Item", left + 4, y + 4, { width: wItem - 8, lineBreak: false });
-        drawCheck(doc, left + wItem + wOk / 2 - 4, y + 3, true);
-        drawCheck(doc, left + wItem + wOk + wNo / 2 - 4, y + 3, false);
-        doc.text("Observação", left + wItem + wOk + wNo + 4, y + 4, {
-          width: wObs - 8,
-          lineBreak: false,
-        });
-        doc.y = y + rowH;
+        drawChecklistHeader();
         for (const item of checklist) {
-          ensure(ctx, rowH + 2);
-          y = doc.y;
+          ensure(ctx, rowH + 2, () => {
+            doc.font("Helvetica-Bold").fontSize(9).fillColor(INK).text("VERIFICAÇÕES GERAIS (cont.)", left, doc.y);
+            doc.moveDown(0.2);
+            drawChecklistHeader();
+          });
+          const y = doc.y;
           doc.lineWidth(0.6).strokeColor(LINE);
           doc.rect(left, y, wItem, rowH).stroke();
           doc.rect(left + wItem, y, wOk, rowH).stroke();
@@ -708,24 +734,31 @@ export function buildCertificadoLaudoPdf(
             { label: "Média", w: width * 0.14 },
             { label: "Desvio Padrão", w: width * 0.16 },
           ];
-          // Ajuste se a soma passar: normaliza.
           const sumW = parts.reduce((a, p) => a + p.w, 0);
           parts.forEach((p) => {
             p.w = (p.w / sumW) * width;
           });
 
+          const drawMedHeader = () => {
+            let hx = left;
+            const hy = doc.y;
+            doc.font("Helvetica-Bold").fontSize(7.5).fillColor(INK);
+            for (const p of parts) {
+              doc.text(p.label, hx, hy, { width: p.w - 2, align: "center", lineBreak: false });
+              hx += p.w;
+            }
+            doc.y = hy + 12;
+          };
+
           ensure(ctx, 16);
-          let hx = left;
-          const hy = doc.y;
-          doc.font("Helvetica-Bold").fontSize(7.5).fillColor(INK);
-          for (const p of parts) {
-            doc.text(p.label, hx, hy, { width: p.w - 2, align: "center", lineBreak: false });
-            hx += p.w;
-          }
-          doc.y = hy + 12;
+          drawMedHeader();
 
           linhas.forEach((m, idx) => {
-            ensure(ctx, 14);
+            ensure(ctx, 14, () => {
+              doc.font("Helvetica-Bold").fontSize(9).fillColor(INK).text(`${tituloGrupo} (cont.)`, left, doc.y);
+              doc.moveDown(0.15);
+              drawMedHeader();
+            });
             const y = doc.y;
             const leit = m.leituras ?? [];
             const vals = [
@@ -782,32 +815,40 @@ export function buildCertificadoLaudoPdf(
             doc.heightOfString(c.label, { width: Math.max(8, c.w - 2), align: "center" }),
           );
         }
-        // Folga: heightOfString mede o bloco; +pt evita a 2ª linha colar na regra.
         headerH = Math.ceil(headerH) + 4;
+        const drawResultadosHeader = () => {
+          const ry = doc.y + headerPadTop;
+          let rx = left;
+          doc.font("Helvetica-Bold").fontSize(6.5).fillColor(INK);
+          for (const c of rcols) {
+            doc.text(c.label, rx, ry, {
+              width: Math.max(8, c.w - 2),
+              align: "center",
+              lineBreak: true,
+            });
+            rx += c.w;
+          }
+          const lineY = ry + headerH + headerPadBottom;
+          doc
+            .moveTo(left, lineY)
+            .lineTo(left + width, lineY)
+            .strokeColor(LINE)
+            .lineWidth(0.6)
+            .stroke();
+          doc.y = lineY + dataPadTop;
+        };
         ensure(ctx, headerH + headerPadTop + headerPadBottom + dataPadTop + 14);
-        const ry = doc.y + headerPadTop;
-        let rx = left;
-        doc.fillColor(INK);
-        for (const c of rcols) {
-          doc.text(c.label, rx, ry, {
-            width: Math.max(8, c.w - 2),
-            align: "center",
-            lineBreak: true,
-          });
-          rx += c.w;
-        }
-        // Linha abaixo do bloco de cabeçalho (não usa doc.y — a última coluna pode ser 1 linha).
-        const lineY = ry + headerH + headerPadBottom;
-        doc
-          .moveTo(left, lineY)
-          .lineTo(left + width, lineY)
-          .strokeColor(LINE)
-          .lineWidth(0.6)
-          .stroke();
-        doc.y = lineY + dataPadTop;
+        drawResultadosHeader();
 
         meds.forEach((m, idx) => {
-          ensure(ctx, 14);
+          ensure(ctx, 14, () => {
+            doc.font("Helvetica-Bold").fontSize(10).fillColor(INK).text("RESULTADOS (cont.)", left, doc.y, {
+              width,
+              align: "center",
+            });
+            doc.moveDown(0.25);
+            drawResultadosHeader();
+          });
           const y = doc.y;
           const vals = [
             String(idx + 1),
