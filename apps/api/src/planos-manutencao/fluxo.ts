@@ -461,32 +461,46 @@ export function aprovarLaudo(
   const item = os ? e.itens.find((i) => i.id === os.itemId) : undefined;
   if (!os || !oc || !item) return e;
   if (os.status === "CANCELADA") return e;
+
+  // Não aprovado: reprovação explícita ou desfazer (retificar/reabrir → string vazia).
   if (!laudoAprovado(resultado)) {
-    if (oc.status === "REALIZADA") {
-      const de = item.proximaData;
+    const statusAntes = oc.status;
+    const osFechada = os.status === "CONCLUIDA";
+    const statusDepois: StatusOcorrencia = osFechada ? "AGUARDANDO_LAUDO" : "OS_ABERTA";
+    const mudancas: Array<{ campo: string; de: string | null; para: string | null }> = [];
+
+    if (statusAntes === "REALIZADA") {
+      const deProx = item.proximaData;
       item.proximaData = oc.dataProgramada;
       item.proximaDataOriginal = oc.dataPrevistaOriginal;
-      oc.realizadaEm = null;
-      log(
-        e,
-        item.planoId,
-        "ALTERACAO",
-        [
-          { campo: "status", de: "REALIZADA", para: "AGUARDANDO_LAUDO" },
-          { campo: "proximaData", de, para: item.proximaData },
-        ],
-        item.id,
-        usuarioId,
-        "ITEM",
-      );
+      mudancas.push({ campo: "proximaData", de: deProx, para: item.proximaData });
     }
-    oc.resultado = resultado;
-    if (os.status === "CONCLUIDA") oc.status = "AGUARDANDO_LAUDO";
+
+    oc.status = statusDepois;
+    oc.realizadaEm = null;
+    // REPROVADO só quando o laudo foi efetivamente reprovado; desfazer limpa o resultado.
+    oc.resultado = resultado === "REPROVADO" ? "REPROVADO" : null;
+
+    if (statusAntes !== statusDepois) {
+      mudancas.unshift({ campo: "status", de: statusAntes, para: statusDepois });
+    }
+    if (mudancas.length) {
+      log(e, item.planoId, "ALTERACAO", mudancas, item.id, usuarioId, "ITEM");
+    }
     return e;
   }
+
+  // RN-L47: com OS ainda aberta, só registra a aprovação — REALIZADA + próxima data
+  // acontecem no fechamento (fecharOsPlano) ou quando a OS já está CONCLUIDA.
+  oc.resultado = resultado;
+  if (os.status !== "CONCLUIDA") {
+    if (oc.status !== "OS_ABERTA") oc.status = "OS_ABERTA";
+    oc.realizadaEm = null;
+    return e;
+  }
+
   if (oc.status === "REALIZADA") return e;
   oc.status = "REALIZADA";
-  oc.resultado = resultado;
   oc.realizadaEm = dataExecucao.slice(0, 10);
   oc.atrasoDias = atrasoDias(oc.dataPrevistaOriginal, oc.realizadaEm);
   programarProxima(

@@ -3,7 +3,7 @@
 import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
-import { api } from "@/lib/api";
+import { api, openBlobAutenticado } from "@/lib/api";
 import { labelAcaoOS, labelStatusOS } from "@/lib/os-ui";
 import { OsItemDialogs, type OsItemMeta } from "@/components/os/OsItemDialogs";
 import { OsActionDialogs } from "@/components/os/OsActionDialogs";
@@ -660,7 +660,11 @@ export function OsEditor({
                     <button
                       type="button"
                       className="bb-btn"
-                      onClick={() => window.open(`/api/laudos/${c.id}/certificado.pdf?calculos=1`, "_blank")}
+                      onClick={() =>
+                        void openBlobAutenticado(`/laudos/${c.id}/certificado.pdf?calculos=1`).catch((err) =>
+                          setErro(err instanceof Error ? err.message : "Erro ao abrir PDF"),
+                        )
+                      }
                     >
                       PDF
                     </button>

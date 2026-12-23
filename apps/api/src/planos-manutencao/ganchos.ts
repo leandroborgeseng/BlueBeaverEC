@@ -40,7 +40,12 @@ export function deveChamarGanchoLaudo(laudo: {
   );
 }
 
-/** Resultado efetivo para o motor do plano: aprovado só se análise APROVADO no fluxo novo. */
+/**
+ * Resultado efetivo para o motor do plano.
+ * - APROVADO / APROVADO_COM_RESSALVAS: análise aprovou
+ * - REPROVADO: análise reprovou (RN-L48)
+ * - "" (vazio): retificação/reabertura (AGUARDANDO_ANALISE) — desfaz aprovação sem marcar REPROVADO
+ */
 export function resultadoEfetivoParaPlano(laudo: {
   fluxoAnalise?: boolean | null;
   statusAnalise?: string | null;
@@ -50,8 +55,9 @@ export function resultadoEfetivoParaPlano(laudo: {
     if (laudo.statusAnalise === "APROVADO") {
       return laudo.resultado === "APROVADO_COM_RESSALVAS" ? "APROVADO_COM_RESSALVAS" : "APROVADO";
     }
-    // RN-L48 / retificação / reabertura: não aprovado → ocorrência volta a AGUARDANDO_LAUDO
-    return "REPROVADO";
+    if (laudo.statusAnalise === "REPROVADO") return "REPROVADO";
+    // Retificação / reabertura: desfaz sem gravar REPROVADO indevido
+    return "";
   }
   return String(laudo.resultado ?? "NAO_AVALIADO");
 }
@@ -163,7 +169,9 @@ export async function ganchoLaudoPlano(
   const resultado = opts.laudo
     ? resultadoEfetivoParaPlano(opts.laudo)
     : opts.resultado;
-  if (!opts.osNumero || !resultado) return;
+  // String vazia = desfazer (retificar/reabrir); ainda precisa chamar o motor.
+  if (!opts.osNumero || resultado == null) return;
+  if (!opts.laudo && !resultado) return;
   const os = await prisma.ordemServico.findFirst({
     where: { estabelecimentoId: opts.estabelecimentoId, numero: opts.osNumero, planoManutencaoId: { not: null } },
     select: { id: true },

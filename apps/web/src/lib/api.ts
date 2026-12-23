@@ -116,4 +116,15 @@ export async function downloadApi(path: string, init?: RequestInit, fallbackName
   return name;
 }
 
+/**
+ * Abre PDF/binário em nova aba com Bearer (evita 401 do window.open direto em /api/...).
+ * Revoga o ObjectURL após a aba carregar.
+ */
+export async function openBlobAutenticado(path: string, init?: RequestInit): Promise<void> {
+  const blob = await fetchBlob(path, init);
+  const url = URL.createObjectURL(blob);
+  const w = window.open(url, "_blank", "noopener");
+  window.setTimeout(() => URL.revokeObjectURL(url), w ? 60_000 : 0);
+}
+
 export { API_URL };

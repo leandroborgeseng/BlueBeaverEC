@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PERMISSAO_NIVEL } from "@aion/shared";
-import { api } from "@/lib/api";
+import { api, openBlobAutenticado } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
@@ -291,7 +291,11 @@ export default function FilaAnaliseScreen() {
           <button
             type="button"
             className="bb-btn"
-            onClick={() => window.open(`/api/laudos/${sel.id}/certificado.pdf?calculos=1`, "_blank")}
+            onClick={() =>
+              void openBlobAutenticado(`/laudos/${sel.id}/certificado.pdf?calculos=1`).catch((err) =>
+                setErro(err instanceof Error ? err.message : "Erro ao abrir PDF"),
+              )
+            }
           >
             Abrir prévia do PDF
           </button>

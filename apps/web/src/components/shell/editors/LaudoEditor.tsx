@@ -4,7 +4,7 @@ import { formatarDataCivil, PERMISSAO_NIVEL } from "@aion/shared";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Badge, Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
-import { api, downloadApi } from "@/lib/api";
+import { api, downloadApi, openBlobAutenticado } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
 import { PadroesLaudo } from "@/components/laudos/PadroesLaudo";
@@ -141,6 +141,7 @@ export function LaudoEditor({
   tipo: tipoInicial,
   equipamentoTag: tagInicial,
   osNumero: osNumeroInicial,
+  fluxoAnalise: fluxoAnaliseInicial,
   windowId,
   onDone,
 }: {
@@ -148,6 +149,8 @@ export function LaudoEditor({
   tipo?: string;
   equipamentoTag?: string;
   osNumero?: number;
+  /** Quando true (ex.: "Novo certificado" na OS), abre já no fluxo de análise. */
+  fluxoAnalise?: boolean;
   windowId?: string;
   onDone?: () => void;
 }) {
@@ -177,7 +180,7 @@ export function LaudoEditor({
   const [erro, setErro] = useState<string | null>(null);
   const [confirmOs, setConfirmOs] = useState(false);
   const [laudoIdAtual, setLaudoIdAtual] = useState<string | undefined>(laudoId);
-  const [usaFluxo, setUsaFluxo] = useState(false);
+  const [usaFluxo, setUsaFluxo] = useState(Boolean(fluxoAnaliseInicial));
   const [justRet, setJustRet] = useState("");
 
   const proc = useMemo(() => procs.find((p) => p.id === procId), [procs, procId]);
@@ -666,10 +669,9 @@ export function LaudoEditor({
                 type="button"
                 className="bb-btn"
                 onClick={() =>
-                  window.open(
-                    `/api/laudos/${laudo?.id ?? laudoIdAtual}/certificado.pdf?calculos=1`,
-                    "_blank",
-                  )
+                  void openBlobAutenticado(
+                    `/laudos/${laudo?.id ?? laudoIdAtual}/certificado.pdf?calculos=1`,
+                  ).catch((err) => setErro(err instanceof Error ? err.message : "Erro ao abrir PDF"))
                 }
               >
                 Prévia do PDF

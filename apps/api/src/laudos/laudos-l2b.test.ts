@@ -12,6 +12,14 @@ import {
   resultadoEfetivoParaPlano,
 } from "../planos-manutencao/ganchos";
 import {
+  aprovarLaudo,
+  fecharOsPlano,
+  gerarDia,
+  type EstadoFluxo,
+  type PlanoF,
+} from "../planos-manutencao/fluxo";
+import { resultadoFechaCiclo } from "../planos/plano-regras";
+import {
   MSG_PONTOS_INCOMPLETOS,
   listarPontosIncompletos,
   pontosDoSnapshot,
@@ -20,6 +28,74 @@ import {
 } from "./laudo-medicoes";
 import { MSG_PARECER, MSG_MOTIVO_DEVOLVER } from "./laudo-ciclo";
 import { buildCertificadoLaudoPdf, formatarMemoriaCalculo } from "./certificado-laudo-pdf";
+
+function planoBase(parcial: Partial<PlanoF> = {}): PlanoF {
+  return {
+    id: "p1",
+    estabelecimentoId: "est",
+    codigo: 1,
+    descricao: "Inspeção ZZTESTE",
+    status: "ATIVO",
+    abrangencia: "EQUIPAMENTOS",
+    tipoAtividade: "CALIBRACAO",
+    oficina: "Elétrica",
+    prioridade: "MEDIA",
+    responsavelId: null,
+    procedimentoId: "proc",
+    contratoId: null,
+    fornecedorServicoExternoId: null,
+    ocorrenciaPadrao: null,
+    causaPadrao: null,
+    pendenciaPadrao: null,
+    observacao: "Inspeção",
+    exigirChecklist: true,
+    abrirComoExterna: false,
+    usaPeriodicidadeTempo: true,
+    periodicidadeValor: 6,
+    periodicidadeUnidade: "MES",
+    parametroProxima: "PADRAO",
+    regraSabado: "ABRIR",
+    regraDomingo: "ABRIR",
+    regraFeriado: "ABRIR",
+    usarFechamentoQualquerOs: false,
+    notificarDiasAntes: null,
+    rondaSetores: null,
+    rondaEquipamentos: null,
+    setoresSelecionados: [],
+    equipamentosSelecionados: [],
+    ...parcial,
+  };
+}
+
+function estadoPlano(hoje: string, parcial: Partial<EstadoFluxo> = {}): EstadoFluxo {
+  return {
+    hoje,
+    seed: 10,
+    seqOs: 100,
+    planos: [planoBase()],
+    itens: [
+      {
+        id: "i1",
+        planoId: "p1",
+        equipamentoId: "eq1",
+        setorId: null,
+        procedimentoId: null,
+        proximaData: "2026-03-01",
+        proximaDataOriginal: "2026-03-01",
+        osAbertaId: null,
+        ativo: true,
+        suspenso: false,
+      },
+    ],
+    ocorrencias: [],
+    os: [],
+    feriados: [],
+    equipamentos: [{ id: "eq1", tag: "ZZTESTE-01", nome: "ZZTESTE Bomba", setorId: "uti", situacao: "ATIVO" }],
+    setores: [{ id: "uti", nome: "UTI" }],
+    logs: [],
+    ...parcial,
+  };
+}
 
 describe("L2b — RN-L46..49 ganchos do plano", () => {
   it("RN-L47: laudo fluxo novo só conta se APROVADO na análise", () => {
@@ -44,11 +120,12 @@ describe("L2b — RN-L46..49 ganchos do plano", () => {
       }),
       true,
     );
+    // Retificação/reabertura → desfaz (string vazia), sem marcar REPROVADO
     assert.equal(resultadoEfetivoParaPlano({
       fluxoAnalise: true,
       statusAnalise: "AGUARDANDO_ANALISE",
       resultado: "APROVADO",
-    }), "REPROVADO");
+    }), "");
     assert.equal(resultadoEfetivoParaPlano({
       fluxoAnalise: true,
       statusAnalise: "APROVADO",
@@ -68,15 +145,110 @@ describe("L2b — RN-L46..49 ganchos do plano", () => {
     );
   });
 
-  it("RN-L49: legado continua contando FINAL sem análise", () => {
+  it("RN-L49: legado continua contando FINAL sem análise; fluxo novo só APROVADO", () => {
     const ok = laudosQueContamParaOPlano([
       { statusDocumento: "FINAL", fluxoAnalise: false, resultado: "APROVADO" },
+      { statusDocumento: "FINAL", fluxoAnalise: true, statusAnalise: "APROVADO", resultado: "APROVADO" },
+      { statusDocumento: "FINAL", fluxoAnalise: true, statusAnalise: "AGUARDANDO_ANALISE", resultado: "APROVADO" },
     ]);
-    assert.equal(ok.length, 1);
+    assert.equal(ok.length, 2);
     assert.equal(
       deveChamarGanchoLaudo({ fluxoAnalise: false, statusDocumento: "FINAL" }),
       true,
     );
+    // Plano legado por equipamento: só resultado aprovado fecha o ciclo
+    assert.equal(resultadoFechaCiclo("APROVADO"), true);
+    assert.equal(resultadoFechaCiclo("REPROVADO"), false);
+    assert.equal(resultadoFechaCiclo("PENDENTE_ASSINATURA"), false);
+  });
+});
+
+describe("L2b — B3/B4 transições reais do plano (RN-L47)", () => {
+  it("B3: aprovar com OS aberta registra APROVADO sem REALIZADA nem avançar próxima data", () => {
+    let e = gerarDia(estadoPlano("2026-03-01")).estado;
+    const osId = e.os[0].id;
+    const proximaAntes = e.itens[0].proximaData;
+    assert.ok(["ABERTA", "NAO_ATRIBUIDA", "EM_ANDAMENTO"].includes(e.os[0].status));
+    e = aprovarLaudo(e, osId, "APROVADO", "2026-03-10");
+    const oc = e.ocorrencias.find((o) => o.osId === osId)!;
+    assert.equal(oc.status, "OS_ABERTA");
+    assert.equal(oc.resultado, "APROVADO");
+    assert.equal(oc.realizadaEm, null);
+    assert.equal(e.itens[0].proximaData, proximaAntes);
+  });
+
+  it("B3: fechar OS com laudo APROVADO marca REALIZADA e avança; não duplica se já REALIZADA", () => {
+    let e = gerarDia(estadoPlano("2026-03-01")).estado;
+    const osId = e.os[0].id;
+    e = aprovarLaudo(e, osId, "APROVADO", "2026-03-10");
+    assert.equal(e.ocorrencias[0].status, "OS_ABERTA");
+    e.hoje = "2026-03-20";
+    e = fecharOsPlano(e, osId, {
+      lancamentos: { laudos: [{ resultado: "APROVADO", dataExecucao: "2026-03-10" }] },
+    });
+    assert.equal(e.ocorrencias.find((o) => o.osId === osId)?.status, "REALIZADA");
+    assert.equal(e.itens[0].proximaData, "2026-09-01");
+    const proxima = e.itens[0].proximaData;
+    // Aprovar de novo com OS já CONCLUIDA + REALIZADA não reprograma
+    e = aprovarLaudo(e, osId, "APROVADO", "2026-03-22");
+    assert.equal(e.itens[0].proximaData, proxima);
+  });
+
+  it("B4: desfazer aprovação com OS aberta volta a OS_ABERTA sem REPROVADO indevido", () => {
+    let e = gerarDia(estadoPlano("2026-03-01")).estado;
+    const osId = e.os[0].id;
+    e = aprovarLaudo(e, osId, "APROVADO", "2026-03-10");
+    assert.equal(e.ocorrencias[0].resultado, "APROVADO");
+    e = aprovarLaudo(e, osId, "", "2026-03-11"); // retificar/reabrir
+    const oc = e.ocorrencias.find((o) => o.osId === osId)!;
+    assert.equal(oc.status, "OS_ABERTA");
+    assert.equal(oc.resultado, null);
+    assert.equal(oc.realizadaEm, null);
+  });
+
+  it("B4: desfazer REALIZADA com OS CONCLUIDA → AGUARDANDO_LAUDO e restaura próxima data", () => {
+    let e = gerarDia(estadoPlano("2026-03-01")).estado;
+    const osId = e.os[0].id;
+    e.hoje = "2026-03-20";
+    e = fecharOsPlano(e, osId, {});
+    e = aprovarLaudo(e, osId, "APROVADO", "2026-03-22");
+    assert.equal(e.ocorrencias[0].status, "REALIZADA");
+    assert.equal(e.itens[0].proximaData, "2026-09-01");
+    e = aprovarLaudo(e, osId, "", "2026-03-23");
+    const oc = e.ocorrencias.find((o) => o.osId === osId)!;
+    assert.equal(oc.status, "AGUARDANDO_LAUDO");
+    assert.equal(oc.resultado, null);
+    assert.equal(oc.realizadaEm, null);
+    assert.equal(e.itens[0].proximaData, "2026-03-01");
+    const logStatus = e.logs.find((l) =>
+      l.alteracoes?.some((m) => m.campo === "status" && m.de === "REALIZADA" && m.para === "AGUARDANDO_LAUDO"),
+    );
+    assert.ok(logStatus, "log deve registrar REALIZADA -> AGUARDANDO_LAUDO");
+  });
+
+  it("B4: reprovação explícita grava REPROVADO; com OS aberta fica OS_ABERTA", () => {
+    let e = gerarDia(estadoPlano("2026-03-01")).estado;
+    const osId = e.os[0].id;
+    e = aprovarLaudo(e, osId, "REPROVADO", "2026-03-10");
+    const oc = e.ocorrencias.find((o) => o.osId === osId)!;
+    assert.equal(oc.status, "OS_ABERTA");
+    assert.equal(oc.resultado, "REPROVADO");
+    assert.equal(e.itens[0].proximaData, "2026-03-01");
+  });
+
+  it("RN-L49: laudo fluxo novo aguardando análise não conta; legado FINAL conta e só aprovado fecha ciclo", () => {
+    const queContam = laudosQueContamParaOPlano([
+      { statusDocumento: "FINAL", fluxoAnalise: true, statusAnalise: "AGUARDANDO_ANALISE", resultado: "APROVADO" },
+      { statusDocumento: "FINAL", fluxoAnalise: true, statusAnalise: "APROVADO", resultado: "APROVADO" },
+      { statusDocumento: "FINAL", fluxoAnalise: false, resultado: "REPROVADO" },
+      { statusDocumento: "FINAL", fluxoAnalise: false, resultado: "APROVADO" },
+    ]);
+    // fluxo aguardando excluído; fluxo APROVADO + 2 legados FINAL
+    assert.equal(queContam.length, 3);
+    assert.ok(queContam.every((l) => !l.fluxoAnalise || l.statusAnalise === "APROVADO"));
+    const queFecham = queContam.filter((l) => resultadoFechaCiclo(l.resultado));
+    assert.equal(queFecham.length, 2);
+    assert.equal(resultadoFechaCiclo("REPROVADO"), false);
   });
 });
 

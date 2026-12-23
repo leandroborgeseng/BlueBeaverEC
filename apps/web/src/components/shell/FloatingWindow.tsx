@@ -321,6 +321,7 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
         tipo={payload.tipo != null ? String(payload.tipo) : undefined}
         equipamentoTag={payload.equipamentoTag != null ? String(payload.equipamentoTag) : undefined}
         osNumero={payload.osNumero != null && payload.osNumero !== "" ? Number(payload.osNumero) : undefined}
+        fluxoAnalise={payload.fluxoAnalise === true || payload.fluxoAnalise === "true"}
         windowId={win.id}
         onDone={onClose}
       />
