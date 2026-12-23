@@ -96,8 +96,8 @@ const LINE = "#222222";
 const MARGIN = 42;
 const HEADER_H = 62;
 const FOOTER_H = 52;
-/** Reserva horizontal do logo (694×132 @ h=28 → ~147pt) + folga. */
-const LOGO_RESERVE = 155;
+/** Reserva horizontal do logo (694×132 @ h=28 → ~147pt) + folga à direita. */
+const LOGO_RESERVE = 168;
 const DECLARACAO =
   "Este documento certifica que os equipamentos contidos na lista Padrões Utilizados foram utilizados para avaliar o equipamento acima, de acordo com padrões adotados em procedimentos específicos.";
 
