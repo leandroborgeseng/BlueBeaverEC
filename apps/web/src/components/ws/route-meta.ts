@@ -20,6 +20,7 @@ const TITLES: Record<string, { title: string; module: string }> = {
   "/equipamentos/obsolescencia": { title: "Obsolescência", module: "Equipamentos" },
   "/equipamentos/ficha-vida": { title: "Ficha Vida", module: "Equipamentos" },
   "/laudos": { title: "Laudos", module: "Equipamentos" },
+  "/laudos/analise": { title: "Certificados Aguardando Análise", module: "Equipamentos" },
   "/laudos/novo": { title: "Novo Laudo", module: "Equipamentos" },
   "/procedimentos-laudo": { title: "Procedimentos de Manutenção", module: "Equipamentos" },
   "/os": { title: "Ordens de Serviço", module: "Ordens de Serviço" },

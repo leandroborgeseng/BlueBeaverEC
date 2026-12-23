@@ -1,11 +1,13 @@
 "use client";
 
-import { formatarDataCivil } from "@aion/shared";
+import { formatarDataCivil, PERMISSAO_NIVEL } from "@aion/shared";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Badge, Btn, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { api, downloadApi } from "@/lib/api";
+import { useCan } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
+import { PadroesLaudo } from "@/components/laudos/PadroesLaudo";
 import { BbDate } from "@/components/ws/BbDate";
 import {
   avaliarPontoCalibracao,
@@ -85,6 +87,9 @@ interface LaudoDetail {
   tipo: string;
   resultado: string;
   statusDocumento?: string;
+  fluxoAnalise?: boolean;
+  statusAnalise?: string | null;
+  revisaoNumero?: number | null;
   procedimentoVersao?: number | null;
   visivelPortal?: boolean;
   finalizadoPorNome?: string | null;
@@ -146,6 +151,7 @@ export function LaudoEditor({
   onDone?: () => void;
 }) {
   const updateWindow = useWindowStore((s) => s.update);
+  const podeAprovar = useCan("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO);
   const viewMode = Boolean(laudoId);
 
   const [tab, setTab] = useState<Tab>("geral");
@@ -170,6 +176,8 @@ export function LaudoEditor({
   const [erro, setErro] = useState<string | null>(null);
   const [confirmOs, setConfirmOs] = useState(false);
   const [laudoIdAtual, setLaudoIdAtual] = useState<string | undefined>(laudoId);
+  const [usaFluxo, setUsaFluxo] = useState(false);
+  const [justRet, setJustRet] = useState("");
 
   const proc = useMemo(() => procs.find((p) => p.id === procId), [procs, procId]);
 
@@ -177,6 +185,7 @@ export function LaudoEditor({
     if (!laudoId) return;
     const data = await api<LaudoDetail>(`/laudos/${laudoId}`);
     setLaudo(data);
+    if (data.fluxoAnalise) setUsaFluxo(true);
     setTipo(data.tipo);
     setEquipamentoTag(data.equipamento.tag);
     setRespostas((data.respostas as RespostaItem[]) ?? []);
@@ -341,6 +350,7 @@ export function LaudoEditor({
             },
           },
           justificativaRessalva: justificativaRessalva || undefined,
+          fluxoAnalise: usaFluxo ? true : undefined,
         }),
       });
       setLaudoIdAtual(laudoCriado.id);
@@ -619,6 +629,25 @@ export function LaudoEditor({
             </div>
           )}
 
+          {!viewMode && !laudoIdAtual && (
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+              <input type="checkbox" checked={usaFluxo} onChange={(e) => setUsaFluxo(e.target.checked)} />
+              Laudo com análise (vários padrões e fila de aprovação)
+            </label>
+          )}
+
+          {(laudo?.id || laudoIdAtual) && (
+            <PadroesLaudo
+              laudoId={(laudo?.id ?? laudoIdAtual) as string}
+              windowId={windowId}
+              somenteLeitura={laudo?.statusDocumento === "FINAL"}
+              onSaved={() => {
+                setUsaFluxo(true);
+                if (viewMode) void loadLaudo();
+              }}
+            />
+          )}
+
           {!viewMode && displayTipo === "CALIBRACAO" && (
             <div style={{ fontSize: 12, color: "oklch(0.45 0.03 250)" }}>
               Sem critério publicado no procedimento (referência e versão), o ponto fica <strong>não avaliado</strong>.
@@ -692,12 +721,42 @@ export function LaudoEditor({
                   onClick={() =>
                     void api(`/laudos/${laudo.id}/finalizar`, { method: "POST" })
                       .then(() => loadLaudo())
-                      .then(() => setMsg("Relatório finalizado"))
+                      .then(() => setMsg(laudo.fluxoAnalise || usaFluxo ? "Enviado para análise" : "Relatório finalizado"))
                       .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
                   }
                 >
-                  Finalizar relatório
+                  {laudo.fluxoAnalise || usaFluxo ? "Enviar para análise" : "Finalizar relatório"}
                 </Btn>
+              )}
+              {podeAprovar && laudo.fluxoAnalise && (laudo.statusAnalise === "APROVADO" || laudo.statusAnalise === "REPROVADO") && (
+                <>
+                  <label className="bb-label" htmlFor="just-ret">Justificativa da retificação</label>
+                  <input id="just-ret" className="bb-field" value={justRet} onChange={(e) => setJustRet(e.target.value)} aria-required="true" />
+                  <Btn
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      void api(`/laudos/${laudo.id}/retificar`, { method: "POST", body: JSON.stringify({ justificativa: justRet }) })
+                        .then(() => loadLaudo())
+                        .then(() => setMsg("Retificação enviada para análise"))
+                        .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
+                    }
+                  >
+                    Retificar
+                  </Btn>
+                  <Btn
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void api(`/certificados/${laudo.id}/reabrir`, { method: "POST", body: JSON.stringify({ justificativa: justRet }) })
+                        .then(() => loadLaudo())
+                        .then(() => setMsg("Laudo reaberto"))
+                        .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
+                    }
+                  >
+                    Reabrir
+                  </Btn>
+                </>
               )}
               {laudo.statusDocumento === "FINAL" && (
                 <Btn
@@ -733,11 +792,11 @@ export function LaudoEditor({
                 size="sm"
                 onClick={() =>
                   void api(`/laudos/${laudoIdAtual}/finalizar`, { method: "POST" })
-                    .then(() => setMsg("Relatório finalizado"))
+                    .then(() => setMsg(usaFluxo ? "Enviado para análise" : "Relatório finalizado"))
                     .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
                 }
               >
-                Finalizar relatório
+                {usaFluxo ? "Enviar para análise" : "Finalizar relatório"}
               </Btn>
               <Btn
                 variant="secondary"

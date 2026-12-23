@@ -1509,6 +1509,10 @@ model Laudo {
   finalizadoPorId       String?
   finalizadoPorNome     String?
   finalizadoEm          DateTime?
+  /// Quem executou (D9). Sem FK: não reescreve usuário existente.
+  tecnicoUsuarioId      String?
+  versaoRegistro        Int                  @default(1)
+  atualizadoPorId       String?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 

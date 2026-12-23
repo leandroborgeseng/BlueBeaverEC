@@ -106,7 +106,7 @@ describe("L1 — procedimentos versionados", () => {
     assert.equal(p.t.procedimentoLaudo.find((x: { id: string }) => x.id === proc.id).codigo, "ZZTESTE-PROC");
   });
 
-  it("técnico não publica (403) — D10 não concede edição de procedimento", async () => {
+  it("técnico não publica (403) — laudos E emite laudo e não publica procedimento", async () => {
     const { svc } = mundo();
     const proc = await svc.create(user(), {
       codigo: "ZZTESTE-TEC",
@@ -117,8 +117,12 @@ describe("L1 — procedimentos versionados", () => {
     const tecnico = user();
     tecnico.perfil = "TECNICO";
     tecnico.permissoesModulos = permissoesDoPerfil("TECNICO");
-    tecnico.permissoesEspeciais = ["procedimento.publicar"];
-    await assert.rejects(svc.salvarRascunho(tecnico, proc.id, proc.rascunho.id, { atualizadoEm: proc.rascunho.atualizadoEm!.toISOString(), tituloLaudo: "x y" }), (e: any) => e instanceof ForbiddenException);
+    tecnico.permissoesEspeciais = [];
+    assert.equal(tecnico.permissoesModulos.laudos, 2, "técnico emite (E) e não aprova");
+    await assert.rejects(
+      svc.publicar(tecnico, proc.id, proc.rascunho.id, { confirmarAvisos: true }),
+      (e: any) => e instanceof ForbiddenException && e.getStatus() === 403,
+    );
   });
 });
 
