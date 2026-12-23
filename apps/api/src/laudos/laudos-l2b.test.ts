@@ -825,10 +825,10 @@ describe("L2b — mensagens PT e PDF", () => {
         statusAnalise: "APROVADO",
         dataExecucao: "2026-10-14",
         validadeAte: "2027-10-14",
-        analisadoPorNome: "Leandro ZZTESTE",
+        analisadoPorNome: "Eng. Responsável ZZTESTE",
         analisadoEm: "2026-10-15",
-        tecnicoNome: "Wendel ZZTESTE",
-        responsavelTecnico: { nome: "Leandro ZZTESTE", registro: "5062623248" },
+        tecnicoNome: "Técnico Executor ZZTESTE",
+        responsavelTecnico: { nome: "Eng. Responsável ZZTESTE", registro: "ZZ-000000" },
         equipamento: {
           tag: "ZZTESTE-03019",
           nome: "Termômetro infravermelho DET-3018 (G-TECH)",

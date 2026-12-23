@@ -771,22 +771,40 @@ export function buildCertificadoLaudoPdf(
           { label: "Erro (%)", w: width * 0.1 },
           { label: "Conformidade", w: width * 0.18 },
         ];
-        ensure(ctx, 18);
-        let rx = left;
-        const ry = doc.y;
-        doc.font("Helvetica-Bold").fontSize(6.5).fillColor(INK);
+        doc.font("Helvetica-Bold").fontSize(6.5);
+        const headerPadTop = 2;
+        const headerPadBottom = 6;
+        const dataPadTop = 8;
+        let headerH = 0;
         for (const c of rcols) {
-          doc.text(c.label, rx, ry, { width: c.w - 2, align: "center" });
+          headerH = Math.max(
+            headerH,
+            doc.heightOfString(c.label, { width: Math.max(8, c.w - 2), align: "center" }),
+          );
+        }
+        // Folga: heightOfString mede o bloco; +pt evita a 2ª linha colar na regra.
+        headerH = Math.ceil(headerH) + 4;
+        ensure(ctx, headerH + headerPadTop + headerPadBottom + dataPadTop + 14);
+        const ry = doc.y + headerPadTop;
+        let rx = left;
+        doc.fillColor(INK);
+        for (const c of rcols) {
+          doc.text(c.label, rx, ry, {
+            width: Math.max(8, c.w - 2),
+            align: "center",
+            lineBreak: true,
+          });
           rx += c.w;
         }
-        const afterHeader = doc.y + 2;
+        // Linha abaixo do bloco de cabeçalho (não usa doc.y — a última coluna pode ser 1 linha).
+        const lineY = ry + headerH + headerPadBottom;
         doc
-          .moveTo(left, afterHeader)
-          .lineTo(left + width, afterHeader)
+          .moveTo(left, lineY)
+          .lineTo(left + width, lineY)
           .strokeColor(LINE)
           .lineWidth(0.6)
           .stroke();
-        doc.y = afterHeader + 4;
+        doc.y = lineY + dataPadTop;
 
         meds.forEach((m, idx) => {
           ensure(ctx, 14);
