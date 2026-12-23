@@ -27,7 +27,7 @@ export function PageHeader({
         <h1
           style={{
             margin: "0 0 2px",
-            fontSize: 21,
+            fontSize: 16,
             fontWeight: 700,
             letterSpacing: "-0.015em",
             color: "oklch(0.18 0.015 255)",
@@ -36,7 +36,7 @@ export function PageHeader({
           {title}
         </h1>
         {subtitle != null && (
-          <div style={{ margin: 0, color: "oklch(0.5 0.02 250)", fontSize: 13.5, lineHeight: 1.4 }}>
+          <div style={{ margin: 0, color: "var(--bb-text-muted)", fontSize: 13, lineHeight: 1.35 }}>
             {subtitle}
           </div>
         )}
@@ -84,7 +84,7 @@ export function Panel({ title, children, action }: { title: string; children: Re
           marginBottom: 14,
         }}
       >
-        <strong style={{ fontSize: 15, fontWeight: 700, color: "oklch(0.2 0.02 250)" }}>{title}</strong>
+        <strong style={{ fontSize: 14, fontWeight: 600, color: "var(--bb-text)" }}>{title}</strong>
         {action}
       </div>
       {children}
@@ -145,7 +145,7 @@ export function KpiCard({
               height: 38,
               borderRadius: "50%",
               background: "white",
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 700,
               display: "grid",
               placeItems: "center",
@@ -252,7 +252,7 @@ export function Badge({ children, tone }: { children: ReactNode; tone?: string }
         alignItems: "center",
         padding: "3px 9px",
         borderRadius: 5,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 600,
         background: s.bg,
         color: s.color,
@@ -314,15 +314,18 @@ export function Btn({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    borderRadius: 7,
-    padding: size === "sm" ? "8px 14px" : "9px 16px",
-    fontSize: size === "sm" ? 12.5 : 13.5,
+    height: "var(--bb-ctl-h)",
+    boxSizing: "border-box",
+    borderRadius: "var(--bb-radius)",
+    padding: size === "sm" ? "0 8px" : "0 12px",
+    fontSize: "var(--bb-fs-base)",
+    fontFamily: "var(--bb-font)",
     fontWeight: 600,
+    lineHeight: 1,
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.6 : 1,
     textDecoration: "none",
     border: "1px solid transparent",
-    boxShadow: variant === "primary" ? "0 1px 2px rgba(16,24,40,0.08)" : undefined,
     ...style,
   };
   const variants: Record<string, CSSProperties> = {
@@ -333,9 +336,9 @@ export function Btn({
       borderColor: "var(--aion-primary)",
     },
     ghost: {
-      background: "white",
-      color: "oklch(0.4 0.02 250)",
-      borderColor: "oklch(0.9 0.005 250)",
+      background: "var(--bb-surface)",
+      color: "var(--bb-text)",
+      borderColor: "var(--bb-border-control)",
     },
     danger: { background: "oklch(0.45 0.15 25)", color: "white", borderColor: "oklch(0.45 0.15 25)" },
   };
@@ -356,36 +359,43 @@ export function Btn({
 
 export const fieldStyle: CSSProperties = {
   width: "100%",
-  border: "1px solid var(--aion-border-control)",
-  borderRadius: 8,
-  padding: "8px 10px",
-  fontSize: 13,
-  background: "white",
-  color: "oklch(0.28 0.02 250)",
+  height: "var(--bb-ctl-h)",
+  boxSizing: "border-box",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius-s)",
+  padding: "0 var(--bb-pad-x)",
+  fontSize: "var(--bb-fs-base)",
+  fontFamily: "var(--bb-font)",
+  lineHeight: 1.35,
+  backgroundColor: "var(--bb-surface)",
+  color: "var(--bb-text)",
 };
 
-/** Campos de formulário de página (mais confortáveis que filtros). */
-export const formFieldStyle: CSSProperties = {
-  ...fieldStyle,
-  padding: "10px 12px",
-  fontSize: 13.5,
-  borderRadius: 8,
-};
+/** Campos de formulário de página — mesmo padrão de `.bb-field`. */
+export const formFieldStyle: CSSProperties = { ...fieldStyle };
 
-export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
+export function FieldLabel({
+  htmlFor,
+  children,
+  required,
+}: {
+  htmlFor?: string;
+  children: ReactNode;
+  required?: boolean;
+}) {
   return (
-    <label
-      htmlFor={htmlFor}
-      style={{
-        display: "block",
-        fontSize: 11.5,
-        fontWeight: 600,
-        color: "oklch(0.5 0.02 250)",
-        marginBottom: 5,
-      }}
-    >
+    <label htmlFor={htmlFor} className={required ? "bb-label bb-req-label" : "bb-label"}>
       {children}
     </label>
+  );
+}
+
+export function EstadoVazio({ texto, acao }: { texto: string; acao?: ReactNode }) {
+  return (
+    <div className="bb-empty" role="status">
+      <p>{texto}</p>
+      {acao}
+    </div>
   );
 }
 
@@ -415,20 +425,21 @@ export function DataTable({ children }: { children: ReactNode }) {
 }
 
 export const th: CSSProperties = {
-  padding: "11px 18px",
-  fontSize: 10.5,
+  padding: "4px 8px",
+  fontSize: 12,
   fontWeight: 600,
-  color: "oklch(0.48 0.015 255)",
-  letterSpacing: "0.05em",
-  textTransform: "uppercase",
-  background: "oklch(0.975 0.004 255)",
-  borderBottom: "1px solid oklch(0.93 0.005 255)",
+  color: "var(--bb-text)",
+  letterSpacing: 0,
+  textTransform: "none",
+  background: "var(--bb-header)",
+  borderBottom: "1px solid var(--bb-border)",
   textAlign: "left",
 };
 
 export const td: CSSProperties = {
-  padding: "12px 18px",
-  borderTop: "1px solid oklch(0.945 0.004 255)",
+  padding: "0 8px",
+  height: "var(--bb-row-h)",
+  borderBottom: "1px solid var(--bb-border)",
   verticalAlign: "middle",
 };
 
@@ -449,7 +460,7 @@ export function Loading({ text = "Carregando…" }: { text?: string }) {
         padding: "36px 12px",
         textAlign: "center",
         color: "oklch(0.5 0.02 250)",
-        fontSize: 13.5,
+        fontSize: 13,
         fontWeight: 600,
       }}
     >

@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { filesToAnexos, labelStatusOS } from "@/lib/os-ui";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -130,6 +131,8 @@ export default function AbrirSolicitacaoPage() {
   }
 
   return (
+    <TelaWs titulo="Abrir chamado">
+
     <div style={{ maxWidth: 640 }}>
       <PageHeader
         title="Abrir chamado"
@@ -139,7 +142,7 @@ export default function AbrirSolicitacaoPage() {
         <form ref={formRef} onSubmit={(e) => void onSubmit(e)} style={{ display: "grid", gap: 12 }}>
           <div>
             <FieldLabel>Setor</FieldLabel>
-            <select name="setorNome" required defaultValue="" style={fieldStyle}>
+            <select aria-label="Setor" name="setorNome" required defaultValue="" style={fieldStyle}>
               <option value="" disabled>
                 Escolha o setor
               </option>
@@ -235,7 +238,7 @@ export default function AbrirSolicitacaoPage() {
           </div>
           <div>
             <FieldLabel>Como o setor sente a urgência</FieldLabel>
-            <select name="urgencia" defaultValue="MEDIA" style={fieldStyle}>
+            <select aria-label="Como o setor sente a urgência" name="urgencia" defaultValue="MEDIA" style={fieldStyle}>
               <option value="BAIXA">Pode esperar</option>
               <option value="MEDIA">Precisa de atendimento</option>
               <option value="ALTA">Urgente</option>
@@ -252,6 +255,7 @@ export default function AbrirSolicitacaoPage() {
           <div>
             <FieldLabel>Fotos (opcional)</FieldLabel>
             <input
+              aria-label="Fotos"
               type="file"
               accept="image/*,application/pdf"
               multiple
@@ -293,5 +297,6 @@ export default function AbrirSolicitacaoPage() {
         ))}
       </div>
     </div>
+    </TelaWs>
   );
 }

@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { LABEL_STATUS_ATENDIMENTO, type StatusAtendimentoExterno } from "@aion/shared";
 import { Badge, Empty, Err, Loading, PageHeader, Panel } from "@/components/ui/aion-ui";
 import { useWindowStore } from "@/store/windows";
+import { TelaWs } from "@/components/ws/tela";
 
 interface Pend {
   id: string;
@@ -33,6 +34,8 @@ export default function AtendimentosExternosPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Assistência externa">
+
     <div>
       <PageHeader
         title="Assistência externa"
@@ -92,5 +95,6 @@ export default function AtendimentosExternosPage() {
         </Panel>
       )}
     </div>
+    </TelaWs>
   );
 }

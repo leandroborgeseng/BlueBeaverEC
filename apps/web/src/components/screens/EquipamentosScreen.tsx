@@ -8,12 +8,11 @@ import { LABEL_SITUACAO_CICLO } from "@aion/shared";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { formatDataBr, gridMove, matchShortcut, parseDataBr } from "@/store/workspace-logic.mjs";
+import { BbDate } from "@/components/ws/BbDate";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
 import { EquipEtiquetaDialog } from "@/components/equipamentos/EquipEtiquetaDialog";
 import { EquipamentoNovoOverlay } from "@/components/equipamentos/EquipamentoNovoDialog";
 import {
-  FItem,
-  FRow,
   ToolBtn,
   WinScreen,
   ZebraTable,
@@ -219,10 +218,17 @@ export default function EquipamentosScreen() {
     return () => window.removeEventListener("bb-equipamento-atualizado", atualizar);
   }, [load]);
 
+  function isoDe(valor: string) {
+    const t = valor.trim();
+    if (!t) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+    return parseDataBr(t)?.iso ?? null;
+  }
+
   function aplicarFiltros() {
-    const inicio = de.trim() ? parseDataBr(de.trim()) : null;
-    const fim = ate.trim() ? parseDataBr(ate.trim()) : null;
-    if ((de.trim() && !inicio) || (ate.trim() && !fim)) {
+    const inicio = isoDe(de);
+    const fim = isoDe(ate);
+    if (inicio === null || fim === null) {
       setDataErro("Use a data no formato DD/MM/AAAA.");
       return;
     }
@@ -241,8 +247,8 @@ export default function EquipamentosScreen() {
       modeloId,
       centroCustoId,
       inativos,
-      instalacaoDe: inicio?.iso ?? "",
-      instalacaoAte: fim?.iso ?? "",
+      instalacaoDe: inicio,
+      instalacaoAte: fim,
     });
   }
 
@@ -572,93 +578,50 @@ export default function EquipamentosScreen() {
         }
         filters={
           <>
-            <FRow>
-              <FItem label="Equipamento:" grow>
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
-                  style={{ ...winFld, flex: 1 }}
-                />
-              </FItem>
-              <FItem label="Criticidade:" labelWidth={80}>
-                <select value={criticidade} onChange={(e) => setCriticidade(e.target.value)} style={{ ...winFld, width: 140 }}>
+            <div className="bb-filter-grid">
+              <label className="bb-field-stack bb-span-4">
+                <span className="bb-label">Equipamento</span>
+                <input aria-label="Equipamento" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()} placeholder="Ex.: bomba ou TAG" className="bb-field" style={winFld} />
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Criticidade</span>
+                <select aria-label="Criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value)} className="bb-field" style={winFld}>
                   <option value="">&lt;Nenhum&gt;</option>
                   <option value="ALTA">Alta</option>
                   <option value="MEDIA">Média</option>
                   <option value="BAIXA">Baixa</option>
                 </select>
-              </FItem>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginLeft: 12 }}>
-                <input type="checkbox" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
-                Exibir Equipamentos Inativos
               </label>
-            </FRow>
-            <FRow>
-              <FItem label="Modelo:" grow>
-                <select
-                  value={modeloId}
-                  onChange={(e) => setModeloId(e.target.value)}
-                  style={{ ...winFld, flex: 1 }}
-                >
-                  <option value="" />
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">Modelo</span>
+                <select aria-label="Modelo" value={modeloId} onChange={(e) => setModeloId(e.target.value)} className="bb-field" style={winFld}>
+                  <option value="">Todos</option>
                   {modelosFiltrados.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nome}
-                    </option>
+                    <option key={m.id} value={m.id}>{m.nome}</option>
                   ))}
                 </select>
-              </FItem>
-            </FRow>
-            <FRow>
-              <FItem label="Fabricante:" grow>
-                <select
-                  value={fabricanteId}
-                  onChange={(e) => {
-                    setFabricanteId(e.target.value);
-                    setModeloId("");
-                  }}
-                  style={{ ...winFld, flex: 1 }}
-                >
-                  <option value="" />
+              </label>
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">Fabricante</span>
+                <select aria-label="Fabricante" value={fabricanteId} onChange={(e) => { setFabricanteId(e.target.value); setModeloId(""); }} className="bb-field" style={winFld}>
+                  <option value="">Todos</option>
                   {fabricantes.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.nome}
-                    </option>
+                    <option key={f.id} value={f.id}>{f.nome}</option>
                   ))}
                 </select>
-              </FItem>
-            </FRow>
-            <FRow>
-              <FItem label="Setor:" grow>
-                <select
-                  value={setorAreaId}
-                  onChange={(e) => {
-                    setSetorAreaId(e.target.value);
-                    setSetorId("");
-                  }}
-                  style={{ ...winFld, flex: 1 }}
-                >
-                  <option value="" />
+              </label>
+              <label className="bb-field-stack bb-span-4">
+                <span className="bb-label">Setor</span>
+                <select aria-label="Setor" value={setorAreaId} onChange={(e) => { setSetorAreaId(e.target.value); setSetorId(""); }} className="bb-field" style={winFld}>
+                  <option value="">Todos</option>
                   {setorAreas.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nome}
-                    </option>
+                    <option key={s.id} value={s.id}>{s.nome}</option>
                   ))}
                 </select>
-              </FItem>
-              <FItem label="Localização:" grow>
-                <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, flex: 1 }}>
-                  <option value="" />
-                  {localizacoesFiltradas.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nome}
-                    </option>
-                  ))}
-                </select>
-              </FItem>
-              <FItem label="Situação:" labelWidth={70}>
-                <select value={situacao} onChange={(e) => setSituacao(e.target.value)} style={{ ...winFld, width: 180 }}>
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Status</span>
+                <select aria-label="Status" value={situacao} onChange={(e) => setSituacao(e.target.value)} className="bb-field" style={winFld}>
                   <option value="">Todos</option>
                   <option value="ATIVO">Em operação</option>
                   <option value="EM_GARANTIA">Em garantia</option>
@@ -666,86 +629,65 @@ export default function EquipamentosScreen() {
                   <option value="INATIVO">Desativado</option>
                   <option value="ARQUIVADO">Arquivado</option>
                 </select>
-              </FItem>
-            </FRow>
-            <FRow>
-              <FItem label="Centro Custo:" grow>
-                <select value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} style={{ ...winFld, flex: 1 }}>
-                  <option value="" />
-                  {centros.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.codigo} — {c.nome}
-                    </option>
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Instalação de</span>
+                <BbDate aria-label="Instalação de" value={de} onChange={setDe} />
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">até</span>
+                <BbDate aria-label="Instalação até" value={ate} onChange={setAte} />
+              </label>
+              <div className="bb-field-stack bb-span-2 bb-filter-actions">
+                <span className="bb-label" aria-hidden="true">&nbsp;</span>
+                <div className="bb-filter-buttons">
+                  <button type="button" className="bb-btn is-primary" onClick={aplicarFiltros}>Procurar</button>
+                  <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar</button>
+                </div>
+              </div>
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">Localização</span>
+                <select aria-label="Localização" value={setorId} onChange={(e) => setSetorId(e.target.value)} className="bb-field" style={winFld}>
+                  <option value="">Todas</option>
+                  {localizacoesFiltradas.map((s) => (
+                    <option key={s.id} value={s.id}>{s.nome}</option>
                   ))}
                 </select>
-              </FItem>
-            </FRow>
-            <FRow>
-              <FItem label="TAG:">
-                <input
-                  value={tag}
-                  onChange={(e) => setTag(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
-                  style={{ ...winFld, width: 160 }}
-                />
-              </FItem>
-              <FItem label="Patrimônio:" labelWidth={80}>
-                <input
-                  value={patrimonio}
-                  onChange={(e) => setPatrimonio(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
-                  style={{ ...winFld, width: 160 }}
-                />
-              </FItem>
-              <FItem label="Nº Série:" labelWidth={70}>
-                <input
-                  value={nSerie}
-                  onChange={(e) => setNSerie(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
-                  style={{ ...winFld, width: 160 }}
-                />
-              </FItem>
-              <FItem label="Visualizar:" labelWidth={70}>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  style={{ ...winFld, width: 90 }}
-                >
+              </label>
+              <label className="bb-field-stack bb-span-3">
+                <span className="bb-label">Centro de Custo</span>
+                <select aria-label="Centro de Custo" value={centroCustoId} onChange={(e) => setCentroCustoId(e.target.value)} className="bb-field" style={winFld}>
+                  <option value="">&lt;Nenhum&gt;</option>
+                  {centros.map((c) => (
+                    <option key={c.id} value={c.id}>{c.codigo} — {c.nome}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">TAG</span>
+                <input aria-label="TAG" value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()} placeholder="Ex.: ZZ-0001" className="bb-field" style={winFld} />
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Patrimônio</span>
+                <input aria-label="Patrimônio" value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()} placeholder="Ex.: 45021" className="bb-field" style={winFld} />
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Nº Série</span>
+                <input aria-label="Número de série" value={nSerie} onChange={(e) => setNSerie(e.target.value)} onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()} placeholder="Ex.: SN-1000" className="bb-field" style={winFld} />
+              </label>
+              <label className="bb-field-stack bb-span-2">
+                <span className="bb-label">Visualizar</span>
+                <select aria-label="Registros por página" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="bb-field" style={winFld}>
                   <option value={20}>20</option>
                   <option value={50}>50</option>
                   <option value={100}>100</option>
                 </select>
-              </FItem>
-              <button type="button" onClick={aplicarFiltros} style={procurarBtn}>
-                Procurar
-              </button>
-              <button type="button" onClick={limparFiltros} style={procurarBtn}>
-                Limpar
-              </button>
-            </FRow>
-            <FRow>
-              <FItem label="Instalação de:">
-                <input
-                  value={de}
-                  onChange={(e) => setDe(e.target.value)}
-                  placeholder="DD/MM/AAAA"
-                  aria-label="Instalação de"
-                  style={{ ...winFld, width: 110 }}
-                />
-              </FItem>
-              <FItem label="até:" labelWidth={40}>
-                <input
-                  value={ate}
-                  onChange={(e) => setAte(e.target.value)}
-                  placeholder="DD/MM/AAAA"
-                  aria-label="Instalação até"
-                  style={{ ...winFld, width: 110 }}
-                />
-              </FItem>
-            </FRow>
+              </label>
+              <label className="bb-span-4" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, minHeight: "var(--bb-ctl-h)" }}>
+                <input type="checkbox" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
+                Exibir equipamentos inativos
+              </label>
+            </div>
             {dataErro && <div style={{ color: "#a00", fontSize: 12, marginBottom: 6 }}>{dataErro}</div>}
             {chips.length > 0 && (
               <div className="bb-chips" role="group" aria-label="Filtros aplicados">
@@ -951,12 +893,16 @@ export default function EquipamentosScreen() {
 }
 
 const procurarBtn = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "4px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
-  height: 24,
+  boxSizing: "border-box" as const,
+  color: "var(--bb-text)",
 };
 
 const navBtn = {

@@ -230,7 +230,7 @@ function WindowFrame({
         </div>
       )}
       <div className={`bb-win-body ${win.mode === "consultar" ? "bb-consultar" : "bb-alterar"}`}>
-        <FieldLock mode={win.mode} enabled={record} onDirty={onDirty}>
+        <FieldLock mode={win.mode} enabled={record} windowId={win.id} onDirty={onDirty}>
           <WindowBody win={win} onClose={onClose} />
         </FieldLock>
       </div>
@@ -305,7 +305,7 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
     return <OsEditor numero={Number(payload.numero)} codigo={String(payload.codigo ?? win.title)} onDone={onClose} windowId={win.id} />;
   }
   if (win.kind === "plano" && payload.id) {
-    return <PlanoForm planoId={String(payload.id)} />;
+    return <PlanoForm planoId={String(payload.id)} windowId={win.id} />;
   }
   if (win.kind === "procedimento" && payload.id) {
     return <ProcedimentoNaJanela id={String(payload.id)} onClose={onClose} />;
@@ -335,15 +335,19 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
 function FieldLock({
   mode,
   enabled,
+  windowId,
   onDirty,
   children,
 }: {
   mode: "consultar" | "alterar";
   enabled: boolean;
+  windowId: string;
   onDirty: (count: number) => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const onDirtyRef = useRef(onDirty);
+  onDirtyRef.current = onDirty;
 
   useEffect(() => {
     const root = ref.current;
@@ -371,23 +375,36 @@ function FieldLock({
   useEffect(() => {
     const root = ref.current;
     if (!root || !enabled) return;
+    let timer = 0;
     const mark = () => {
       const n = root.querySelectorAll(".bb-dirty-field").length;
-      onDirty(n);
+      onDirtyRef.current(n);
     };
     const onInput = (e: Event) => {
       const el = e.target as HTMLElement | null;
       if (!el || el.closest("[data-bb-chrome]")) return;
       el.classList.add("bb-dirty-field");
-      mark();
+      // O store não pode atualizar dentro do input: o re-render devolve o value
+      // controlado antes do onChange do React e o caractere some. O ● espera o evento acabar.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(mark, 0);
     };
     root.addEventListener("input", onInput);
     root.addEventListener("change", onInput);
+    const onClean = (ev: Event) => {
+      const id = (ev as CustomEvent<{ id?: string }>).detail?.id;
+      if (id !== windowId) return;
+      root.querySelectorAll(".bb-dirty-field").forEach((el) => el.classList.remove("bb-dirty-field"));
+      onDirtyRef.current(0);
+    };
+    window.addEventListener("bb-edicao-limpa", onClean);
     return () => {
+      window.clearTimeout(timer);
       root.removeEventListener("input", onInput);
       root.removeEventListener("change", onInput);
+      window.removeEventListener("bb-edicao-limpa", onClean);
     };
-  }, [enabled, onDirty]);
+  }, [enabled, windowId]);
 
   return (
     <div ref={ref} className={mode === "consultar" ? "bb-consultar" : "bb-alterar"}>

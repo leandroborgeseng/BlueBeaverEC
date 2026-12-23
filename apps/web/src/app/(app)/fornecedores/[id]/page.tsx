@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { api, downloadApi } from "@/lib/api";
 import { filesToAnexos } from "@/lib/os-ui";
 import { LABEL_STATUS_ATENDIMENTO, type StatusAtendimentoExterno } from "@aion/shared";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -100,10 +101,20 @@ export default function FornecedorDetalhePage() {
     }
   }
 
-  if (erro && !data) return <Err>{erro}</Err>;
-  if (!data) return <div>Carregando…</div>;
+  if (erro && !data) return (
+    <TelaWs titulo="Fornecedor" onAtualizar={() => void load().catch(() => undefined)}>
+      <Err>{erro}</Err>
+    </TelaWs>
+  );
+  if (!data) return (
+    <TelaWs titulo="Fornecedor" onAtualizar={() => void load().catch(() => undefined)}>
+      <div>Carregando…</div>
+    </TelaWs>
+  );
 
   return (
+    <TelaWs titulo="Fornecedor" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader title={data.nome} subtitle="Contatos, especialidades, documentos e histórico de serviços" />
       {erro && <Err>{erro}</Err>}
@@ -205,7 +216,7 @@ export default function FornecedorDetalhePage() {
             {data.notas.map((n) => (
               <div key={n.id} style={{ fontSize: 13, padding: "6px 0" }}>
                 {n.texto}
-                <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>
+                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
                   {n.usuario?.nome} · {new Date(n.createdAt).toLocaleString("pt-BR")}
                 </div>
               </div>
@@ -216,7 +227,7 @@ export default function FornecedorDetalhePage() {
         <div style={{ display: "grid", gap: 14 }}>
           <Panel title="Fabricantes vinculados">
             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-              <select value={fabId} onChange={(e) => setFabId(e.target.value)} style={{ ...fieldStyle, flex: 1 }}>
+              <select aria-label="Fabricante" value={fabId} onChange={(e) => setFabId(e.target.value)} style={{ ...fieldStyle, flex: 1 }}>
                 <option value="">Fabricante…</option>
                 {fabs.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -305,7 +316,7 @@ export default function FornecedorDetalhePage() {
                 <div key={h.id} style={{ fontSize: 13, padding: "6px 0" }}>
                   <Badge>{LABEL_STATUS_ATENDIMENTO[h.status] ?? h.status}</Badge> OS{" "}
                   {h.ordemServico.codigo ?? h.ordemServico.numero} · {h.equipamento.tag}
-                  <div style={{ fontSize: 11 }}>
+                  <div style={{ fontSize: 12 }}>
                     inf. {h.custoInformado ?? "—"} · apr. {h.custoAprovado ?? "—"} · real. {h.custoRealizado ?? "—"}
                   </div>
                 </div>
@@ -315,5 +326,6 @@ export default function FornecedorDetalhePage() {
         </div>
       </div>
     </div>
+    </TelaWs>
   );
 }

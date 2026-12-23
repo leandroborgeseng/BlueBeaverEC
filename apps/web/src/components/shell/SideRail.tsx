@@ -341,6 +341,7 @@ function SideRailInner() {
               type="button"
               aria-expanded={r.items ? expanded : undefined}
               aria-controls={r.items ? `flyout-${r.key}` : undefined}
+              title={r.label.replace(/\n/g, " ")}
               className={`bb-rail-item${active ? " is-active" : ""}`}
               onClick={() => {
                 if (r.key === "campo") {
@@ -381,7 +382,7 @@ function SideRailInner() {
             style={{
               position: "fixed",
               top: 0,
-              left: 76,
+              left: "var(--bb-rail-w)",
               bottom: 0,
               width: 288,
               background: "white",

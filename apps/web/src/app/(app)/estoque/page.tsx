@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -334,6 +335,8 @@ export default function EstoquePage() {
   }
 
   return (
+    <TelaWs titulo="Estoque">
+
     <div>
       <PageHeader
         title="Estoque"
@@ -841,5 +844,6 @@ export default function EstoquePage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }

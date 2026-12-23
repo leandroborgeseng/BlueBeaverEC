@@ -21,6 +21,8 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fmtData } from "../tabs";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Oc = {
   id: string;
@@ -103,6 +105,8 @@ export default function OcorrenciasPage() {
   }
 
   return (
+    <TelaWs titulo="Ocorrências de segurança" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Ocorrências de segurança"
@@ -115,17 +119,17 @@ export default function OcorrenciasPage() {
         <Panel title="Registro">
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <select name="tipo" style={fieldStyle} defaultValue="FALHA">
+              <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="FALHA">
                 {Object.entries(LABEL_TIPO_OCORRENCIA).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
               </select>
-              <input name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
+              <input aria-label="Data do ocorrido" name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
               <textarea name="descricao" required placeholder="Descrição (sem dados de paciente)" rows={3} style={fieldStyle} />
               <textarea name="medidasImediatas" placeholder="Medidas imediatas" rows={2} style={fieldStyle} />
-              <select name="equipamentoId" style={fieldStyle} defaultValue="">
+              <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">
                 <option value="">Equipamento</option>
                 {equips.map((eq) => (
                   <option key={eq.id} value={eq.id}>
@@ -133,7 +137,7 @@ export default function OcorrenciasPage() {
                   </option>
                 ))}
               </select>
-              <select name="setorId" style={fieldStyle} defaultValue="">
+              <select aria-label="Setor" name="setorId" style={fieldStyle} defaultValue="">
                 <option value="">Setor</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -200,7 +204,7 @@ export default function OcorrenciasPage() {
                   <div key={i.id} style={{ fontSize: 13, marginTop: 6 }}>
                     {i.relato}
                     {i.hipotese && <div style={{ color: "oklch(0.5 0.02 250)" }}>Hipótese: {i.hipotese}</div>}
-                    <div style={{ fontSize: 11 }}>{i.createdBy?.nome} · {fmtData(i.createdAt)}</div>
+                    <div style={{ fontSize: 12 }}>{i.createdBy?.nome} · {fmtData(i.createdAt)}</div>
                   </div>
                 ))}
                 {canEdit && sel.status !== "CONCLUIDA" && (
@@ -272,7 +276,7 @@ export default function OcorrenciasPage() {
                   >
                     <input name="descricao" required placeholder="Ação" style={fieldStyle} />
                     <input name="responsavelNome" placeholder="Responsável" style={fieldStyle} />
-                    <input name="prazo" type="date" style={fieldStyle} />
+                    <BbDate name="prazo" style={fieldStyle} />
                     <Btn type="submit" variant="secondary">
                       Incluir ação
                     </Btn>
@@ -320,7 +324,7 @@ export default function OcorrenciasPage() {
                   <FieldLabel>
                     Aplicar condição de uso no equipamento {sel.equipamento.tag} (ato explícito)
                   </FieldLabel>
-                  <select name="condicao" style={fieldStyle} defaultValue={sel.equipamento.condicaoUso ?? "APTO"}>
+                  <select aria-label="Condição de uso" name="condicao" style={fieldStyle} defaultValue={sel.equipamento.condicaoUso ?? "APTO"}>
                     {Object.entries(LABEL_CONDICAO_USO).map(([k, v]) => (
                       <option key={k} value={k}>
                         {v}
@@ -346,7 +350,7 @@ export default function OcorrenciasPage() {
                   style={{ display: "grid", gap: 8 }}
                 >
                   <FieldLabel>Vincular NC existente</FieldLabel>
-                  <select name="naoConformidadeId" style={fieldStyle}>
+                  <select aria-label="Vincular NC existente" name="naoConformidadeId" style={fieldStyle}>
                     {ncs.map((n) => (
                       <option key={n.id} value={n.id}>
                         {n.codigo} · {n.descricao.slice(0, 60)}
@@ -363,5 +367,6 @@ export default function OcorrenciasPage() {
         </Panel>
       </div>
     </div>
+    </TelaWs>
   );
 }

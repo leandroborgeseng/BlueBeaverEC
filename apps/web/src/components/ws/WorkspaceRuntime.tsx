@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { useWorkspaceStore } from "@/store/windows";
@@ -17,6 +17,45 @@ import {
 
 const REGIAO_INICIAL = "conteudo";
 
+type AvisoSessao = { texto: string; desfazer: () => void; carimbo: string };
+
+let avisoAtual: AvisoSessao | null = null;
+const ouvintesAviso = new Set<() => void>();
+
+function publicarAviso(aviso: AvisoSessao | null) {
+  avisoAtual = aviso;
+  ouvintesAviso.forEach((fn) => fn());
+}
+
+export function useAvisoSessao() {
+  const [, atualizar] = useState(0);
+  useEffect(() => {
+    const fn = () => atualizar((n) => n + 1);
+    ouvintesAviso.add(fn);
+    return () => {
+      ouvintesAviso.delete(fn);
+    };
+  }, []);
+  return avisoAtual;
+}
+
+export function fecharAvisoSessao() {
+  publicarAviso(null);
+}
+
+/** O mesmo efeito do botão Desfazer de antes: esvazia a sessão restaurada e some o aviso. */
+export function desfazerSessaoRestaurada() {
+  useWorkspaceStore.setState({
+    tabs: [],
+    windows: [],
+    activeTabId: null,
+    activeWindowId: null,
+    drafts: {},
+    scrolls: {},
+  });
+  publicarAviso(null);
+}
+
 export function limparRascunhosLocais(userId: string) {
   const entries: Array<{ key: string; value: string }> = [];
   for (let i = 0; i < localStorage.length; i += 1) {
@@ -31,7 +70,6 @@ export function limparRascunhosLocais(userId: string) {
 export function WorkspaceRuntime() {
   const me = useSession();
   const router = useRouter();
-  const [notice, setNotice] = useState<string | null>(null);
   const [region, setRegion] = useState(REGIAO_INICIAL);
 
   useEffect(() => {
@@ -44,9 +82,16 @@ export function WorkspaceRuntime() {
       const restored = restoreSession(snap, { now: Date.now() });
       if (!restored.state.tabs.length && !restored.state.windows.length) return;
       useWorkspaceStore.setState(restored.state);
-      setNotice(restored.notice);
-      const timer = window.setTimeout(() => setNotice(null), 10000);
-      return () => window.clearTimeout(timer);
+      if (!restored.notice) return;
+      const carimbo = String((snap as { savedAt?: unknown }).savedAt ?? restored.notice);
+      const chave = `bbec.ws.notice:${me.id}:${carimbo}`;
+      if (sessionStorage.getItem(chave) === "1" && avisoAtual?.carimbo !== carimbo) return;
+      sessionStorage.setItem(chave, "1");
+      publicarAviso({
+        texto: restored.notice,
+        carimbo,
+        desfazer: desfazerSessaoRestaurada,
+      });
     } catch {
       return undefined;
     }
@@ -178,19 +223,47 @@ export function WorkspaceRuntime() {
     return () => window.removeEventListener("keydown", onKey);
   }, [region, router]);
 
-  if (!notice) return null;
+  return null;
+}
+
+export function AvisoSessaoBar() {
+  const aviso = useAvisoSessao();
+  const [pausa, setPausa] = useState(false);
+  const restante = useRef(6000);
+  const inicio = useRef(0);
+
+  useEffect(() => {
+    restante.current = 6000;
+  }, [aviso?.carimbo]);
+
+  useEffect(() => {
+    if (!aviso || pausa) return;
+    inicio.current = Date.now();
+    const timer = window.setTimeout(() => fecharAvisoSessao(), restante.current);
+    return () => {
+      window.clearTimeout(timer);
+      restante.current = Math.max(0, restante.current - (Date.now() - inicio.current));
+    };
+  }, [aviso, pausa]);
+
+  if (!aviso) return null;
   return (
-    <div className="bb-session-note" role="status">
-      {notice} ·{" "}
-      <button
-        type="button"
-        className="bb-btn"
-        onClick={() => {
-          useWorkspaceStore.setState({ tabs: [], windows: [], activeTabId: null, activeWindowId: null, drafts: {}, scrolls: {} });
-          setNotice(null);
-        }}
-      >
-        Desfazer
+    <div
+      className="bb-session-note"
+      role="status"
+      onMouseEnter={() => setPausa(true)}
+      onMouseLeave={() => setPausa(false)}
+      onFocus={() => setPausa(true)}
+      onBlur={() => setPausa(false)}
+    >
+      <span>
+        {aviso.texto} ·{" "}
+        <button type="button" className="bb-btn" onClick={aviso.desfazer}>
+          Desfazer
+        </button>
+      </span>
+      <button type="button" className="bb-session-x" aria-label="Fechar aviso" onClick={() => fecharAvisoSessao()}>
+        ×
       </button>
     </div>
   );

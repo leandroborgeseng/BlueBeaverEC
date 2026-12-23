@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useWorkspaceStore } from "@/store/windows";
+import { tabKey } from "@/components/ws/route-meta";
 
 export function TabBar() {
   const router = useRouter();
@@ -16,19 +17,67 @@ export function TabBar() {
   const area = useWorkspaceStore((s) => s.area);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [canScroll, setCanScroll] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const wide = area.width >= 1280;
 
+  const pathname = usePathname() || "";
+  const search = useSearchParams()?.toString() ?? "";
+  const urlKey = tabKey(pathname, search);
   const visible = tabs.filter((t) => !t.detached);
+  const byKey = new Map<string, (typeof visible)[number]>();
+  for (const tab of visible) {
+    const prev = byKey.get(tab.key);
+    if (!prev || tab.id === activeTabId) byKey.set(tab.key, tab);
+  }
+  const shown = [...byKey.values()];
+  const chosen = shown.find((t) => t.key === urlKey) ?? null;
 
   useEffect(() => {
-    if (!menu && !addOpen) return;
+    if (!menu && !addOpen && !overflowOpen) return;
     const close = () => {
       setMenu(null);
       setAddOpen(false);
+      setOverflowOpen(false);
     };
     window.addEventListener("mousedown", close);
     return () => window.removeEventListener("mousedown", close);
-  }, [menu, addOpen]);
+  }, [menu, addOpen, overflowOpen]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const medir = () => {
+      const box = el.getBoundingClientRect();
+      const fora: string[] = [];
+      el.querySelectorAll<HTMLElement>("[data-tab-id]").forEach((node) => {
+        const r = node.getBoundingClientRect();
+        if (r.left < box.left - 1 || r.right > box.right + 1) {
+          const id = node.dataset.tabId;
+          if (id) fora.push(id);
+        }
+      });
+      setHiddenIds(fora);
+      setCanScroll(el.scrollWidth > el.clientWidth + 1);
+      const ativa = el.querySelector<HTMLElement>(".bb-tab.is-on");
+      if (ativa) {
+        const r = ativa.getBoundingClientRect();
+        if (r.left < box.left || r.right > box.right) {
+          ativa.scrollIntoView({ inline: "nearest", block: "nearest" });
+        }
+      }
+    };
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    el.addEventListener("scroll", medir, { passive: true });
+    return () => {
+      obs.disconnect();
+      el.removeEventListener("scroll", medir);
+    };
+  }, [shown.map((t) => t.id).join("|"), chosen?.id]);
 
   function activate(id: string, href: string) {
     focusTab(id);
@@ -48,19 +97,32 @@ export function TabBar() {
 
   return (
     <div className="bb-tabs" data-bb-region="abas" tabIndex={-1}>
+      {canScroll && (
+        <button type="button" className="bb-tabs-nav" aria-label="Abas anteriores" onClick={() => scrollRef.current?.scrollBy({ left: -160, behavior: "smooth" })}>
+          ‹
+        </button>
+      )}
       <div className="bb-tabs-track">
-        <div className="bb-tabs-scroll" role="tablist" aria-label="Abas abertas">
-          {visible.map((tab) => {
-            const on = tab.id === activeTabId;
+        <div ref={scrollRef} className="bb-tabs-scroll" role="tablist" aria-label="Abas abertas">
+          {shown.map((tab) => {
+            const on = chosen ? tab.key === chosen.key : tab.id === activeTabId;
             return (
-              <button
-                key={tab.id}
-                type="button"
+              <div
+                key={tab.key}
+                data-tab-id={tab.id}
                 className={`bb-tab${on ? " is-on" : ""}`}
                 role="tab"
+                tabIndex={on ? 0 : -1}
                 aria-selected={on}
                 id={`ws-tab-${tab.id}`}
+                title={tab.title}
                 onClick={() => activate(tab.id, tab.href)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    activate(tab.id, tab.href);
+                  }
+                }}
                 onAuxClick={(e) => {
                   if (e.button === 1) {
                     e.preventDefault();
@@ -74,20 +136,60 @@ export function TabBar() {
               >
                 <span className="bb-tab-title">{tab.title}</span>
                 {tab.dirty && <span className="bb-dirty" title="não salvo" aria-label="não salvo" />}
-              </button>
+                <button
+                  type="button"
+                  className="bb-tab-x"
+                  aria-label={`Fechar ${tab.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    requestCloseTab(tab.id);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
             );
           })}
         </div>
-        <div className="bb-tab-closes">
-          {visible.map((tab) => (
-            <span key={tab.id} className="bb-tab-close-slot">
-              <button type="button" className="bb-tab-x" aria-label={`Fechar ${tab.title}`} onClick={() => requestCloseTab(tab.id)}>
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
       </div>
+      {hiddenIds.length > 0 && (
+        <div className="bb-tabs-overflow">
+          <button
+            type="button"
+            className="bb-tabs-nav"
+            aria-label={`${hiddenIds.length} abas fora da faixa`}
+            aria-expanded={overflowOpen}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => setOverflowOpen((v) => !v)}
+          >
+            +{hiddenIds.length}
+          </button>
+          {overflowOpen && (
+            <div className="bb-menu" style={{ top: 36, right: 0 }} onMouseDown={(e) => e.stopPropagation()}>
+              {shown
+                .filter((tab) => hiddenIds.includes(tab.id))
+                .map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setOverflowOpen(false);
+                      activate(tab.id, tab.href);
+                    }}
+                  >
+                    {tab.dirty ? "● " : ""}
+                    {tab.title}
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
+      {canScroll && (
+        <button type="button" className="bb-tabs-nav" aria-label="Próximas abas" onClick={() => scrollRef.current?.scrollBy({ left: 160, behavior: "smooth" })}>
+          ›
+        </button>
+      )}
       <button type="button" className="bb-icon-btn" aria-label="Abrir tela" title="Abrir tela" onClick={() => setAddOpen((v) => !v)}>
         +
       </button>

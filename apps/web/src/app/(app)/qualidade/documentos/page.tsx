@@ -23,6 +23,7 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
+import { TelaWs } from "@/components/ws/tela";
 
 type Doc = {
   id: string;
@@ -142,6 +143,8 @@ export default function DocumentosPage() {
   }
 
   return (
+    <TelaWs titulo="Documentos controlados" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Documentos controlados"
@@ -154,15 +157,16 @@ export default function DocumentosPage() {
         <Panel title="Lista">
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <input name="titulo" required placeholder="Título" style={fieldStyle} />
-              <select name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
+              <FieldLabel htmlFor="doc-titulo">Título</FieldLabel>
+              <input id="doc-titulo" name="titulo" required placeholder="Título do documento" style={fieldStyle} />
+              <select aria-label="Categoria" name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
                 {Object.entries(LABEL_CATEGORIA_DOCUMENTO).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
               </select>
-              <select name="popId" style={fieldStyle} defaultValue="">
+              <select aria-label="POP" name="popId" style={fieldStyle} defaultValue="">
                 <option value="">Sem vínculo a POP (arquivo próprio)</option>
                 {pops.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -170,9 +174,10 @@ export default function DocumentosPage() {
                   </option>
                 ))}
               </select>
-              <input name="versao" placeholder="Versão inicial (1.0)" style={fieldStyle} />
-              <FieldLabel>Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
-              <input type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <FieldLabel htmlFor="doc-versao-inicial">Versão inicial</FieldLabel>
+              <input id="doc-versao-inicial" name="versao" placeholder="Ex.: 1.0" style={fieldStyle} />
+              <FieldLabel htmlFor="doc-arquivo-novo">Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
+              <input id="doc-arquivo-novo" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               <Btn type="submit">Criar rascunho</Btn>
             </form>
           )}
@@ -262,9 +267,10 @@ export default function DocumentosPage() {
 
               {canEdit && (
                 <form onSubmit={(e) => void novaVersao(e)} style={{ display: "grid", gap: 8 }}>
-                  <FieldLabel>Nova versão (rascunho)</FieldLabel>
-                  <input name="versao" required placeholder="1.1" style={fieldStyle} />
-                  <input type="file" name="arquivo" accept="application/pdf,image/*" />
+                  <FieldLabel htmlFor="doc-versao-nova">Nova versão (rascunho)</FieldLabel>
+                  <input id="doc-versao-nova" name="versao" required placeholder="Ex.: 1.1" style={fieldStyle} />
+                  <FieldLabel htmlFor="doc-arquivo-versao">Arquivo da versão</FieldLabel>
+                  <input id="doc-arquivo-versao" type="file" name="arquivo" accept="application/pdf,image/*" />
                   <Btn type="submit" variant="secondary">
                     Registrar versão
                   </Btn>
@@ -308,14 +314,14 @@ export default function DocumentosPage() {
                     }}
                     style={{ display: "grid", gap: 8, marginTop: 8 }}
                   >
-                    <select name="tipo" defaultValue="EQUIPAMENTO" style={fieldStyle}>
+                    <select aria-label="Tipo" name="tipo" defaultValue="EQUIPAMENTO" style={fieldStyle}>
                       {Object.entries(LABEL_VINCULO_DOCUMENTO).map(([k, v]) => (
                         <option key={k} value={k}>
                           {v}
                         </option>
                       ))}
                     </select>
-                    <select name="equipamentoId" style={fieldStyle} defaultValue="">
+                    <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">
                       <option value="">Equipamento</option>
                       {equips.map((eq) => (
                         <option key={eq.id} value={eq.id}>
@@ -323,7 +329,7 @@ export default function DocumentosPage() {
                         </option>
                       ))}
                     </select>
-                    <select name="setorId" style={fieldStyle} defaultValue="">
+                    <select aria-label="Setor" name="setorId" style={fieldStyle} defaultValue="">
                       <option value="">Setor</option>
                       {setores.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -343,5 +349,6 @@ export default function DocumentosPage() {
         </Panel>
       </div>
     </div>
+    </TelaWs>
   );
 }

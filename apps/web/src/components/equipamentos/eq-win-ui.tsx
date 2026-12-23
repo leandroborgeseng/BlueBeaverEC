@@ -2,10 +2,8 @@
 
 import { type CSSProperties, type ReactNode } from "react";
 
-export const ORANGE = "var(--aion-primary)";
 export const ROW_STRIPE = "var(--bb-surface-alt)";
 export const ROW_SEL = "var(--bb-row-selected)";
-export const GRAY = "var(--bb-bg-desktop)";
 export const HEADER_BG = "var(--bb-header)";
 
 export function padCount(n: number) {
@@ -19,6 +17,9 @@ export function WinScreen({
   footer,
   error,
   children,
+  carregando,
+  onRetry,
+  onLimpar,
 }: {
   title: string;
   toolbar?: ReactNode;
@@ -26,19 +27,56 @@ export function WinScreen({
   footer?: ReactNode;
   error?: string | null;
   children: ReactNode;
+  carregando?: boolean;
+  onRetry?: () => void;
+  onLimpar?: () => void;
 }) {
   return (
-    <div style={shell}>
-      <div style={titleBar}>
-        <span style={{ color: ORANGE, fontWeight: 800, fontSize: 14, letterSpacing: 0.2 }}>{title}</span>
-      </div>
-      {toolbar ? <div style={toolbarBar}>{toolbar}</div> : null}
-      {filters ? <div style={filterPanel}>{filters}</div> : null}
-      {error ? <div style={errorBar}>{error}</div> : null}
-      <div style={{ flex: 1, overflow: "auto", background: "white", minHeight: 180 }}>{children}</div>
+    <div className="bb-screen bb-win-screen">
+      <h1 className="bb-screen-title">{title}</h1>
+      {toolbar ? (
+        <div className="bb-toolbar" role="toolbar" aria-label={title}>
+          {toolbar}
+        </div>
+      ) : null}
+      {filters ? <div className="bb-filters">{filters}</div> : null}
+      {onLimpar ? (
+        <div className="bb-chips">
+          <button type="button" className="bb-btn" onClick={onLimpar}>
+            Limpar
+          </button>
+        </div>
+      ) : null}
+      {error ? (
+        <div role="alert">
+          <span>Não foi possível carregar {title}. {error}</span>{" "}
+          {onRetry ? (
+            <button type="button" className="bb-btn" onClick={onRetry}>
+              Tentar de novo
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {carregando ? (
+        <div aria-busy="true" aria-label="Carregando">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="bb-skel" style={{ margin: "6px 0" }} />
+          ))}
+        </div>
+      ) : (
+        <div style={{ flex: 1, overflow: "auto", background: "var(--bb-surface)", minHeight: 180 }}>{children}</div>
+      )}
       {footer ? <div style={footerBar}>{footer}</div> : null}
     </div>
   );
+}
+
+function tomDoBotao(children: ReactNode) {
+  const text = typeof children === "string" ? children : "";
+  if (text === "Novo" || text.startsWith("Nova")) return "is-novo";
+  if (text === "Alterar" || text.startsWith("Alterar")) return "is-alterar";
+  if (text === "Excluir") return "is-excluir";
+  return "";
 }
 
 export function ToolBtn({
@@ -53,7 +91,7 @@ export function ToolBtn({
   title?: string;
 }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} title={title} style={toolBtn(Boolean(disabled))}>
+    <button type="button" className={`bb-tbtn ${tomDoBotao(children)}`.trim()} onClick={onClick} disabled={disabled} title={title} aria-disabled={disabled || undefined}>
       {children}
     </button>
   );
@@ -83,11 +121,15 @@ export function FItem({
 }
 
 export const winFld: CSSProperties = {
-  height: 22,
-  border: "1px solid var(--aion-border-control)",
-  fontSize: 12,
-  padding: "0 6px",
-  background: "white",
+  height: "var(--bb-ctl-h)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius-s)",
+  fontSize: "var(--bb-fs-base)",
+  fontFamily: "var(--bb-font)",
+  padding: "0 var(--bb-pad-x)",
+  backgroundColor: "var(--bb-surface)",
+  color: "var(--bb-text)",
+  boxSizing: "border-box",
   minWidth: 0,
 };
 
@@ -99,7 +141,7 @@ export function ZebraTable({
   children: ReactNode;
 }) {
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
       <thead>
         <tr>
           {columns.map((c) => (
@@ -138,67 +180,16 @@ export const td: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const shell: CSSProperties = {
-  background: GRAY,
-  border: "1px solid #c8c8c8",
-  display: "flex",
-  flexDirection: "column",
-  minHeight: "calc(100vh - 140px)",
-  boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
-};
-
-const titleBar: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  padding: "7px 12px",
-  background: "linear-gradient(#fafafa,#e8e8e8)",
-  borderBottom: "1px solid #ccc",
-};
-
-const toolbarBar: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 2,
-  padding: "4px 8px",
-  background: "#f3f3f3",
-  borderBottom: "1px solid #d0d0d0",
-  flexWrap: "wrap",
-};
-
-const filterPanel: CSSProperties = {
-  padding: "10px 14px 8px",
-  background: "#e6e6e6",
-  borderBottom: "1px solid #ccc",
-};
-
 const footerBar: CSSProperties = {
   display: "flex",
   alignItems: "center",
   gap: 16,
-  padding: "6px 12px",
-  borderTop: "1px solid #ccc",
-  background: "#f7f7f7",
+  padding: "6px 8px",
+  borderTop: "1px solid var(--bb-border)",
+  background: "var(--bb-surface-alt)",
   fontSize: 12,
+  color: "var(--bb-text-muted)",
 };
-
-const errorBar: CSSProperties = {
-  color: "#a00",
-  fontSize: 12,
-  padding: "6px 12px",
-  background: "#fde8e8",
-};
-
-function toolBtn(disabled: boolean): CSSProperties {
-  return {
-    border: "1px solid transparent",
-    background: "transparent",
-    padding: "4px 10px",
-    fontSize: 12,
-    cursor: disabled ? "default" : "pointer",
-    color: disabled ? "#999" : "#333",
-    borderRadius: 2,
-  };
-}
 
 const th: CSSProperties = {
   background: HEADER_BG,

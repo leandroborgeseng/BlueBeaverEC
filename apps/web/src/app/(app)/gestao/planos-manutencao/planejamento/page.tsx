@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Celula = { mes: string; total: number; ocorrencias: Array<{ itemId: string; codigo: string; data: string | null; situacao: string }> };
 type Linha = { id: string; codigo: number; descricao: string; periodicidade: string; celulas: Celula[] };
@@ -61,12 +63,12 @@ function Tela() {
         <>
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <div>
-              <FieldLabel>Oficina</FieldLabel>
-              <input value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} />
+              <FieldLabel htmlFor="plan-oficina">Oficina</FieldLabel>
+              <input id="plan-oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Mês inicial</FieldLabel>
-              <input type="month" value={inicio} onChange={(e) => setInicio(e.target.value)} style={fieldStyle} />
+              <BbDate mode="month" value={inicio} onChange={(iso) => setInicio(iso)} style={fieldStyle} />
             </div>
           </div>
           <DataTable>
@@ -112,11 +114,11 @@ function Tela() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
             <div>
               <FieldLabel>Data inicial</FieldLabel>
-              <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} style={fieldStyle} />
+              <BbDate value={dia} onChange={(iso) => setDia(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Escala</FieldLabel>
-              <select value={escala} onChange={(e) => setEscala(e.target.value)} style={fieldStyle}>
+              <select aria-label="Escala" value={escala} onChange={(e) => setEscala(e.target.value)} style={fieldStyle}>
                 <option value="semanal">Semanal</option>
                 <option value="mensal">Mensal</option>
                 <option value="anual">Anual</option>
@@ -124,7 +126,7 @@ function Tela() {
             </div>
             <div>
               <FieldLabel>Agrupar por</FieldLabel>
-              <select value={agrupar} onChange={(e) => setAgrupar(e.target.value)} style={fieldStyle}>
+              <select aria-label="Agrupar por" value={agrupar} onChange={(e) => setAgrupar(e.target.value)} style={fieldStyle}>
                 <option value="nenhum">Nenhum</option>
                 <option value="setor">Setor</option>
                 <option value="equipamento">Equipamento</option>
@@ -162,8 +164,11 @@ function Tela() {
 
 export default function PlanejamentoPage() {
   return (
+    <TelaWs titulo="Planejamento e cronograma">
+
     <Suspense fallback={null}>
       <Tela />
     </Suspense>
+    </TelaWs>
   );
 }

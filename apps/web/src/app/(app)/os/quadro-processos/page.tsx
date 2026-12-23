@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
+import { TelaWs } from "@/components/ws/tela";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import {
   Badge,
@@ -108,7 +109,7 @@ export default function QuadroPage() {
   const truncado = COLS.some((c) => quadro.meta?.truncated?.[c]);
 
   return (
-    <div>
+    <TelaWs titulo="Quadro de Processos" onAtualizar={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
       <PageHeader
         title="Quadro de Processos"
         subtitle="Fila · mova a OS entre colunas pelo seletor · clique no código para abrir"
@@ -163,6 +164,7 @@ export default function QuadroPage() {
                   )}
                   <div style={{ marginTop: 8, paddingLeft: 12 }}>
                     <select
+                      aria-label={`Mover ${os.codigo}`}
                       value={col}
                       disabled={busy === os.codigo}
                       onChange={(e) => void mover(os, col, e.target.value as ColKey)}
@@ -197,6 +199,6 @@ export default function QuadroPage() {
           await executarMove(os, acao, justificativa);
         }}
       />
-    </div>
+    </TelaWs>
   );
 }

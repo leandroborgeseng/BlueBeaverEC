@@ -13,7 +13,6 @@ import { SCREEN_BY_KEY } from "./screen-registry";
  */
 export function KeepAlive({ tabKey, children }: { tabKey: string; children: ReactNode }) {
   const tabs = useWorkspaceStore((s) => s.tabs);
-  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const split = useWorkspaceStore((s) => s.split);
   const resolveClose = useWorkspaceStore((s) => s.resolveClose);
   const setPaneScroll = useWorkspaceStore((s) => s.setPaneScroll);
@@ -25,8 +24,6 @@ export function KeepAlive({ tabKey, children }: { tabKey: string; children: Reac
 
   const known = new Set<string>([tabKey, ...tabs.map((t) => t.key)]);
 
-  const active = tabs.find((t) => t.id === activeTabId);
-  const activeKey = active?.key ?? tabKey;
   const left = split ? tabs.find((t) => t.id === split.leftId) : null;
   const right = split ? tabs.find((t) => t.id === split.rightId) : null;
 
@@ -82,12 +79,12 @@ export function KeepAlive({ tabKey, children }: { tabKey: string; children: Reac
         {pane(right.key, true)}
         {panes
           .filter((key) => key !== left.key && key !== right.key)
-          .map((key) => pane(key, false))}
+          .map((key) => pane(key, key === tabKey))}
       </div>
     );
   }
 
-  return <div className="bb-alive">{panes.map((key) => pane(key, key === activeKey))}</div>;
+  return <div className="bb-alive">{panes.map((key) => pane(key, key === tabKey))}</div>;
 }
 
 function PaneScroll({

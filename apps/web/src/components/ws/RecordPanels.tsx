@@ -145,6 +145,61 @@ export function LogPanel({
   );
 }
 
+async function propriedadesCadastro(ownerKind: string, ownerId: string): Promise<Array<[string, string]>> {
+  const path =
+    ownerKind === "fabricante"
+      ? "/fabricantes"
+      : ownerKind === "modelo"
+        ? "/modelos"
+        : ownerKind === "setor"
+          ? "/setor-areas"
+          : ownerKind === "localizacao"
+            ? "/setores"
+            : ownerKind === "plano-descricao"
+              ? "/planos-descricao"
+              : ownerKind === "fornecedor"
+                ? "/fornecedores"
+                : ownerKind === "equipe"
+                  ? "/pessoas/equipes"
+                  : "/pessoas/colaboradores";
+  const rows = await api<Array<Record<string, unknown>>>(path);
+  const row = rows.find((r) => String(r.id) === ownerId);
+  if (!row) return [["Registro", "Não encontrado"]];
+  const texto = (v: unknown) => (v == null || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  if (ownerKind === "modelo") {
+    const fab = row.fabricante as { nome?: string } | undefined;
+    return [
+      ["Modelo", texto(row.nome)],
+      ["Fabricante", fab?.nome ?? "—"],
+    ];
+  }
+  if (ownerKind === "setor") return [["Setor", texto(row.nome)], ["Sigla", texto(row.sigla)]];
+  if (ownerKind === "localizacao") {
+    const setor = row.setorArea as { nome?: string } | undefined;
+    return [
+      ["Localização", texto(row.nome)],
+      ["Setor", setor?.nome ?? "—"],
+    ];
+  }
+  if (ownerKind === "plano-descricao") {
+    return [
+      ["Tipo", texto(row.nome)],
+      ["Criticidade", texto(row.criticidade)],
+      ["Vida útil (anos)", texto(row.vidaUtilAnos)],
+    ];
+  }
+  if (ownerKind === "colaborador") {
+    return [
+      ["Nome", texto(row.nome)],
+      ["Matrícula", texto(row.matricula)],
+      ["Cargo", texto(row.cargo)],
+      ["Carga", texto(row.cargaAtual)],
+    ];
+  }
+  if (ownerKind === "equipe") return [["Equipe", texto(row.nome)], ["Turno", texto(row.turno)]];
+  return [["Nome", texto(row.nome)]];
+}
+
 export function PropriedadesPanel({
   ownerKind,
   ownerId,
@@ -213,6 +268,18 @@ export function PropriedadesPanel({
             ["Oficina", pl.oficina ?? "—"],
             ["Periodicidade", pl.periodicidade ?? "—"],
           ];
+        } else if (ownerKind === "usuario") {
+          const rows = await api<Array<{ usuarioId: string; perfil: string; usuario: { nome: string; ativo: boolean } }>>("/config/usuarios");
+          const row = rows.find((r) => r.usuarioId === ownerId);
+          pairs = row
+            ? [
+                ["Nome", row.usuario.nome],
+                ["Perfil", row.perfil],
+                ["Situação", row.usuario.ativo ? "Ativo" : "Inativo"],
+              ]
+            : [["Registro", "Não encontrado"]];
+        } else if (ownerKind === "fabricante" || ownerKind === "modelo" || ownerKind === "setor" || ownerKind === "localizacao" || ownerKind === "plano-descricao" || ownerKind === "fornecedor" || ownerKind === "colaborador" || ownerKind === "equipe") {
+          pairs = await propriedadesCadastro(ownerKind, ownerId);
         }
         if (!cancel) {
           setLinhas(pairs);

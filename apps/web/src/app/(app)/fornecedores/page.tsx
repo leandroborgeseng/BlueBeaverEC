@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Btn,
   DataTable,
@@ -91,6 +92,8 @@ export default function FornecedoresPage() {
   }
 
   return (
+    <TelaWs titulo="Fornecedores" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Fornecedores"
@@ -192,5 +195,6 @@ export default function FornecedoresPage() {
       )}
       {!loading && filtered.length === 0 && <Empty text="Nenhum fornecedor." />}
     </div>
+    </TelaWs>
   );
 }

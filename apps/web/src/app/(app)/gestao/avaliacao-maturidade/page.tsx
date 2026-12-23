@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Btn,
   FieldLabel,
@@ -52,6 +53,8 @@ export default function MaturidadePage() {
   }
 
   return (
+    <TelaWs titulo="Avaliação de Maturidade" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader title="Avaliação de Maturidade" subtitle="Domínios com nível 1–5 · gaps e plano de ação" />
       {msg && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
@@ -111,5 +114,6 @@ export default function MaturidadePage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }

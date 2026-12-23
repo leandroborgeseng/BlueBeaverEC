@@ -129,7 +129,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         <SideRail />
         <main className="bb-main">
-          <TabBar />
+          <Suspense fallback={null}>
+            <TabBar />
+          </Suspense>
           <WorkspaceArea>{children}</WorkspaceArea>
         </main>
         <WindowBar />

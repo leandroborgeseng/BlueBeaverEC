@@ -213,7 +213,7 @@ export default function InstrumentosPage() {
                   <span
                     data-testid="badge-cadastro-incompleto"
                     title={`Falta: ${(i.camposFaltando ?? []).join(", ")}`}
-                    style={{ marginLeft: 8, fontSize: 11, padding: "1px 6px", borderRadius: 4, background: "#fff4d6", color: "#7a5200", border: "1px solid #e8c766" }}
+                    style={{ marginLeft: 8, fontSize: 12, padding: "1px 6px", borderRadius: 4, background: "#fff4d6", color: "#7a5200", border: "1px solid #e8c766" }}
                   >
                     Cadastro incompleto
                   </span>

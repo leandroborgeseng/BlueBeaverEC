@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -238,6 +240,8 @@ export default function ContratosPage() {
   }
 
   return (
+    <TelaWs titulo="Contratos" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Contratos"
@@ -281,7 +285,7 @@ export default function ContratosPage() {
         </div>
         <div>
           <FieldLabel htmlFor="ctr-sit">Situação</FieldLabel>
-          <select id="ctr-sit" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={fieldStyle}>
+          <select aria-label="Situação" id="ctr-sit" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={fieldStyle}>
             <option value="">Todas</option>
             <option value="VIGENTE">Vigente</option>
             <option value="A_VENCER">A vencer</option>
@@ -313,7 +317,7 @@ export default function ContratosPage() {
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10 }}>
               <div>
                 <FieldLabel htmlFor="ctr-forn">Fornecedor</FieldLabel>
-                <select id="ctr-forn" name="fornecedorId" required defaultValue="" style={fieldStyle}>
+                <select aria-label="Fornecedor" id="ctr-forn" name="fornecedorId" required defaultValue="" style={fieldStyle}>
                   <option value="" disabled>
                     Selecione…
                   </option>
@@ -326,11 +330,11 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-ini">Início</FieldLabel>
-                <input id="ctr-ini" name="vigenciaInicio" type="date" required style={fieldStyle} />
+                <BbDate id="ctr-ini" name="vigenciaInicio" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-fim">Fim</FieldLabel>
-                <input id="ctr-fim" name="vigenciaFim" type="date" required style={fieldStyle} />
+                <BbDate id="ctr-fim" name="vigenciaFim" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-tags">TAGs</FieldLabel>
@@ -348,28 +352,28 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-idx">Índice reajuste</FieldLabel>
-                <select id="ctr-idx" name="indiceReajuste" defaultValue="IPCA" style={fieldStyle}>
+                <select aria-label="Índice reajuste" id="ctr-idx" name="indiceReajuste" defaultValue="IPCA" style={fieldStyle}>
                   <option value="IPCA">IPCA</option>
                   <option value="IGP_M">IGP-M</option>
                 </select>
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-reaj">Aniversário reajuste</FieldLabel>
-                <input id="ctr-reaj" name="dataReajuste" type="date" style={fieldStyle} />
+                <BbDate id="ctr-reaj" name="dataReajuste" style={fieldStyle} />
               </div>
               <Btn type="submit">Criar</Btn>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
               <div>
                 <FieldLabel htmlFor="ctr-tipo">Tipo</FieldLabel>
-                <select id="ctr-tipo" name="tipo" defaultValue="MANUTENCAO" style={fieldStyle}>
+                <select aria-label="Tipo" id="ctr-tipo" name="tipo" defaultValue="MANUTENCAO" style={fieldStyle}>
                   <option value="MANUTENCAO">Manutenção</option>
                   <option value="OUTRO">Outro (não é garantia)</option>
                 </select>
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-per">Periodicidade</FieldLabel>
-                <select id="ctr-per" name="periodicidade" defaultValue="" style={fieldStyle}>
+                <select aria-label="Periodicidade" id="ctr-per" name="periodicidade" defaultValue="" style={fieldStyle}>
                   <option value="">Se houver</option>
                   <option value="UNICA">Única</option>
                   <option value="MENSAL">Mensal</option>
@@ -425,7 +429,7 @@ export default function ContratosPage() {
                 <td style={td}>
                   <Badge tone={c.situacaoCalculada}>{c.situacaoCalculada}</Badge>
                   {c.alertaSeveridade && (
-                    <div style={{ marginTop: 4, fontSize: 11, fontWeight: 700, color: sevColor(c.alertaSeveridade) }}>
+                    <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: sevColor(c.alertaSeveridade) }}>
                       alerta {c.alertaSeveridade}d
                     </div>
                   )}
@@ -433,7 +437,7 @@ export default function ContratosPage() {
                 <td style={td}>{new Date(c.vigenciaFim).toLocaleDateString("pt-BR")}</td>
                 <td style={td}>
                   {Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>
+                  <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
                     glosas {c.totalGlosas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </div>
                 </td>
@@ -504,13 +508,10 @@ export default function ContratosPage() {
             </div>
             <div>
               <FieldLabel htmlFor="edit-fim">Vigência fim</FieldLabel>
-              <input
-                id="edit-fim"
-                type="date"
+              <BbDate id="edit-fim"
                 value={edit.vigenciaFim}
-                onChange={(e) => setEdit({ ...edit, vigenciaFim: e.target.value })}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setEdit({ ...edit, vigenciaFim: iso })}
+                style={fieldStyle} />
             </div>
             <div>
               <FieldLabel htmlFor="edit-tags">TAGs cobertas</FieldLabel>
@@ -635,6 +636,7 @@ export default function ContratosPage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }
 

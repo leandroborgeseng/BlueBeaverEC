@@ -3,6 +3,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -286,6 +288,8 @@ export default function IndicadoresPage() {
       : "—";
 
   return (
+    <TelaWs titulo="Indicadores do gestor">
+
     <div>
       <PageHeader
         title="Indicadores do gestor"
@@ -307,15 +311,15 @@ export default function IndicadoresPage() {
       <FilterBar>
         <div>
           <FieldLabel>De</FieldLabel>
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>
-          <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
+          <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             {setores.map((s) => (
               <option key={s.id} value={s.id}>
@@ -326,7 +330,7 @@ export default function IndicadoresPage() {
         </div>
         <div>
           <FieldLabel>Tipo de OS</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo de OS" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             <option value="CORRETIVA">Corretiva</option>
             <option value="PREVENTIVA">Preventiva</option>
@@ -337,7 +341,7 @@ export default function IndicadoresPage() {
         </div>
         <div>
           <FieldLabel>Prioridade</FieldLabel>
-          <select value={prioridade} onChange={(e) => setPrioridade(e.target.value)} style={fieldStyle}>
+          <select aria-label="Prioridade" value={prioridade} onChange={(e) => setPrioridade(e.target.value)} style={fieldStyle}>
             <option value="">Todas</option>
             <option value="URGENTE">Urgente</option>
             <option value="ALTA">Alta</option>
@@ -664,7 +668,7 @@ export default function IndicadoresPage() {
                 const hgt = Math.max(12, (h.valor / max) * 120);
                 return (
                   <div key={h.periodo} style={{ flex: 1, textAlign: "center" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{h.valor}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>{h.valor}</div>
                     <div style={{ height: 120, alignItems: "flex-end", display: "flex" }}>
                       <div
                         style={{
@@ -676,7 +680,7 @@ export default function IndicadoresPage() {
                         title={`${h.periodo}: ${h.valor}`}
                       />
                     </div>
-                    <div style={{ fontSize: 10, color: "oklch(0.5 0.02 250)", marginTop: 4 }}>{h.periodo.slice(5)}</div>
+                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 4 }}>{h.periodo.slice(5)}</div>
                   </div>
                 );
               })}
@@ -693,7 +697,7 @@ export default function IndicadoresPage() {
           </div>
           <div>
             <FieldLabel>Fórmula</FieldLabel>
-            <select name="formula" style={fieldStyle}>
+            <select aria-label="Fórmula" name="formula" style={fieldStyle}>
               <option value="PERCENTUAL">Percentual</option>
               <option value="CONTAGEM">Contagem</option>
               <option value="MEDIA">Média</option>
@@ -712,6 +716,7 @@ export default function IndicadoresPage() {
         </form>
       </Panel>
     </div>
+    </TelaWs>
   );
 }
 
@@ -776,4 +781,4 @@ function ListaValores({ titulo, itens }: { titulo: string; itens: Array<{ chave:
 
 const grid4 = { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, marginBottom: 8 } as const;
 const h2 = { fontSize: 16, fontWeight: 800, margin: "22px 0 12px", letterSpacing: "-0.02em" } as const;
-const nota = { fontSize: 12.5, color: "oklch(0.45 0.02 250)", lineHeight: 1.45, margin: "8px 0 12px" } as const;
+const nota = { fontSize: 13, color: "oklch(0.45 0.02 250)", lineHeight: 1.45, margin: "8px 0 12px" } as const;

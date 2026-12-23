@@ -6,7 +6,6 @@ import {
   Badge,
   DataTable,
   Empty,
-  Err,
   FieldLabel,
   FilterBar,
   PageHeader,
@@ -15,6 +14,7 @@ import {
   td,
   th,
 } from "@/components/ui/aion-ui";
+import { ChipsBar, ErroCarga, TelaWs } from "@/components/ws/tela";
 
 interface LogRow {
   id: string;
@@ -49,15 +49,22 @@ export default function OsAuditoriaPage() {
     void load().catch((e) => setErro(e.message));
   }, []);
 
+  function limpar() {
+    setAcao("");
+    void load("").catch((err) => setErro(err.message));
+  }
+
   return (
-    <div>
+    <TelaWs titulo="Auditoria de OS" onAtualizar={() => void load().catch((err) => setErro(err.message))}>
       <PageHeader title="Auditoria de OS" subtitle="Trilha imutável · somente leitura" />
-      {erro && <Err>{erro}</Err>}
+      {erro && <ErroCarga texto={`Não foi possível carregar a auditoria. ${erro}`} onRetry={() => void load().catch((err) => setErro(err.message))} />}
 
       <FilterBar>
         <div>
-          <FieldLabel>Ação</FieldLabel>
+          <FieldLabel htmlFor="aud-acao">Ação</FieldLabel>
           <select
+            id="aud-acao"
+            aria-label="Ação"
             value={acao}
             onChange={(e) => {
               setAcao(e.target.value);
@@ -73,7 +80,14 @@ export default function OsAuditoriaPage() {
             ))}
           </select>
         </div>
+        <div>
+          <FieldLabel>&nbsp;</FieldLabel>
+          <button type="button" className="bb-btn" onClick={limpar}>
+            Limpar
+          </button>
+        </div>
       </FilterBar>
+      <ChipsBar filtros={acao ? { acao } : {}} onClear={limpar} onRemove={limpar} />
 
       <ResultCount n={items.length} />
 
@@ -103,7 +117,7 @@ export default function OsAuditoriaPage() {
           ))}
         </tbody>
       </DataTable>
-      {items.length === 0 && <Empty text="Sem registros de auditoria." />}
-    </div>
+      {items.length === 0 && <Empty text={acao ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />}
+    </TelaWs>
   );
 }

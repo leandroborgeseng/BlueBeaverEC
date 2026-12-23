@@ -67,6 +67,7 @@ export default function NovosModelosPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ width: 90, textAlign: "right", fontSize: 12 }}>Descrição:</span>
             <input
+              aria-label="Descrição"
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
               style={{ ...winFld, flex: 1, background: "#fff8dc" }}
@@ -76,12 +77,14 @@ export default function NovosModelosPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ width: 90, textAlign: "right", fontSize: 12 }}>Modelo:</span>
             <input
+              aria-label="Modelo"
               value={modelo}
               onChange={(e) => setModelo(e.target.value)}
               style={{ ...winFld, flex: 1, background: "#fff8dc" }}
             />
             <span style={{ width: 90, textAlign: "right", fontSize: 12 }}>Fabricante:</span>
             <input
+              aria-label="Fabricante"
               value={fabricante}
               onChange={(e) => setFabricante(e.target.value)}
               style={{ ...winFld, flex: 1, background: "#fff8dc" }}
@@ -114,10 +117,13 @@ export default function NovosModelosPage() {
 }
 
 const btn = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "4px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
-  height: 24,
+  boxSizing: "border-box" as const,
 };

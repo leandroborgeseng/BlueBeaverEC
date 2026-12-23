@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -96,6 +98,8 @@ export default function AuditoriasPage() {
   }
 
   return (
+    <TelaWs titulo="Auditorias e NC" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Auditorias e NC"
@@ -146,7 +150,7 @@ export default function AuditoriasPage() {
             </div>
             <div>
               <FieldLabel>Auditoria (opcional)</FieldLabel>
-              <select name="auditoriaId" defaultValue="" style={fieldStyle}>
+              <select aria-label="Auditoria (opcional)" name="auditoriaId" defaultValue="" style={fieldStyle}>
                 <option value="">Sem auditoria</option>
                 {auds.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -249,17 +253,15 @@ export default function AuditoriasPage() {
             </div>
             <div>
               <FieldLabel htmlFor="plano-prazo">Prazo</FieldLabel>
-              <input
-                id="plano-prazo"
-                type="date"
+              <BbDate id="plano-prazo"
                 value={planoDraft.prazo}
-                onChange={(e) => setPlanoDraft({ ...planoDraft, prazo: e.target.value })}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setPlanoDraft({ ...planoDraft, prazo: iso })}
+                style={fieldStyle} />
             </div>
           </>
         )}
       </FormDialog>
     </div>
+    </TelaWs>
   );
 }

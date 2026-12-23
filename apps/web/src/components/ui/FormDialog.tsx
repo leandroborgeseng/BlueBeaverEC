@@ -66,7 +66,7 @@ export function FormDialog({
           overflow: "auto",
         }}
       >
-        <h2 id={id} style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 700 }}>
+        <h2 id={id} style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 700 }}>
           {title}
         </h2>
         <div style={{ display: "grid", gap: 10 }}>{children}</div>

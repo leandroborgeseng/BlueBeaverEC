@@ -26,6 +26,8 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fmtData } from "./tabs";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Resumo = {
   vigentes: number;
@@ -125,6 +127,8 @@ export default function QualidadePage() {
   }, []);
 
   return (
+    <TelaWs titulo="Documentos, treinamentos e segurança">
+
     <div>
       <PageHeader
         title="Documentos, treinamentos e segurança"
@@ -173,7 +177,7 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>Tipo</FieldLabel>
-              <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+              <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
                 <option value="">Todos</option>
                 <option value="DOCUMENTO">Documento</option>
                 <option value="TREINAMENTO">Treinamento</option>
@@ -189,7 +193,7 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>Setor</FieldLabel>
-              <select value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
+              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
                 <option value="">Todos</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -200,7 +204,7 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>Equipamento</FieldLabel>
-              <select value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
+              <select aria-label="Equipamento" value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
                 <option value="">Todos</option>
                 {equips.map((eq) => (
                   <option key={eq.id} value={eq.id}>
@@ -211,11 +215,11 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>De</FieldLabel>
-              <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+              <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Até</FieldLabel>
-              <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+              <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
             </div>
             <Btn type="submit">Buscar</Btn>
           </FilterBar>
@@ -285,5 +289,6 @@ export default function QualidadePage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }

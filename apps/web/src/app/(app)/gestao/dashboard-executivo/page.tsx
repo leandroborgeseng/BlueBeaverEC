@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Empty,
@@ -38,6 +39,8 @@ export default function DashboardExecutivoPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Dashboard Executivo">
+
     <div>
       <PageHeader
         title="Dashboard Executivo"
@@ -111,6 +114,7 @@ export default function DashboardExecutivoPage() {
         </Panel>
       </div>
     </div>
+    </TelaWs>
   );
 }
 

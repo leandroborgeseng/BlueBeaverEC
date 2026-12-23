@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import { useCan } from "@/lib/session";
 import {
   LABEL_OS_DOMINIO,
@@ -36,9 +37,15 @@ export default function OsDominiosPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mostrarInativos, setMostrarInativos] = useState(true);
+  const [busca, setBusca] = useState("");
 
   const mapa = useMemo(() => agruparDominios(rows), [rows]);
-  const lista = (mapa[tipo] ?? []).filter((r) => mostrarInativos || r.ativo);
+  const termo = busca.trim().toLowerCase();
+  const lista = (mapa[tipo] ?? []).filter((r) => {
+    if (!mostrarInativos && !r.ativo) return false;
+    if (!termo) return true;
+    return r.nome.toLowerCase().includes(termo) || (r.codigo ?? "").toLowerCase().includes(termo);
+  });
 
   async function load() {
     const data = await api<OsDominioValor[]>("/os-dominios");
@@ -109,12 +116,17 @@ export default function OsDominiosPage() {
   }
 
   return (
-    <div>
+    <TelaWs titulo="Domínios da OS" onAtualizar={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
       <PageHeader
         title="Domínios da OS"
         subtitle="Listas usadas nos combos da ficha (ocorrência, causa, motivo de baixa, oficina, etc.)"
       />
       {erro && <Err>{erro}</Err>}
+      {erro && (
+        <button type="button" className="bb-btn" onClick={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
+          Tentar de novo
+        </button>
+      )}
       {msg && (
         <div
           style={{
@@ -189,9 +201,21 @@ export default function OsDominiosPage() {
         </Surface>
 
         <Surface>
+          <div className="bb-field-stack" style={{ marginBottom: 10, maxWidth: 360 }}>
+            <FieldLabel htmlFor="dom-busca">Buscar</FieldLabel>
+            <input
+              id="dom-busca"
+              className="bb-field"
+              aria-label="Buscar domínio"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Ex.: Falha elétrica"
+              style={fieldStyle}
+            />
+          </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8 }}>
             <strong style={{ fontSize: 14 }}>{LABEL_OS_DOMINIO[tipo]}</strong>
-            <label style={{ fontSize: 12.5, display: "flex", gap: 6, alignItems: "center" }}>
+            <label style={{ fontSize: 12, display: "flex", gap: 6, alignItems: "center" }}>
               <input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} />
               Mostrar inativos
             </label>
@@ -233,6 +257,6 @@ export default function OsDominiosPage() {
           )}
         </Surface>
       </div>
-    </div>
+    </TelaWs>
   );
 }

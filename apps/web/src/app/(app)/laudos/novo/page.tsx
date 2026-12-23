@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useWindowStore } from "@/store/windows";
 import { Btn, PageHeader, Surface, fieldStyle, FieldLabel } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 /**
  * Fluxo legado unificado: abre o LaudoEditor (com U/metrologia) em janela flutuante.
@@ -43,6 +44,8 @@ export default function NovoLaudoPage() {
   }
 
   return (
+    <TelaWs titulo="Novo Laudo">
+
     <div style={{ maxWidth: 520 }}>
       <PageHeader
         title="Novo Laudo"
@@ -56,7 +59,7 @@ export default function NovoLaudoPage() {
       <Surface style={{ display: "grid", gap: 12 }}>
         <div>
           <FieldLabel>Tipo</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="RECEBIMENTO">Recebimento</option>
             <option value="PREVENTIVA">Preventiva</option>
             <option value="CALIBRACAO">Calibração</option>
@@ -76,5 +79,6 @@ export default function NovoLaudoPage() {
         <Btn onClick={abrir}>Abrir editor de laudo</Btn>
       </Surface>
     </div>
+    </TelaWs>
   );
 }

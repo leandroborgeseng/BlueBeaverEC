@@ -2,15 +2,15 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { useWindowStore } from "@/store/windows";
+import { ChipsBar, ErroCarga, GradeSkeleton, TBtn, TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
   DataTable,
   Empty,
-  Err,
   FieldLabel,
   FilterBar,
-  Loading,
   PageHeader,
   Panel,
   fieldStyle,
@@ -47,6 +47,9 @@ export default function PessoasPage() {
   const [showColabForm, setShowColabForm] = useState(false);
   const [showEquipeForm, setShowEquipeForm] = useState(false);
   const [membroIds, setMembroIds] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [consultar, setConsultar] = useState(false);
+  const open = useWindowStore((s) => s.open);
 
   async function load() {
     setLoading(true);
@@ -132,9 +135,46 @@ export default function PessoasPage() {
   }
 
   const sobrecarregados = colabs.filter((c) => c.sobrecarga).length;
+  const selecionado = colabsFiltrados.find((c) => c.id === selectedId) ?? null;
+
+  function abrirPainel(kind: "log" | "propriedades") {
+    if (!selecionado) return;
+    open({
+      kind,
+      title: `${kind === "log" ? "Log" : "Propriedades"} · ${selecionado.nome}`,
+      payload: { ownerKind: "colaborador", ownerId: selecionado.id },
+    });
+  }
+
+  function limpar() {
+    setQ("");
+    setSomenteSobrecarga(false);
+  }
 
   return (
-    <div>
+    <TelaWs
+      titulo="Colaboradores"
+      onAtualizar={() => void load()}
+      acoes={
+        <>
+          <TBtn tone="novo" title="Novo" onClick={() => setShowColabForm(true)}>
+            Novo
+          </TBtn>
+          <TBtn tone="novo" title="Nova equipe" onClick={() => setShowEquipeForm(true)}>
+            Nova equipe
+          </TBtn>
+          <TBtn disabled={!selecionado} title={selecionado ? "Consultar" : "Selecione um colaborador na grade"} onClick={() => selecionado && setConsultar(true)}>
+            Consultar
+          </TBtn>
+          <TBtn disabled={!selecionado} title={selecionado ? "Log" : "Selecione um colaborador na grade"} onClick={() => abrirPainel("log")}>
+            Log
+          </TBtn>
+          <TBtn disabled={!selecionado} title={selecionado ? "Propriedades" : "Selecione um colaborador na grade"} onClick={() => abrirPainel("propriedades")}>
+            Propriedades
+          </TBtn>
+        </>
+      }
+    >
       <PageHeader
         title="Pessoas e Equipes"
         subtitle={
@@ -147,7 +187,7 @@ export default function PessoasPage() {
         }
       />
 
-      {erro && <Err>{erro}</Err>}
+      {erro && <ErroCarga texto={`Não foi possível carregar Colaboradores. ${erro}`} onRetry={() => void load()} />}
       {msg && (
         <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.13 150)" }}>{msg}</div>
       )}
@@ -178,10 +218,24 @@ export default function PessoasPage() {
             Só sobrecarga
           </label>
         </div>
+        <div>
+          <FieldLabel>&nbsp;</FieldLabel>
+          <button type="button" className="bb-btn" onClick={limpar}>
+            Limpar
+          </button>
+        </div>
       </FilterBar>
+      <ChipsBar
+        filtros={{ ...(q.trim() ? { texto: q.trim() } : {}), ...(somenteSobrecarga ? { sobrecarga: "sim" } : {}) }}
+        onClear={limpar}
+        onRemove={(key) => {
+          if (key === "texto") setQ("");
+          if (key === "sobrecarga") setSomenteSobrecarga(false);
+        }}
+      />
 
       {loading ? (
-        <Loading />
+        <GradeSkeleton />
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 14 }}>
           <Panel
@@ -219,7 +273,13 @@ export default function PessoasPage() {
               </thead>
               <tbody>
                 {colabsFiltrados.map((c) => (
-                  <tr key={c.id} style={{ background: c.sobrecarga ? "oklch(0.98 0.03 40)" : undefined }}>
+                  <tr
+                    key={c.id}
+                    className={selectedId === c.id ? "is-sel" : undefined}
+                    onClick={() => setSelectedId(c.id)}
+                    onDoubleClick={() => setConsultar(true)}
+                    style={{ cursor: "pointer", background: c.sobrecarga ? "var(--bb-warning-bg)" : undefined }}
+                  >
                     <td style={td}>
                       <strong>{c.nome}</strong>
                       <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
@@ -227,7 +287,7 @@ export default function PessoasPage() {
                         {c.cargo ? ` · ${c.cargo}` : ""}
                       </div>
                       {c.competenciasVencidas.length > 0 && (
-                        <div style={{ fontSize: 11, color: "oklch(0.55 0.12 75)", marginTop: 4, fontWeight: 600 }}>
+                        <div style={{ fontSize: 12, color: "oklch(0.55 0.12 75)", marginTop: 4, fontWeight: 600 }}>
                           Cert. vencida: {c.competenciasVencidas.map((x) => x.nome).join(", ")}
                         </div>
                       )}
@@ -238,7 +298,9 @@ export default function PessoasPage() {
                 ))}
               </tbody>
             </DataTable>
-            {colabsFiltrados.length === 0 && <Empty text="Nenhum colaborador." />}
+            {colabsFiltrados.length === 0 && (
+              <Empty text={q.trim() || somenteSobrecarga ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />
+            )}
           </Panel>
 
           <Panel
@@ -306,6 +368,22 @@ export default function PessoasPage() {
           </Panel>
         </div>
       )}
-    </div>
+      {consultar && selecionado && (
+        <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="pes-cons" style={{ position: "fixed", inset: 0, zIndex: 980 }}>
+          <div className="bb-dialog">
+            <h2 id="pes-cons">Consultar — {selecionado.nome}</h2>
+            <p>
+              Matrícula {selecionado.matricula}
+              {selecionado.cargo ? ` · ${selecionado.cargo}` : ""} · carga {selecionado.cargaAtual}
+            </p>
+            <div className="bb-dialog-actions">
+              <button type="button" className="bb-btn" onClick={() => setConsultar(false)}>
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </TelaWs>
   );
 }

@@ -20,6 +20,8 @@ import {
   fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Alerta = {
   id: string;
@@ -82,6 +84,8 @@ export default function AlertasPage() {
   }
 
   return (
+    <TelaWs titulo="Alertas de fabricante, recolhimentos e ações de campo" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Alertas de fabricante, recolhimentos e ações de campo"
@@ -94,7 +98,7 @@ export default function AlertasPage() {
         <Panel title="Registros manuais">
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <select name="tipo" style={fieldStyle} defaultValue="ALERTA_FABRICANTE">
+              <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="ALERTA_FABRICANTE">
                 {Object.entries(LABEL_TIPO_ALERTA).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -103,9 +107,9 @@ export default function AlertasPage() {
               </select>
               <input name="titulo" required placeholder="Título" style={fieldStyle} />
               <input name="origem" required placeholder="Origem (fabricante, circular…)" style={fieldStyle} />
-              <input name="prazo" type="date" style={fieldStyle} />
+              <BbDate name="prazo" style={fieldStyle} />
               <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
-              <select name="equipamentoIds" multiple size={4} style={fieldStyle}>
+              <select aria-label="Equipamentos" name="equipamentoIds" multiple size={4} style={fieldStyle}>
                 {equips.map((eq) => (
                   <option key={eq.id} value={eq.id}>
                     {eq.tag} · {eq.nome}
@@ -175,7 +179,7 @@ export default function AlertasPage() {
                     }}
                     style={{ display: "flex", gap: 8, marginTop: 8 }}
                   >
-                    <select name="equipamentoId" style={fieldStyle}>
+                    <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle}>
                       {equips.map((eq) => (
                         <option key={eq.id} value={eq.id}>
                           {eq.tag}
@@ -249,5 +253,6 @@ export default function AlertasPage() {
         </Panel>
       </div>
     </div>
+    </TelaWs>
   );
 }

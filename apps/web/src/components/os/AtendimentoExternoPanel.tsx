@@ -9,6 +9,7 @@ import {
   type StatusAtendimentoExterno,
 } from "@aion/shared";
 import { Badge, Btn, Empty, Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
+import { BbDate } from "@/components/ws/BbDate";
 
 interface Lookup {
   id: string;
@@ -308,12 +309,9 @@ export function AtendimentoExternoPanel({ numero }: { numero: number }) {
                         placeholder="Responsável externo"
                         style={fieldStyle}
                       />
-                      <input
-                        type="date"
-                        value={dataExt}
-                        onChange={(e) => setDataExt(e.target.value)}
-                        style={fieldStyle}
-                      />
+                      <BbDate value={dataExt}
+                        onChange={(iso) => setDataExt(iso)}
+                        style={fieldStyle} />
                     </>
                   )}
                   <div style={{ display: "flex", gap: 8 }}>
@@ -377,7 +375,7 @@ export function AtendimentoExternoPanel({ numero }: { numero: number }) {
                     placeholder="Acessórios"
                     style={fieldStyle}
                   />
-                  <input type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} style={fieldStyle} />
+                  <BbDate value={previsao} onChange={(iso) => setPrevisao(iso)} style={fieldStyle} />
                   <Btn
                     size="sm"
                     disabled={busy}
@@ -403,7 +401,7 @@ export function AtendimentoExternoPanel({ numero }: { numero: number }) {
               {(a.status === "ENVIADO" || a.status === "AGUARDANDO_RETORNO") && (
                 <div style={{ display: "grid", gap: 6 }}>
                   <FieldLabel>Previsão / retorno</FieldLabel>
-                  <input type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} style={fieldStyle} />
+                  <BbDate value={previsao} onChange={(iso) => setPrevisao(iso)} style={fieldStyle} />
                   <Btn
                     size="sm"
                     variant="secondary"

@@ -7,6 +7,9 @@ import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
 import { LABEL_PROPRIEDADE, type PropriedadeEquipamento } from "@aion/shared";
+import { BbDate } from "@/components/ws/BbDate";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 
 interface Lookup {
   id: string;
@@ -32,6 +35,7 @@ interface EquipDetail {
   patrimonio?: string | null;
   nSerie?: string | null;
   observacao?: string | null;
+  versaoRegistro?: number;
   registroAnvisa?: string | null;
   validadeAnvisa?: string | null;
   dataEndOfService?: string | null;
@@ -135,6 +139,15 @@ export function EquipamentoEditor({
   const [dataEndOfLife, setDataEndOfLife] = useState("");
   const [tipoPlanoId, setTipoPlanoId] = useState("");
   const [tiposPlano, setTiposPlano] = useState<Lookup[]>([]);
+  const [versaoRegistro, setVersaoRegistro] = useState(1);
+  const [verDiff, setVerDiff] = useState(false);
+  const [conflito, setConflito] = useState<{
+    message?: string;
+    versaoAtual?: number;
+    alteradoPor?: string;
+    alteradoEm?: string | null;
+    diferencas?: string[];
+  } | null>(null);
 
   const [novaTag, setNovaTag] = useState("");
   const [justificativaTag, setJustificativaTag] = useState("");
@@ -160,6 +173,7 @@ export function EquipamentoEditor({
     setNome(eq.nome ?? "");
     setTagEdit(eq.tag ?? "");
     setObservacao(eq.observacao ?? "");
+    setVersaoRegistro(eq.versaoRegistro ?? 1);
     setPatrimonio(eq.patrimonio ?? "");
     setNSerie(eq.nSerie ?? "");
     const setor = eq.setorId ?? eq.setor?.id ?? "";
@@ -227,7 +241,7 @@ export function EquipamentoEditor({
 
   const readonly = data?.situacao === "ARQUIVADO";
 
-  async function salvar() {
+  async function salvar(forcar = false) {
     try {
       const tagInformada = tagEdit.trim();
       if (!tagInformada) {
@@ -240,6 +254,8 @@ export function EquipamentoEditor({
           tag: tagInformada,
           nome,
           observacao,
+          versaoRegistro,
+          ...(forcar ? { forcar: true } : {}),
           patrimonio: patrimonio || null,
           nSerie: nSerie || null,
           setorId: setorId || undefined,
@@ -264,11 +280,14 @@ export function EquipamentoEditor({
         }),
       });
       window.dispatchEvent(new CustomEvent("bb-equipamento-atualizado"));
+      setConflito(null);
+      setVerDiff(false);
       if (windowId && updated.tag !== tag) {
         updateWindow(windowId, {
           title: `${updated.tag} — ${updated.nome}`,
           payload: { tag: updated.tag },
         });
+        setVersaoRegistro(updated.versaoRegistro ?? versaoRegistro + 1);
         setMsg("Salvo");
         setErro(null);
         return;
@@ -277,8 +296,32 @@ export function EquipamentoEditor({
       setMsg("Salvo");
       setErro(null);
     } catch (e) {
+      const err = e as Error & {
+        body?: {
+          code?: string;
+          message?: string;
+          versaoAtual?: number;
+          alteradoPor?: string;
+          alteradoEm?: string | null;
+          diferencas?: string[];
+        };
+      };
+      if (err.body?.code === "VERSAO") {
+        setVerDiff(false);
+        setConflito(err.body);
+        setErro(null);
+        return;
+      }
       setErro(e instanceof Error ? e.message : "Erro");
     }
+  }
+
+  async function recarregarFicha() {
+    const eq = await api<EquipDetail>(`/equipamentos/${encodeURIComponent(tag)}`);
+    applyForm(eq);
+    setConflito(null);
+    setVerDiff(false);
+    window.setTimeout(() => limparSeloEdicao(windowId), 0);
   }
 
   async function confirmarArquivar() {
@@ -306,11 +349,12 @@ export function EquipamentoEditor({
     setMsg(`TAG alterada para ${updated.tag}`);
   }
 
-  if (erro && !data) return <Err>{erro}</Err>;
-  if (!data) return <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando ficha…</div>;
+  if (erro && !data) return <div className="bb-screen" role="alert"><Err>{erro}</Err></div>;
+  if (!data) return <div className="bb-screen" style={{ padding: 16, color: "var(--bb-text-muted)" }}>Carregando ficha…</div>;
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="bb-screen" style={{ display: "grid", gap: 12 }}>
+      <h1 className="bb-screen-title">{tag} · {nome}</h1>
       <div style={{ display: "flex", gap: 4, borderBottom: "1px solid oklch(0.91 0.006 255)", marginBottom: 4 }}>
         {(["geral", "plano", "recebimento", "regulatorio", "historico"] as Tab[]).map((t) => (
           <button key={t} type="button" style={tabStyle(tab === t)} onClick={() => setTab(t)}>
@@ -329,6 +373,35 @@ export function EquipamentoEditor({
 
       {erro && <Err>{erro}</Err>}
       {msg && <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.4 0.14 150)" }}>{msg}</div>}
+      {conflito && (
+        <DialogoVeil labelledBy="eq-conflito">
+          <div className="bb-dialog">
+            <h2 id="eq-conflito">{conflito.message}</h2>
+            <p>
+              Versão no servidor: {conflito.versaoAtual ?? "—"}. Alterado por {conflito.alteradoPor ?? "outra pessoa"}
+              {conflito.alteradoEm ? ` às ${new Date(conflito.alteradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}.
+            </p>
+            {verDiff && (
+              <ul>
+                {(conflito.diferencas?.length ? conflito.diferencas : ["Sem diferença de campo nesta gravação."]).map((linha) => (
+                  <li key={linha}>{linha}</li>
+                ))}
+              </ul>
+            )}
+            <div className="bb-dialog-actions">
+              <button type="button" className="bb-btn" onClick={() => void recarregarFicha()}>
+                Recarregar
+              </button>
+              <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>
+                Ver diferenças
+              </button>
+              <button type="button" className="bb-btn is-primary" onClick={() => void salvar(true)}>
+                Manter as minhas e salvar
+              </button>
+            </div>
+          </div>
+        </DialogoVeil>
+      )}
 
       {Boolean(data.checklistRecebimentoPendente) && (
         <div
@@ -371,13 +444,16 @@ export function EquipamentoEditor({
             </Btn>
           </div>
 
-          <div>
-            <FieldLabel>TAG</FieldLabel>
+          <div className="bb-field-stack">
+            <FieldLabel required>TAG</FieldLabel>
             <input
               value={tagEdit}
               disabled={readonly}
+              aria-label="TAG"
+              aria-required={!readonly || undefined}
+              className="bb-field"
               onChange={(e) => setTagEdit(e.target.value)}
-              placeholder="Ex.: HEF-CME-001"
+              placeholder="Ex.: ZZ-0001"
               style={{ ...fieldStyle, fontWeight: 700, letterSpacing: "0.04em" }}
             />
             <div style={{ marginTop: 6, fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
@@ -392,9 +468,18 @@ export function EquipamentoEditor({
             </div>
           </div>
 
-          <div>
-            <FieldLabel>Nome</FieldLabel>
-            <input value={nome} disabled={readonly} onChange={(e) => setNome(e.target.value)} style={fieldStyle} />
+          <div className="bb-field-stack">
+            <FieldLabel required>Nome</FieldLabel>
+            <input
+              value={nome}
+              disabled={readonly}
+              aria-label="Nome"
+              aria-required={!readonly || undefined}
+              className="bb-field"
+              placeholder="Ex.: Bomba de infusão"
+              onChange={(e) => setNome(e.target.value)}
+              style={fieldStyle}
+            />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -411,7 +496,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Setor</FieldLabel>
-              <select
+              <select aria-label="Setor"
                 value={setorAreaId}
                 disabled={readonly}
                 onChange={(e) => {
@@ -430,7 +515,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Localização</FieldLabel>
-              <select
+              <select aria-label="Localização"
                 value={setorId}
                 disabled={readonly}
                 onChange={(e) => setSetorId(e.target.value)}
@@ -466,7 +551,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Centro de custo</FieldLabel>
-              <select
+              <select aria-label="Centro de custo"
                 value={centroCustoId}
                 disabled={readonly}
                 onChange={(e) => setCentroCustoId(e.target.value)}
@@ -482,7 +567,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Fornecedor</FieldLabel>
-              <select
+              <select aria-label="Fornecedor"
                 value={fornecedorId}
                 disabled={readonly}
                 onChange={(e) => setFornecedorId(e.target.value)}
@@ -501,7 +586,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Fabricante</FieldLabel>
-              <select
+              <select aria-label="Fabricante"
                 value={fabricanteId}
                 disabled={readonly}
                 onChange={(e) => {
@@ -520,7 +605,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Modelo</FieldLabel>
-              <select
+              <select aria-label="Modelo"
                 value={modeloId}
                 disabled={readonly || !fabricanteId}
                 onChange={(e) => setModeloId(e.target.value)}
@@ -539,7 +624,7 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Situação (propriedade)</FieldLabel>
-              <select
+              <select aria-label="Situação (propriedade)"
                 value={propriedade}
                 disabled={readonly}
                 onChange={(e) => setPropriedade(e.target.value as PropriedadeEquipamento)}
@@ -563,7 +648,7 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Criticidade</FieldLabel>
-              <select
+              <select aria-label="Criticidade"
                 value={criticidade}
                 disabled={readonly}
                 onChange={(e) => setCriticidade(e.target.value)}
@@ -580,11 +665,11 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Aquisição</FieldLabel>
-              <input type="date" value={dataAquisicao} disabled={readonly} onChange={(e) => setDataAquisicao(e.target.value)} style={fieldStyle} />
+              <BbDate value={dataAquisicao} disabled={readonly} onChange={(iso) => setDataAquisicao(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Instalação</FieldLabel>
-              <input type="date" value={dataInstalacao} disabled={readonly} onChange={(e) => setDataInstalacao(e.target.value)} style={fieldStyle} />
+              <BbDate value={dataInstalacao} disabled={readonly} onChange={(iso) => setDataInstalacao(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>ANVISA</FieldLabel>
@@ -595,11 +680,11 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Garantia início</FieldLabel>
-              <input type="date" value={garantiaInicio} disabled={readonly} onChange={(e) => setGarantiaInicio(e.target.value)} style={fieldStyle} />
+              <BbDate value={garantiaInicio} disabled={readonly} onChange={(iso) => setGarantiaInicio(iso)} style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Garantia fim</FieldLabel>
-              <input type="date" value={garantiaFim} disabled={readonly} onChange={(e) => setGarantiaFim(e.target.value)} style={fieldStyle} />
+              <BbDate value={garantiaFim} disabled={readonly} onChange={(iso) => setGarantiaFim(iso)} style={fieldStyle} />
             </div>
           </div>
 
@@ -657,7 +742,7 @@ export function EquipamentoEditor({
                   {data.tipoEquipamentoPlano?.nome ?? "Sem plano vinculado"}
                 </div>
               ) : (
-                <select
+                <select aria-label="Tipo de equipamento (plano)"
                   value={tipoPlanoId}
                   onChange={(e) => setTipoPlanoId(e.target.value)}
                   style={fieldStyle}
@@ -790,33 +875,24 @@ export function EquipamentoEditor({
             </div>
             <div>
               <FieldLabel>Validade Anvisa</FieldLabel>
-              <input
-                type="date"
-                value={validadeAnvisa}
+              <BbDate value={validadeAnvisa}
                 disabled={readonly}
-                onChange={(e) => setValidadeAnvisa(e.target.value)}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setValidadeAnvisa(iso)}
+                style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>End of Service</FieldLabel>
-              <input
-                type="date"
-                value={dataEndOfService}
+              <BbDate value={dataEndOfService}
                 disabled={readonly}
-                onChange={(e) => setDataEndOfService(e.target.value)}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setDataEndOfService(iso)}
+                style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>End of Life</FieldLabel>
-              <input
-                type="date"
-                value={dataEndOfLife}
+              <BbDate value={dataEndOfLife}
                 disabled={readonly}
-                onChange={(e) => setDataEndOfLife(e.target.value)}
-                style={fieldStyle}
-              />
+                onChange={(iso) => setDataEndOfLife(iso)}
+                style={fieldStyle} />
             </div>
           </div>
           <Btn disabled={readonly} onClick={() => void salvar()}>

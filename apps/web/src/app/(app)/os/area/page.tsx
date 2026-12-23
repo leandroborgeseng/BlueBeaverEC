@@ -6,12 +6,13 @@ import { labelResponsavel } from "@/lib/session";
 import { labelStatusOS } from "@/lib/os-ui";
 import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
+import { ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
 import { SlaChip } from "@/components/os/SlaChip";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
   Empty,
-  Err,
   FieldLabel,
   FilterBar,
   PageHeader,
@@ -136,14 +137,15 @@ export default function OsAreaPage() {
   }
 
   return (
-    <div>
+    <TelaWs titulo="Área de trabalho" onAtualizar={() => void load()}>
       <PageHeader
         title="Área de trabalho"
         subtitle="Fila do dia — um responsável por OS, sem sobrescrever atribuição de outro"
       />
       <OsFilasNav />
 
-      {erro && <Err>{erro}</Err>}
+      {erro && <ErroCarga texto={`Não foi possível carregar a área de trabalho. ${erro}`} onRetry={() => void load()} />}
+      {loading && items.length === 0 && <GradeSkeleton />}
       {msg && (
         <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.13 150)" }}>{msg}</div>
       )}
@@ -185,8 +187,9 @@ export default function OsAreaPage() {
 
       <FilterBar>
         <div style={{ gridColumn: "span 2" }}>
-          <FieldLabel>Busca (protocolo, patrimônio, equipamento)</FieldLabel>
+          <FieldLabel htmlFor="area-busca">Busca (protocolo, patrimônio, equipamento)</FieldLabel>
           <input
+            id="area-busca"
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             placeholder="OS-00012, HEF-0044, n° série…"
@@ -202,7 +205,7 @@ export default function OsAreaPage() {
         </div>
         <div>
           <FieldLabel>Prioridade</FieldLabel>
-          <select value={prioridade} onChange={(e) => setPrioridade(e.target.value)} style={fieldStyle}>
+          <select aria-label="Prioridade" value={prioridade} onChange={(e) => setPrioridade(e.target.value)} style={fieldStyle}>
             <option value="">Todas</option>
             <option value="URGENTE">Urgente</option>
             <option value="ALTA">Alta</option>
@@ -212,15 +215,15 @@ export default function OsAreaPage() {
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>
-          <input value={setor} onChange={(e) => setSetor(e.target.value)} style={fieldStyle} />
+          <input aria-label="Setor" value={setor} onChange={(e) => setSetor(e.target.value)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Equipamento</FieldLabel>
-          <input value={equipamento} onChange={(e) => setEquipamento(e.target.value)} style={fieldStyle} />
+          <input aria-label="Equipamento" value={equipamento} onChange={(e) => setEquipamento(e.target.value)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Responsável</FieldLabel>
-          <select value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={fieldStyle}>
+          <select aria-label="Responsável" value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             {colabs.map((c) => (
               <option key={c.id} value={c.id}>
@@ -230,12 +233,12 @@ export default function OsAreaPage() {
           </select>
         </div>
         <div>
-          <FieldLabel>De</FieldLabel>
-          <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={fieldStyle} />
+          <FieldLabel htmlFor="area-de">De</FieldLabel>
+          <BbDate id="area-de" value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
-          <FieldLabel>Até</FieldLabel>
-          <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={fieldStyle} />
+          <FieldLabel htmlFor="area-ate">Até</FieldLabel>
+          <BbDate id="area-ate" value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
       </FilterBar>
 
@@ -295,6 +298,7 @@ export default function OsAreaPage() {
             <div>
               <FieldLabel>Atribuir / transferir</FieldLabel>
               <select
+                aria-label={`Atribuir ${os.codigo}`}
                 value={sel[os.id] ?? ""}
                 onChange={(e) => setSel((s) => ({ ...s, [os.id]: e.target.value }))}
                 style={fieldStyle}
@@ -347,6 +351,6 @@ export default function OsAreaPage() {
         ))}
         {!loading && items.length === 0 && <Empty text="Nenhuma OS nesta fila." />}
       </div>
-    </div>
+    </TelaWs>
   );
 }

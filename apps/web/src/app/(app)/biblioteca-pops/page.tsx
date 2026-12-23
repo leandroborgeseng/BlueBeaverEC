@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
+import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -112,6 +113,8 @@ export default function BibliotecaPopsPage() {
   }
 
   return (
+    <TelaWs titulo="Biblioteca de POPs" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Biblioteca de POPs"
@@ -142,7 +145,7 @@ export default function BibliotecaPopsPage() {
       <FilterBar>
         <div>
           <FieldLabel>Categoria</FieldLabel>
-          <select value={qCat} onChange={(e) => setQCat(e.target.value)} style={fieldStyle}>
+          <select aria-label="Categoria" value={qCat} onChange={(e) => setQCat(e.target.value)} style={fieldStyle}>
             <option>Todos</option>
             <option value="PREVENTIVA">Preventiva (MP)</option>
             <option value="CALIBRACAO">Calibração (CAL)</option>
@@ -181,7 +184,7 @@ export default function BibliotecaPopsPage() {
                 <td style={td}>
                   <strong>{p.codigo}</strong>
                   {p.familia && (
-                    <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>POP.EC.{p.familia}</div>
+                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>POP.EC.{p.familia}</div>
                   )}
                 </td>
                 <td style={td}>
@@ -191,7 +194,7 @@ export default function BibliotecaPopsPage() {
                 </td>
                 <td style={td}>
                   <div>{p.equipamentoTitulo ?? p.titulo}</div>
-                  <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>{p.titulo}</div>
+                  <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{p.titulo}</div>
                 </td>
                 <td style={td}>{formatBytes(p.tamanhoBytes)}</td>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>
@@ -294,5 +297,6 @@ export default function BibliotecaPopsPage() {
         </div>
       )}
     </div>
+    </TelaWs>
   );
 }

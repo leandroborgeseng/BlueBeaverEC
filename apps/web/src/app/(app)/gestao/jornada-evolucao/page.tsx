@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Badge, PageHeader, Surface } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 const LABELS: Record<string, string> = {
   DIAGNOSTICO: "Diagnóstico",
@@ -35,6 +36,8 @@ export default function JornadaPage() {
   }
 
   return (
+    <TelaWs titulo="Jornada de Evolução">
+
     <div>
       <PageHeader title="Jornada de Evolução" subtitle="Navegação livre entre etapas — sem gate de aprovação" />
       {msg && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
@@ -64,5 +67,6 @@ export default function JornadaPage() {
         </p>
       </Surface>
     </div>
+    </TelaWs>
   );
 }

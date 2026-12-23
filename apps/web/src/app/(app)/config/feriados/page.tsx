@@ -6,6 +6,8 @@ import { api } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 
 type Feriado = { id: string; data: string; nome: string; repeteAnualmente: boolean; ativo: boolean };
 
@@ -29,6 +31,8 @@ export default function FeriadosPage() {
   }, []);
 
   return (
+    <TelaWs titulo="Feriados" onAtualizar={() => void load().catch(() => undefined)}>
+
     <div>
       <PageHeader
         title="Feriados"
@@ -53,8 +57,8 @@ export default function FeriadosPage() {
             }).catch((err: Error) => setErro(err.message));
           }}
         >
-          <div><FieldLabel>Data</FieldLabel><input type="date" required value={data} onChange={(e) => setData(e.target.value)} style={fieldStyle} /></div>
-          <div><FieldLabel>Nome</FieldLabel><input required value={nome} onChange={(e) => setNome(e.target.value)} style={fieldStyle} /></div>
+          <div><FieldLabel>Data</FieldLabel><BbDate required value={data} onChange={(iso) => setData(iso)} style={fieldStyle} /></div>
+          <div><FieldLabel htmlFor="feriado-nome">Nome</FieldLabel><input id="feriado-nome" required value={nome} onChange={(e) => setNome(e.target.value)} style={fieldStyle} /></div>
           <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input type="checkbox" checked={repete} onChange={(e) => setRepete(e.target.checked)} /> Repete anualmente
           </label>
@@ -92,5 +96,6 @@ export default function FeriadosPage() {
         </tbody>
       </DataTable>
     </div>
+    </TelaWs>
   );
 }

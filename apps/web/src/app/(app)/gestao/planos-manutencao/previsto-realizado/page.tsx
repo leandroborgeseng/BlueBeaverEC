@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, KpiCard, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { TelaWs } from "@/components/ws/tela";
 
 type Oc = { data: string; status: string; realizadaEm: string | null };
 type Col = { chave: string; P: number; R: number; percentual: number | null; abaixo: boolean | null; ocorrencias?: Oc[] };
@@ -28,6 +29,8 @@ export default function PrevistoRealizadoPage() {
   }, [qs]);
 
   return (
+    <TelaWs titulo="Previsto × realizado">
+
     <div>
       <PageHeader
         title="Previsto × realizado"
@@ -41,13 +44,13 @@ export default function PrevistoRealizadoPage() {
       />
       {erro && <Err>{erro}</Err>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-        <div><FieldLabel>Oficina</FieldLabel><input value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} /></div>
-        <div><FieldLabel>Mês</FieldLabel><input type="number" min={1} max={12} value={mes} onChange={(e) => setMes(e.target.value)} style={fieldStyle} /></div>
-        <div><FieldLabel>Ano</FieldLabel><input type="number" value={ano} onChange={(e) => setAno(e.target.value)} style={fieldStyle} /></div>
-        <div><FieldLabel>Índice desejado (%)</FieldLabel><input type="number" value={indice} onChange={(e) => setIndice(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-oficina">Oficina</FieldLabel><input id="pr-oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-mes">Mês</FieldLabel><input id="pr-mes" type="number" min={1} max={12} value={mes} onChange={(e) => setMes(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-ano">Ano</FieldLabel><input id="pr-ano" type="number" value={ano} onChange={(e) => setAno(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="pr-indice">Índice desejado (%)</FieldLabel><input id="pr-indice" type="number" value={indice} onChange={(e) => setIndice(e.target.value)} style={fieldStyle} /></div>
         <div>
           <FieldLabel>Tipo de atividade</FieldLabel>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <select aria-label="Tipo de atividade" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
             <option value="">Todos</option>
             <option value="PREVENTIVA">PREVENTIVA</option>
             <option value="CALIBRACAO">CALIBRACAO</option>
@@ -99,5 +102,6 @@ export default function PrevistoRealizadoPage() {
         </Panel>
       )}
     </div>
+    </TelaWs>
   );
 }

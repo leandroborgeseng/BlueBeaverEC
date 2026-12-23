@@ -6,6 +6,8 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { api, downloadApi } from "@/lib/api";
 import { camposObrigatoriosFaltando } from "@/lib/padrao-cadastro";
+import { TelaWs } from "@/components/ws/tela";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -366,6 +368,8 @@ export default function InstrumentoDetailPage() {
   }
 
   return (
+    <TelaWs titulo="Padrão">
+
     <div>
       <PageHeader
         title={padrao?.nome ?? "Padrão"}
@@ -505,11 +509,11 @@ export default function InstrumentoDetailPage() {
                       }}
                     >
                       <div style={{ fontWeight: 700, fontSize: 13 }}>{c.numero}</div>
-                      <div style={{ fontSize: 11, color: "oklch(0.5 0.02 250)" }}>
+                      <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
                         válido até {formatarDataCivil(c.dataValidade)}
                         {c.vigente ? " · vigente" : ""}
                       </div>
-                      <div style={{ fontSize: 11 }}>{c.pontos.length} ponto(s)</div>
+                      <div style={{ fontSize: 12 }}>{c.pontos.length} ponto(s)</div>
                     </button>
                   ))}
                 </div>
@@ -699,11 +703,11 @@ export default function InstrumentoDetailPage() {
                 </div>
                 <div>
                   <FieldLabel>Emissão</FieldLabel>
-                  <input name="dataEmissao" type="date" required defaultValue={modo.cert?.dataEmissao?.slice(0, 10) ?? ""} style={fieldStyle} />
+                  <BbDate name="dataEmissao" required defaultValue={modo.cert?.dataEmissao?.slice(0, 10) ?? ""} style={fieldStyle} />
                 </div>
                 <div>
                   <FieldLabel>Validade</FieldLabel>
-                  <input name="dataValidade" type="date" required defaultValue={modo.cert?.dataValidade?.slice(0, 10) ?? ""} style={fieldStyle} />
+                  <BbDate name="dataValidade" required defaultValue={modo.cert?.dataValidade?.slice(0, 10) ?? ""} style={fieldStyle} />
                 </div>
                 <div>
                   <FieldLabel>Emissor / laboratório</FieldLabel>
@@ -957,5 +961,6 @@ export default function InstrumentoDetailPage() {
         </>
       )}
     </div>
+    </TelaWs>
   );
 }

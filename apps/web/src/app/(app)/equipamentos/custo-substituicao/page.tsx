@@ -134,6 +134,13 @@ export default function CustoSubstituicaoPage() {
     <WinScreen
       title="Custo de Substituição"
       error={erro}
+      onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
+      onLimpar={() => {
+        setQ("");
+        setFabricanteId("");
+        setApenasAtivos(true);
+        setApplied({ q: "", fabricanteId: "", apenasAtivos: true });
+      }}
       toolbar={
         <>
           <ToolBtn disabled={busy} onClick={() => void salvar()}>
@@ -155,10 +162,10 @@ export default function CustoSubstituicaoPage() {
           </FRow>
           <FRow>
             <FItem label="Equipamento:" grow>
-              <input value={q} onChange={(e) => setQ(e.target.value)} style={{ ...winFld, flex: 1 }} />
+              <input aria-label="Equipamento" value={q} onChange={(e) => setQ(e.target.value)} style={{ ...winFld, flex: 1 }} />
             </FItem>
             <FItem label="Fabricante:" labelWidth={80} grow>
-              <select value={fabricanteId} onChange={(e) => setFabricanteId(e.target.value)} style={{ ...winFld, flex: 1 }}>
+              <select aria-label="Fabricante" value={fabricanteId} onChange={(e) => setFabricanteId(e.target.value)} style={{ ...winFld, flex: 1 }}>
                 <option value="">&lt;Nenhum&gt;</option>
                 {fabricantes.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -199,6 +206,7 @@ export default function CustoSubstituicaoPage() {
               <td style={td}>{l.quantidade}</td>
               <td style={td}>
                 <input
+                  aria-label={`Custo de ${l.descricao}`}
                   value={draft[key] ?? ""}
                   onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
                   style={{ ...winFld, width: 110, textAlign: "right" }}
@@ -217,10 +225,13 @@ export default function CustoSubstituicaoPage() {
 }
 
 const btn = {
-  background: "#e8e8e8",
-  border: "1px solid #888",
-  padding: "4px 14px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer" as const,
-  height: 24,
+  boxSizing: "border-box" as const,
 };

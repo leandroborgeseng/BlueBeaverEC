@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { api } from "@/lib/api";
@@ -14,6 +14,8 @@ import { labelResponsavel, useSession } from "@/lib/session";
 import { LABEL_DESTINO_FISICO, SLA_HORAS } from "@aion/shared";
 import { useWindowStore } from "@/store/windows";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
+import { DialogoVeil } from "@/components/ws/DialogoVeil";
+import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 
 interface Colaborador {
   id: string;
@@ -319,8 +321,8 @@ export function OsEditor({
     return { mao, mat, ext, total: mao + mat + ext };
   }, [os]);
 
-  if (erro && !os) return <div style={{ padding: 16 }}><Err>{erro}</Err></div>;
-  if (!os) return <div style={{ padding: 16, color: "#777" }}>Carregando OS…</div>;
+  if (erro && !os) return <div className="bb-screen" style={{ padding: 16 }}><Err>{erro}</Err></div>;
+  if (!os) return <div className="bb-screen" style={{ padding: 16, color: "var(--bb-text-muted)" }}>Carregando OS…</div>;
 
   const tag = os.equipamento?.tag ?? "";
   const aberturaLog = (os.timeline ?? []).find((t) => t.acao === "ABERTURA");
@@ -330,7 +332,8 @@ export function OsEditor({
   const encerrada = os.status === "CONCLUIDA" || os.status === "CANCELADA";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1, minHeight: 0, background: "white", color: "#333", position: "relative" }}>
+    <div className="bb-screen" style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1, minHeight: 0, background: "var(--bb-surface)", color: "var(--bb-text)", position: "relative" }}>
+      <h1 className="bb-screen-title" style={{ padding: "8px 14px 0" }}>Ordem de serviço {os.codigo || codigo}</h1>
       <div style={{ flex: 1, overflow: "auto", minHeight: 0 }}>
         {erro && (
           <div style={{ padding: "8px 14px" }}>
@@ -338,7 +341,7 @@ export function OsEditor({
           </div>
         )}
         {conflito && (
-          <div className="bb-dialog-veil" role="dialog" aria-modal="true" aria-labelledby="os-conflito">
+          <DialogoVeil labelledBy="os-conflito">
             <div className="bb-dialog">
               <h2 id="os-conflito">{conflito.message}</h2>
               <p>
@@ -353,7 +356,7 @@ export function OsEditor({
                 </ul>
               )}
               <div className="bb-dialog-actions">
-                <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void load(); }}>
+                <button type="button" className="bb-btn" onClick={() => { setConflito(null); setVerDiff(false); void load().then(() => window.setTimeout(() => limparSeloEdicao(windowId), 0)); }}>
                   Recarregar
                 </button>
                 <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>
@@ -364,7 +367,7 @@ export function OsEditor({
                 </button>
               </div>
             </div>
-          </div>
+          </DialogoVeil>
         )}
         {msg && (
           <div style={{ padding: "8px 14px", fontSize: 12, fontWeight: 600, color: "#2f7d4a" }}>{msg}</div>
@@ -378,7 +381,7 @@ export function OsEditor({
         <Section title="Dados da OS" open={dadosAberto} onToggle={() => setDadosAberto((v) => !v)}>
           <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1.3fr 1fr 1.2fr 1.2fr", gap: "8px 12px" }}>
             <FichaField label="Número da OS">
-              <input readOnly value={os.codigo || codigo} style={inp} />
+              <input readOnly value={os.codigo || codigo} className="bb-field" style={inp} />
               {os.planoManutencao && (
                 <a href={`/gestao/planos-manutencao/${os.planoManutencao.id}`} style={{ fontSize: 12, fontWeight: 700 }}>
                   Plano {os.planoManutencao.codigo}
@@ -403,11 +406,11 @@ export function OsEditor({
                     ▶
                   </button>
                 )}
-                <input readOnly value={labelStatusOS(os.status).toUpperCase()} style={{ ...inp, flex: 1 }} />
+                <input readOnly value={labelStatusOS(os.status).toUpperCase()} className="bb-field" style={{ ...inp, flex: 1 }} />
               </div>
             </FichaField>
             <FichaField label="OS Pai">
-              <input readOnly value="" placeholder="" style={inp} />
+              <input readOnly value="" placeholder="" className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Alocação">
               <div style={{ display: "flex", gap: 14, alignItems: "center", height: 28, fontSize: 12 }}>
@@ -422,37 +425,37 @@ export function OsEditor({
               </div>
             </FichaField>
             <FichaField label="Aberta por">
-              <input readOnly value={abertaPor} style={inp} />
+              <input readOnly value={abertaPor} className="bb-field" style={inp} />
             </FichaField>
 
             <FichaField label="Abertura">
-              <input readOnly value={fmtDt(os.abertura)} style={inp} />
+              <input readOnly value={fmtDt(os.abertura)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Encerramento">
-              <input readOnly value={fmtDt(os.fechamento)} style={inp} />
+              <input readOnly value={fmtDt(os.fechamento)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Data Parada">
-              <input readOnly value={os.equipamentoParado ? fmtDt(os.abertura, true) : ""} style={inp} />
+              <input readOnly value={os.equipamentoParado ? fmtDt(os.abertura, true) : ""} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Hora Parada">
-              <input readOnly value={os.equipamentoParado ? fmtHora(os.abertura) : ""} style={inp} />
+              <input readOnly value={os.equipamentoParado ? fmtHora(os.abertura) : ""} className="bb-field" style={inp} />
             </FichaField>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <FichaField label="Data Funcionamento">
-                <input readOnly value={os.fechamento && !os.equipamentoParado ? fmtDt(os.fechamento, true) : ""} style={inp} />
+                <input readOnly value={os.fechamento && !os.equipamentoParado ? fmtDt(os.fechamento, true) : ""} className="bb-field" style={inp} />
               </FichaField>
               <FichaField label="Hora Funcionamento">
-                <input readOnly value={os.fechamento && !os.equipamentoParado ? fmtHora(os.fechamento) : ""} style={inp} />
+                <input readOnly value={os.fechamento && !os.equipamentoParado ? fmtHora(os.fechamento) : ""} className="bb-field" style={inp} />
               </FichaField>
             </div>
           </div>
 
           <FichaField label="Setor" style={{ marginTop: 8 }}>
-            <input readOnly value={os.equipamento?.setor?.nome ?? os.setor?.nome ?? "—"} style={inp} />
+            <input readOnly value={os.equipamento?.setor?.nome ?? os.setor?.nome ?? "—"} className="bb-field" style={inp} />
           </FichaField>
 
           <FichaField label="Projeto" style={{ marginTop: 8 }}>
-            <select value={projeto} onChange={(e) => setProjeto(e.target.value)} style={inp}>
+            <select aria-label="Projeto" value={projeto} onChange={(e) => setProjeto(e.target.value)} className="bb-field" style={inp}>
               <option value="">Selecione …</option>
               {nomesDominio(dominios, "PROJETO").map((o) => (
                 <option key={o} value={o}>
@@ -464,7 +467,7 @@ export function OsEditor({
 
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1.4fr 1.2fr", gap: 12, marginTop: 8 }}>
             <FichaField label="Oficina *" required>
-              <select value={oficina} onChange={(e) => setOficina(e.target.value)} style={inp}>
+              <select aria-label="Oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} className="bb-field" style={inp}>
                 <option value="">Selecione …</option>
                 {nomesDominio(dominios, "OFICINA", [os.oficina]).map((o) => (
                   <option key={o} value={o}>
@@ -474,12 +477,12 @@ export function OsEditor({
               </select>
             </FichaField>
             <FichaField label="Tipo *" required>
-              <input readOnly value={os.tipo?.replace(/_/g, " ") ?? "—"} style={inp} />
+              <input readOnly value={os.tipo?.replace(/_/g, " ") ?? "—"} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Prioridade *" required>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span style={prioDot(os.prioridade)} />
-                <select value={prioridadeTecnica} onChange={(e) => setPrioridadeTecnica(e.target.value)} style={{ ...inp, flex: 1 }}>
+                <select aria-label="Prioridade" value={prioridadeTecnica} onChange={(e) => setPrioridadeTecnica(e.target.value)} className="bb-field" style={{ ...inp, flex: 1 }}>
                   <option value="BAIXA">BAIXA (MÁX. {SLA_HORAS.BAIXA} HS)</option>
                   <option value="MEDIA">MÉDIA (MÁX. {SLA_HORAS.MEDIA} HS)</option>
                   <option value="ALTA">ALTA (MÁX. {SLA_HORAS.ALTA} HS)</option>
@@ -491,7 +494,7 @@ export function OsEditor({
 
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 0.8fr 1.2fr", gap: 12, marginTop: 8 }}>
             <FichaField label="Responsável *" required>
-              <select value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} style={inp}>
+              <select aria-label="Responsável" value={responsavelId} onChange={(e) => setResponsavelId(e.target.value)} className="bb-field" style={inp}>
                 <option value="">Selecione …</option>
                 {colaboradores.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -502,7 +505,7 @@ export function OsEditor({
               </select>
             </FichaField>
             <FichaField label="Complexidade">
-              <select value={complexidade} onChange={(e) => setComplexidade(e.target.value)} style={inp}>
+              <select aria-label="Complexidade" value={complexidade} onChange={(e) => setComplexidade(e.target.value)} className="bb-field" style={inp}>
                 <option value="">Selecione …</option>
                 {nomesDominio(dominios, "COMPLEXIDADE", [os.complexidade]).map((o) => (
                   <option key={o} value={o}>
@@ -512,16 +515,16 @@ export function OsEditor({
               </select>
             </FichaField>
             <FichaField label="Requisição">
-              <input readOnly value={os.solicitacao?.protocolo ?? ""} style={inp} />
+              <input readOnly value={os.solicitacao?.protocolo ?? ""} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Requisitante">
-              <input readOnly value={os.solicitacao?.solicitanteNome ?? ""} style={inp} />
+              <input readOnly value={os.solicitacao?.solicitanteNome ?? ""} className="bb-field" style={inp} />
             </FichaField>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 8 }}>
             <FichaField label="Observações">
-              <textarea value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} rows={4} style={area} />
+              <textarea value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} rows={4} className="bb-field" style={area} />
             </FichaField>
             <FichaField label="Observação da Requisição">
               <textarea readOnly value={os.observacaoRequisicao ?? ""} rows={4} style={{ ...area, background: "#fafafa" }} />
@@ -530,19 +533,19 @@ export function OsEditor({
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginTop: 8 }}>
             <FichaField label="Mão de Obra">
-              <input readOnly value={brl(totais.mao, verValores)} style={inp} />
+              <input readOnly value={brl(totais.mao, verValores)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Materiais">
-              <input readOnly value={brl(totais.mat, verValores)} style={inp} />
+              <input readOnly value={brl(totais.mat, verValores)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Serviço Externo">
-              <input readOnly value={brl(totais.ext, verValores)} style={inp} />
+              <input readOnly value={brl(totais.ext, verValores)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Total">
-              <input readOnly value={brl(totais.total, verValores)} style={inp} />
+              <input readOnly value={brl(totais.total, verValores)} className="bb-field" style={inp} />
             </FichaField>
           </div>
-          <div style={{ fontSize: 11, color: "#888", marginTop: 4 }}>
+          <div style={{ fontSize: 12, color: "var(--bb-text-muted)", marginTop: 4 }}>
             Equipamento: {os.equipamento ? `${os.equipamento.nome} (${os.equipamento.tag})` : "Chamado do setor (sem TAG)"}
             {prioLabel ? ` · SLA ${prioLabel}` : ""}
           </div>
@@ -708,20 +711,20 @@ export function OsEditor({
             {(os.timeline ?? []).map((t) => (
               <div key={t.id} style={{ padding: 8, border: "1px solid #eee", borderRadius: 4, fontSize: 12 }}>
                 <strong>{labelAcaoOS(t.acao)}</strong>
-                <span style={{ float: "right", color: "#888" }}>{fmtDt(t.createdAt)}</span>
+                <span style={{ float: "right", color: "var(--bb-text-muted)" }}>{fmtDt(t.createdAt)}</span>
                 {t.texto && <div style={{ marginTop: 4 }}>{t.texto}</div>}
-                {t.autor && <div style={{ color: "#888", marginTop: 2 }}>{t.autor}</div>}
+                {t.autor && <div style={{ color: "var(--bb-text-muted)", marginTop: 2 }}>{t.autor}</div>}
               </div>
             ))}
             <textarea
               value={comentario}
               onChange={(e) => setComentario(e.target.value)}
               rows={3}
-              style={area}
+              className="bb-field" style={area}
               placeholder="Mensagem ou nota interna"
             />
             <div style={{ display: "flex", gap: 8 }}>
-              <select value={visComentario} onChange={(e) => setVisComentario(e.target.value as "PUBLICO" | "INTERNO")} style={inp}>
+              <select aria-label="Visibilidade do comentário" value={visComentario} onChange={(e) => setVisComentario(e.target.value as "PUBLICO" | "INTERNO")} className="bb-field" style={inp}>
                 <option value="PUBLICO">Público</option>
                 <option value="INTERNO">Interno</option>
               </select>
@@ -887,7 +890,7 @@ export function OsEditor({
       >
         <div style={{ marginBottom: 14 }}>
           <FieldLabel>Destino físico do material</FieldLabel>
-          <select value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
+          <select aria-label="Destino físico do material" value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
             <option value="">Selecione se houve baixa</option>
             {(Object.keys(LABEL_DESTINO_FISICO) as Array<keyof typeof LABEL_DESTINO_FISICO>).map((k) => (
               <option key={k} value={k}>
@@ -910,7 +913,7 @@ export function OsEditor({
       >
         <div style={{ marginBottom: 14 }}>
           <FieldLabel>Destino físico do material</FieldLabel>
-          <select value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
+          <select aria-label="Destino físico do material" value={destinoFisico} onChange={(e) => setDestinoFisico(e.target.value)} style={fieldStyle}>
             <option value="">Selecione se houve baixa</option>
             {(Object.keys(LABEL_DESTINO_FISICO) as Array<keyof typeof LABEL_DESTINO_FISICO>).map((k) => (
               <option key={k} value={k}>
@@ -960,6 +963,27 @@ function Section({
   );
 }
 
+function rotularCampo(node: ReactNode, labelId: string, obrigatorio: boolean): ReactNode {
+  return Children.map(node, (child) => {
+    if (!isValidElement(child)) return child;
+    const tipo = child.type;
+    if (tipo === "input" || tipo === "select" || tipo === "textarea") {
+      const props = child.props as { type?: string; "aria-labelledby"?: string };
+      if (tipo === "input" && (props.type === "radio" || props.type === "checkbox" || props.type === "hidden" || props.type === "button")) {
+        return child;
+      }
+      if (props["aria-labelledby"]) return child;
+      return cloneElement(child as ReactElement<{ "aria-labelledby"?: string; "aria-required"?: boolean }>, {
+        "aria-labelledby": labelId,
+        ...(obrigatorio ? { "aria-required": true } : {}),
+      });
+    }
+    const filhos = (child.props as { children?: ReactNode }).children;
+    if (filhos == null) return child;
+    return cloneElement(child as ReactElement<{ children?: ReactNode }>, {}, rotularCampo(filhos, labelId, obrigatorio));
+  });
+}
+
 function FichaField({
   label,
   required,
@@ -971,13 +995,15 @@ function FichaField({
   children: ReactNode;
   style?: CSSProperties;
 }) {
+  const labelId = useId();
+  const texto = label.replace(/\s*\*$/, "");
+  const obrigatorio = Boolean(required) || /\*$/.test(label.trim());
   return (
-    <div style={style}>
-      <div style={{ fontSize: 11, color: "#666", marginBottom: 3 }}>
-        {label}
-        {required ? <span style={{ color: "#c0392b" }}> *</span> : null}
-      </div>
-      {children}
+    <div className="bb-field-stack" style={style}>
+      <label id={labelId} className={obrigatorio ? "bb-label bb-req-label" : "bb-label"}>
+        {texto}
+      </label>
+      {rotularCampo(children, labelId, obrigatorio)}
     </div>
   );
 }
@@ -1014,14 +1040,15 @@ function brl(n: number, ver: boolean) {
 }
 
 const inp: CSSProperties = {
-  height: 28,
+  height: "var(--bb-ctl-h)",
   width: "100%",
-  border: "1px solid #ddd",
-  borderRadius: 3,
-  padding: "0 8px",
-  fontSize: 12,
-  background: "white",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius-s)",
+  padding: "0 var(--bb-pad-x)",
+  fontSize: "var(--bb-fs-base)",
+  backgroundColor: "var(--bb-surface)",
   boxSizing: "border-box",
+  color: "var(--bb-text)",
 };
 
 const area: CSSProperties = {
@@ -1050,12 +1077,15 @@ function orangeBtn(active: boolean): CSSProperties {
 }
 
 const ghostBtn: CSSProperties = {
-  background: "white",
-  border: "1px solid #ddd",
-  borderRadius: 3,
-  padding: "6px 10px",
-  fontSize: 12,
+  height: "var(--bb-ctl-h)",
+  backgroundColor: "var(--bb-surface)",
+  border: "1px solid var(--bb-border-control)",
+  borderRadius: "var(--bb-radius)",
+  padding: "0 12px",
+  fontSize: "var(--bb-fs-base)",
+  fontWeight: 600,
   cursor: "pointer",
+  boxSizing: "border-box",
 };
 
 const solidOrange: CSSProperties = {
@@ -1073,11 +1103,11 @@ const roundNav: CSSProperties = {
 };
 
 const iconBtn: CSSProperties = {
-  width: 28,
-  height: 28,
-  border: "1px solid #ddd",
-  background: "white",
+  width: "var(--bb-ctl-h)",
+  height: "var(--bb-ctl-h)",
+  border: "1px solid var(--bb-border-control)",
+  backgroundColor: "var(--bb-surface)",
   cursor: "pointer",
-  borderRadius: 3,
-  fontSize: 10,
+  borderRadius: "var(--bb-radius-s)",
+  fontSize: 12,
 };

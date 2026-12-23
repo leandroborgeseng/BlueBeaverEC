@@ -35,7 +35,7 @@ export function PadraoConsulta({ padrao }: { padrao: PadraoGrade }) {
   const c = padrao.certificado;
   return (
     <div className="bb-screen" data-testid="padrao-consulta">
-      <h2 style={{ margin: "8px 12px", fontSize: 18 }}>
+      <h2 style={{ margin: "8px 12px", fontSize: 16 }}>
         {padrao.nome} <span style={{ fontWeight: 500 }}>NS {padrao.nSerie}</span>
       </h2>
       <dl style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: "4px 12px", margin: "0 12px 12px", fontSize: 14 }}>
