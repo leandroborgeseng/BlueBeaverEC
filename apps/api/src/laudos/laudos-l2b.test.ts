@@ -19,7 +19,7 @@ import {
   calcularPontoGum,
 } from "./laudo-medicoes";
 import { MSG_PARECER, MSG_MOTIVO_DEVOLVER } from "./laudo-ciclo";
-import { buildCertificadoLaudoPdf } from "./certificado-laudo-pdf";
+import { buildCertificadoLaudoPdf, formatarMemoriaCalculo } from "./certificado-laudo-pdf";
 
 describe("L2b — RN-L46..49 ganchos do plano", () => {
   it("RN-L47: laudo fluxo novo só conta se APROVADO na análise", () => {
@@ -184,6 +184,29 @@ describe("L2b — mensagens PT e PDF", () => {
     assert.match(src, new RegExp(MSG_PARECER.replace(".", "\\.")));
   });
 
+  it("memória de cálculo é legível em PT e sem JSON", () => {
+    const linha = formatarMemoriaCalculo({
+      titulo: "Ponto 37 °C",
+      unidade: "°C",
+      vn: 37,
+      leituras: [36.98, 37.01, 36.99],
+      media: 36.997,
+      desvioPadrao: 0.015,
+      uA: 0.009,
+      uResolucao: 0.003,
+      uc: 0.009,
+      fatorK: 4.53,
+      uk: 0.042,
+      memoria: { n: 3, k: 4.53, s: 0.015, zonaIncerteza: false },
+    });
+    assert.match(linha, /Ponto 37 °C — /);
+    assert.match(linha, /n = 3/);
+    assert.match(linha, /Média = 36,997/);
+    assert.match(linha, /Uk = 0,042/);
+    assert.equal(linha.includes("{"), false);
+    assert.equal(linha.includes("JSON"), false);
+  });
+
   it("PDF do certificado existe e gera buffer com selo", async () => {
     assert.equal(existsSync(resolve(__dirname, "certificado-laudo-pdf.ts")), true);
     const pdf = await buildCertificadoLaudoPdf({
@@ -206,13 +229,28 @@ describe("L2b — mensagens PT e PDF", () => {
           vn: 37,
           leituras: [36.95, 36.9, 37],
           media: 36.95,
+          desvioPadrao: 0.05,
+          uA: 0.01,
+          uResolucao: 0.003,
+          uc: 0.02,
+          fatorK: 2,
           uk: 0.163,
           conformidade: "CONFORME",
+          memoria: { n: 3, k: 2, s: 0.05, t: 4.3 },
         },
       ],
     }, { incluirCalculos: true });
     assert.ok(Buffer.isBuffer(pdf));
     assert.ok(pdf.length > 500);
     assert.equal(pdf.subarray(0, 4).toString(), "%PDF");
+    // Sem JSON cru no stream do PDF (texto comprimido ainda pode ter `{` em fontes; checa a string montada).
+    const mem = formatarMemoriaCalculo({
+      titulo: "37 °C",
+      leituras: [36.95, 36.9, 37],
+      media: 36.95,
+      uk: 0.163,
+      memoria: { n: 3, k: 2, s: 0.05 },
+    });
+    assert.equal(/[{}]/.test(mem), false);
   });
 });

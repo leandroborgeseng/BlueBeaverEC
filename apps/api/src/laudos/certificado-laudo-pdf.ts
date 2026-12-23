@@ -10,6 +10,28 @@ export type CertificadoLaudoPdfOpts = {
   incluirAssinaturaDigital?: boolean;
 };
 
+export type MedicaoPdfLinha = {
+  titulo?: string;
+  unidade?: string | null;
+  vn?: number | null;
+  leituras?: number[];
+  media?: number | null;
+  mediaCorrigida?: number | null;
+  desvioPadrao?: number | null;
+  fatorK?: number | null;
+  uk?: number | null;
+  uA?: number | null;
+  uResolucao?: number | null;
+  uPadrao?: number | null;
+  uc?: number | null;
+  erro?: number | null;
+  erroRelativoPct?: number | null;
+  limiteMin?: number | null;
+  limiteMax?: number | null;
+  conformidade?: string | null;
+  memoria?: Record<string, unknown> | null;
+};
+
 export type CertificadoLaudoPdfPayload = {
   instituicao: { nome: string; cnpj?: string | null; endereco?: string | null };
   numero: string;
@@ -46,33 +68,19 @@ export type CertificadoLaudoPdfPayload = {
   ocultarPadroes?: boolean;
   fraseLiberacao?: boolean;
   condicoesAmbientais?: Array<{ ponto: string; leitura: string }>;
-  medicoes?: Array<{
-    titulo?: string;
-    unidade?: string | null;
-    vn?: number | null;
-    leituras?: number[];
-    media?: number | null;
-    mediaCorrigida?: number | null;
-    desvioPadrao?: number | null;
-    fatorK?: number | null;
-    uk?: number | null;
-    uA?: number | null;
-    uResolucao?: number | null;
-    uPadrao?: number | null;
-    uc?: number | null;
-    erro?: number | null;
-    erroRelativoPct?: number | null;
-    limiteMin?: number | null;
-    limiteMax?: number | null;
-    conformidade?: string | null;
-    memoria?: Record<string, unknown> | null;
-  }>;
+  medicoes?: MedicaoPdfLinha[];
   idCurto?: string;
 };
 
 function fmt(n: number | null | undefined, casas = 3): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
+
+function num(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() && Number.isFinite(Number(v))) return Number(v);
+  return null;
 }
 
 function dataTxt(v?: string | Date | null): string {
@@ -87,6 +95,56 @@ function corSelo(selo: SeloLaudo): string {
   return "#667085";
 }
 
+/** Memória de cálculo legível (nunca JSON cru). */
+export function formatarMemoriaCalculo(m: MedicaoPdfLinha): string {
+  const mem = (m.memoria ?? {}) as Record<string, unknown>;
+  const nLeituras = Array.isArray(m.leituras) ? m.leituras.length : num(mem.n);
+  const media = m.mediaCorrigida ?? m.media ?? num(mem.media);
+  const s = m.desvioPadrao ?? num(mem.s) ?? num(mem.desvioPadrao);
+  const uA = m.uA ?? num(mem.uA);
+  const uRes = m.uResolucao ?? num(mem.uResolucao);
+  const uEq =
+    num(mem.uEquipamento) ??
+    (uA != null || uRes != null
+      ? Math.sqrt((uA ?? 0) ** 2 + (uRes ?? 0) ** 2)
+      : null);
+  const uc = m.uc ?? num(mem.uc);
+  const k = m.fatorK ?? num(mem.k) ?? num(mem.fatorK);
+  const uk = m.uk ?? num(mem.uk);
+  const rotuloVn =
+    m.vn != null ? `${fmt(m.vn, m.vn % 1 === 0 ? 0 : 1)}${m.unidade ? ` ${m.unidade}` : ""}` : null;
+  const tituloLimpo = m.titulo?.trim() ?? "";
+  let ponto: string;
+  if (/^ponto\b/i.test(tituloLimpo)) {
+    ponto = tituloLimpo;
+  } else if (rotuloVn) {
+    ponto = `Ponto ${rotuloVn}`;
+  } else if (tituloLimpo) {
+    ponto = `Ponto ${tituloLimpo}${m.unidade ? ` ${m.unidade}` : ""}`;
+  } else {
+    ponto = "Ponto";
+  }
+
+  const partes: string[] = [];
+  if (nLeituras != null) partes.push(`n = ${nLeituras}`);
+  if (media != null) partes.push(`Média = ${fmt(media)}`);
+  if (s != null) partes.push(`s = ${fmt(s)}`);
+  if (uEq != null) partes.push(`Uequip = ${fmt(uEq)}`);
+  if (m.uPadrao != null || num(mem.uPadrao) != null) {
+    partes.push(`Ucal = ${fmt(m.uPadrao ?? num(mem.uPadrao))}`);
+  }
+  if (uc != null) partes.push(`Uc = ${fmt(uc)}`);
+  if (k != null) partes.push(`k = ${fmt(k, 2)}`);
+  if (uk != null) partes.push(`Uk = ${fmt(uk)}`);
+  if (mem.zonaIncerteza === true) partes.push("zona de incerteza = NÃO CONFORME");
+
+  const avisos = Array.isArray(mem.avisos)
+    ? (mem.avisos as unknown[]).filter((a): a is string => typeof a === "string" && a.trim().length > 0)
+    : [];
+  const base = `${ponto} — ${partes.length ? partes.join(", ") : "sem componentes numéricos"}`;
+  return avisos.length ? `${base}; ${avisos.join("; ")}` : base;
+}
+
 export function buildCertificadoLaudoPdf(
   payload: CertificadoLaudoPdfPayload,
   opts: CertificadoLaudoPdfOpts = {},
@@ -96,181 +154,204 @@ export function buildCertificadoLaudoPdf(
   const rev = payload.revisaoNumero && payload.revisaoNumero > 0 ? ` · Rev. ${payload.revisaoNumero}` : "";
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true });
+    const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true, autoFirstPage: true });
     const chunks: Buffer[] = [];
     doc.on("data", (c) => chunks.push(c as Buffer));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    const titulo = payload.titulo?.trim() || "CERTIFICADO DE CALIBRAÇÃO";
-    doc.fontSize(11).fillColor("#101828").text(payload.instituicao.nome, { continued: false });
-    doc.fontSize(9).fillColor("#667085").text(payload.instituicao.cnpj ? `CNPJ ${payload.instituicao.cnpj}` : "");
-    doc.moveDown(0.4);
-    doc.fontSize(14).fillColor("#101828").text(titulo, { align: "center" });
-    doc.fontSize(11).text(`Nº ${payload.numero}${rev}`, { align: "center" });
-    doc.moveDown(0.3);
+    const left = doc.page.margins.left;
+    const right = doc.page.margins.right;
+    const contentWidth = doc.page.width - left - right;
 
-    // Selo
+    const write = (str: string, style: PDFKit.Mixins.TextOptions & { size?: number; color?: string } = {}) => {
+      const { size, color, ...rest } = style;
+      if (size != null) doc.fontSize(size);
+      if (color != null) doc.fillColor(color);
+      doc.x = left;
+      doc.text(str, left, doc.y, { width: contentWidth, ...rest });
+    };
+
+    const titulo = payload.titulo?.trim() || "CERTIFICADO DE CALIBRAÇÃO";
+    write(payload.instituicao.nome, { size: 11, color: "#101828" });
+    write(payload.instituicao.cnpj ? `CNPJ ${payload.instituicao.cnpj}` : "", { size: 9, color: "#667085" });
+    doc.moveDown(0.4);
+    write(titulo, { size: 14, color: "#101828", align: "center" });
+    write(`Nº ${payload.numero}${rev}`, { size: 11, color: "#101828", align: "center" });
+
+    // Selo rotacionado: save/restore + reposiciona o cursor na margem esquerda.
+    const yAposTitulo = doc.y + 8;
     doc.save();
     doc.rotate(-18, { origin: [480, 90] });
-    doc.fontSize(16).fillColor(corSelo(selo)).text(texto, 400, 70, { width: 160, align: "center" });
+    doc.fontSize(16).fillColor(corSelo(selo)).text(texto, 400, 70, { width: 160, align: "center", lineBreak: false });
     doc.restore();
+    doc.x = left;
+    doc.y = yAposTitulo;
     doc.fillColor("#101828");
 
     if (selo === "RASCUNHO") {
+      const yAntes = doc.y;
       doc.save();
       doc.opacity(0.12);
-      doc.fontSize(64).fillColor("#667085").text("RASCUNHO", 80, 320, { align: "center", width: 430 });
+      doc.fontSize(64).fillColor("#667085").text("RASCUNHO", left, 320, {
+        align: "center",
+        width: contentWidth,
+        lineBreak: false,
+      });
       doc.restore();
       doc.opacity(1);
+      doc.x = left;
+      doc.y = yAntes;
     }
 
-    doc.moveDown(0.6);
-    doc.fontSize(10).fillColor("#101828").text("Cliente", { underline: true });
-    doc.fontSize(9).fillColor("#344054")
-      .text(`Nome: ${payload.instituicao.nome}`)
-      .text(`CNPJ: ${payload.instituicao.cnpj ?? "—"}`)
-      .text(`Endereço: ${payload.instituicao.endereco ?? "—"}`);
     doc.moveDown(0.4);
+    write("Cliente", { size: 10, color: "#101828", underline: true });
+    write(`Nome: ${payload.instituicao.nome}`, { size: 9, color: "#344054" });
+    write(`CNPJ: ${payload.instituicao.cnpj ?? "—"}`, { size: 9, color: "#344054" });
+    write(`Endereço: ${payload.instituicao.endereco ?? "—"}`, { size: 9, color: "#344054" });
+    doc.moveDown(0.35);
 
-    doc.fontSize(10).fillColor("#101828").text("Equipamento", { underline: true });
+    write("Equipamento", { size: 10, color: "#101828", underline: true });
     const eq = payload.equipamento;
-    doc.fontSize(9).fillColor("#344054")
-      .text(`Descrição: ${eq.nome}`)
-      .text(`Marca: ${eq.fabricante ?? "—"}  ·  Modelo: ${eq.modelo ?? "—"}`)
-      .text(`Série: ${eq.nSerie ?? "—"}  ·  Patrimônio: ${eq.patrimonio ?? "—"}  ·  TAG: ${eq.tag}`)
-      .text(`Localização: ${eq.setor ?? "—"}`)
-      .text(
-        `Procedimento: ${payload.procedimento?.codigo ?? payload.procedimento?.nome ?? "—"}${
-          payload.procedimento?.versao != null ? ` v${payload.procedimento.versao}` : ""
-        }`,
-      );
-    doc.moveDown(0.4);
+    write(`Descrição: ${eq.nome}`, { size: 9, color: "#344054" });
+    write(`Marca: ${eq.fabricante ?? "—"}  ·  Modelo: ${eq.modelo ?? "—"}`, { size: 9, color: "#344054" });
+    write(
+      `Série: ${eq.nSerie ?? "—"}  ·  Patrimônio: ${eq.patrimonio ?? "—"}  ·  TAG: ${eq.tag}`,
+      { size: 9, color: "#344054" },
+    );
+    write(`Localização: ${eq.setor ?? "—"}`, { size: 9, color: "#344054" });
+    write(
+      `Procedimento: ${payload.procedimento?.codigo ?? payload.procedimento?.nome ?? "—"}${
+        payload.procedimento?.versao != null ? ` v${payload.procedimento.versao}` : ""
+      }`,
+      { size: 9, color: "#344054" },
+    );
+    doc.moveDown(0.35);
 
     if (!payload.ocultarPadroes) {
-      doc.fontSize(10).fillColor("#101828").text("Padrões Utilizados", { underline: true });
-      doc.fontSize(8).fillColor("#344054");
+      write("Padrões Utilizados", { size: 10, color: "#101828", underline: true });
       for (const p of payload.padroes ?? []) {
-        doc.text(
+        write(
           `${p.nome} · NS ${p.nSerie ?? "—"} · Cert. ${p.certificadoNumero ?? "—"} · Em. ${dataTxt(p.dataEmissao)} · Val. ${dataTxt(p.dataValidade)}${
             p.rastreabilidade ? ` · ${p.rastreabilidade}` : ""
           }`,
+          { size: 8, color: "#344054" },
         );
       }
-      if (!(payload.padroes ?? []).length) doc.text("—");
-      doc.moveDown(0.4);
+      if (!(payload.padroes ?? []).length) write("—", { size: 8, color: "#344054" });
+      doc.moveDown(0.35);
     }
 
     if (selo === "APROVADO" && payload.fraseLiberacao !== false) {
-      doc.fontSize(9).fillColor("#101828").text(
+      write(
         "Conclusão: o equipamento encontra-se conforme os critérios do procedimento e liberado para uso.",
+        { size: 9, color: "#101828" },
       );
-      doc.moveDown(0.3);
+      doc.moveDown(0.25);
     }
 
-    doc.fontSize(9).fillColor("#344054")
-      .text(`Data de execução: ${dataTxt(payload.dataExecucao)}`)
-      .text(`Validade: ${dataTxt(payload.validadeAte)}`);
+    write(`Data de execução: ${dataTxt(payload.dataExecucao)}`, { size: 9, color: "#344054" });
+    write(`Validade: ${dataTxt(payload.validadeAte)}`, { size: 9, color: "#344054" });
     if (payload.analisadoPorNome) {
-      doc.text(`Análise: ${payload.analisadoPorNome} em ${dataTxt(payload.analisadoEm)}`);
+      write(`Análise: ${payload.analisadoPorNome} em ${dataTxt(payload.analisadoEm)}`, {
+        size: 9,
+        color: "#344054",
+      });
     }
-    doc.moveDown(0.5);
+    doc.moveDown(0.4);
 
     if (payload.condicoesAmbientais?.length) {
-      doc.fontSize(10).fillColor("#101828").text("Condições Ambientais", { underline: true });
-      doc.fontSize(8).fillColor("#344054");
-      for (const c of payload.condicoesAmbientais) doc.text(`${c.ponto}: ${c.leitura}`);
-      doc.moveDown(0.3);
+      write("Condições Ambientais", { size: 10, color: "#101828", underline: true });
+      for (const c of payload.condicoesAmbientais) {
+        write(`${c.ponto}: ${c.leitura}`, { size: 8, color: "#344054" });
+      }
+      doc.moveDown(0.25);
     }
 
     const meds = payload.medicoes ?? [];
     if (meds.length) {
-      doc.fontSize(10).fillColor("#101828").text("Leituras / Calibração", { underline: true });
-      doc.fontSize(8).fillColor("#344054");
+      write("Leituras / Calibração", { size: 10, color: "#101828", underline: true });
       for (const m of meds) {
         const leit = (m.leituras ?? []).map((x) => fmt(x)).join("; ");
-        doc.text(
+        write(
           `${m.titulo ?? "Ponto"} · VN ${fmt(m.vn)} ${m.unidade ?? ""} · L: ${leit || "—"} · Média ${fmt(m.media)} · s ${fmt(m.desvioPadrao)} · k ${fmt(m.fatorK, 2)} · Uk ${fmt(m.uk)}`,
+          { size: 8, color: "#344054" },
         );
       }
-      doc.moveDown(0.3);
+      doc.moveDown(0.25);
 
-      doc.fontSize(10).fillColor("#101828").text("Resultados", { underline: true });
-      doc.fontSize(8).fillColor("#344054");
+      write("Resultados", { size: 10, color: "#101828", underline: true });
       for (const m of meds) {
         const uEq = Math.sqrt((m.uA ?? 0) ** 2 + (m.uResolucao ?? 0) ** 2);
-        doc.text(
+        write(
           `${m.titulo ?? "Ponto"} · Uequip ${fmt(uEq)} · Ucal ${fmt(m.uPadrao)} · Uc ${fmt(m.uc)} · k ${fmt(m.fatorK, 2)} · Uk ${fmt(m.uk)} · Erro ${fmt(m.erro)} (${fmt(m.erroRelativoPct, 2)} %)`,
+          { size: 8, color: "#344054" },
         );
       }
-      doc.moveDown(0.3);
+      doc.moveDown(0.25);
 
-      doc.fontSize(10).fillColor("#101828").text("Análise de Conformidade", { underline: true });
-      doc.fontSize(8).fillColor("#344054");
+      write("Análise de Conformidade", { size: 10, color: "#101828", underline: true });
       for (const m of meds) {
         const media = m.mediaCorrigida ?? m.media;
         const uk = m.uk ?? 0;
         const lo = media != null ? media - uk : null;
         const hi = media != null ? media + uk : null;
-        doc.fillColor(m.conformidade === "NAO_CONFORME" ? "#b42318" : "#101828");
-        doc.text(
+        write(
           `VN ${fmt(m.vn)} · Média ${fmt(media)} · Uk ${fmt(m.uk)} · [${fmt(lo)}; ${fmt(hi)}] · Min ${fmt(m.limiteMin)} · Max ${fmt(m.limiteMax)} · ${m.conformidade ?? "—"}`,
+          { size: 8, color: m.conformidade === "NAO_CONFORME" ? "#b42318" : "#101828" },
         );
       }
-      doc.fillColor("#101828");
-      doc.moveDown(0.3);
+      doc.moveDown(0.25);
 
       if (opts.incluirCalculos) {
-        doc.fontSize(10).fillColor("#101828").text("Memória de cálculo", { underline: true });
-        doc.fontSize(7).fillColor("#475467");
+        write("Memória de cálculo", { size: 10, color: "#101828", underline: true });
         for (const m of meds) {
-          if (!m.memoria) continue;
-          const mem = m.memoria as Record<string, unknown>;
-          const partes: string[] = [];
-          if (mem.uA != null) partes.push(`uA ${fmt(Number(mem.uA))}`);
-          if (m.uPadrao != null) partes.push(`uPadrao ${fmt(m.uPadrao)}`);
-          if (m.uResolucao != null) partes.push(`uRes ${fmt(m.uResolucao)}`);
-          if (m.uc != null) partes.push(`uc ${fmt(m.uc)}`);
-          if (m.fatorK != null) partes.push(`k ${fmt(m.fatorK, 2)}`);
-          if (m.uk != null) partes.push(`Uk ${fmt(m.uk)}`);
-          if (mem.zonaIncerteza) partes.push("zona de incerteza = NÃO CONFORME");
-          const avisos = Array.isArray(mem.avisos) ? (mem.avisos as string[]).filter(Boolean) : [];
-          doc.text(`${m.titulo ?? "Ponto"}: ${partes.join(" · ") || "—"}${avisos.length ? ` · ${avisos.join("; ")}` : ""}`);
+          write(formatarMemoriaCalculo(m), { size: 8, color: "#475467" });
         }
-        doc.moveDown(0.3);
+        doc.moveDown(0.25);
       }
     }
 
-    doc.moveDown(0.6);
-    doc.fontSize(9).fillColor("#101828");
-    doc.text(`Técnico executor: ${payload.tecnicoNome ?? "—"}`);
-    doc.text(
+    doc.moveDown(0.5);
+    write(`Técnico executor: ${payload.tecnicoNome ?? "—"}`, { size: 9, color: "#101828" });
+    write(
       `Responsável técnico: ${payload.responsavelTecnico?.nome ?? "—"}${
         payload.responsavelTecnico?.registro ? ` (CREA ${payload.responsavelTecnico.registro})` : ""
       }`,
+      { size: 9, color: "#101828" },
     );
-    doc.text(`Aprovação final: ${payload.analisadoPorNome ?? "—"} · ${dataTxt(payload.analisadoEm)}`);
+    write(`Aprovação final: ${payload.analisadoPorNome ?? "—"} · ${dataTxt(payload.analisadoEm)}`, {
+      size: 9,
+      color: "#101828",
+    });
     if (opts.incluirAssinaturaDigital) {
       doc.moveDown(0.2);
-      doc.fontSize(8).fillColor("#667085").text(
+      write(
         "Identificação eletrônica de autoria. Não constitui assinatura digital certificada (ICP-Brasil).",
+        { size: 8, color: "#667085" },
       );
     }
 
-    const pages = doc.bufferedPageRange();
-    for (let i = 0; i < pages.count; i++) {
+    // Rodapé dentro da margem inferior — y abaixo de (height - margins.bottom)
+    // faz o PDFKit abrir página vazia (bug da página 2 em branco).
+    const range = doc.bufferedPageRange();
+    const footerY = doc.page.height - doc.page.margins.bottom + 16;
+    for (let i = 0; i < range.count; i++) {
       doc.switchToPage(i);
-      doc.fontSize(7).fillColor("#98a2b3").text(
-        `${payload.instituicao.nome} · Pág. ${i + 1} de ${pages.count} · ${payload.procedimento?.nome ?? ""} · ${payload.idCurto ?? payload.numero}${rev}`,
-        40,
-        doc.page.height - 30,
-        { width: doc.page.width - 80, align: "center" },
+      const bottomAntes = doc.page.margins.bottom;
+      doc.page.margins.bottom = 0;
+      doc.fontSize(7).fillColor("#98a2b3");
+      doc.text(
+        `${payload.instituicao.nome} · Pág. ${i + 1} de ${range.count} · ${payload.procedimento?.nome ?? ""} · ${payload.idCurto ?? payload.numero}${rev}`,
+        left,
+        footerY,
+        { width: contentWidth, align: "center", lineBreak: false },
       );
+      doc.page.margins.bottom = bottomAntes;
     }
 
     doc.end();
   });
 }
 
-// referência tipada para consumidores
 export type { SeloLaudo };
