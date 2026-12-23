@@ -730,8 +730,8 @@ export function LaudoEditor({
               )}
               {podeAprovar && laudo.fluxoAnalise && (laudo.statusAnalise === "APROVADO" || laudo.statusAnalise === "REPROVADO") && (
                 <>
-                  <label htmlFor="just-ret" style={{ fontSize: 13, fontWeight: 600 }}>Justificativa da retificação</label>
-                  <input id="just-ret" value={justRet} onChange={(e) => setJustRet(e.target.value)} style={fieldStyle} />
+                  <label className="bb-label" htmlFor="just-ret">Justificativa da retificação</label>
+                  <input id="just-ret" className="bb-field" value={justRet} onChange={(e) => setJustRet(e.target.value)} aria-required="true" />
                   <Btn
                     size="sm"
                     variant="secondary"

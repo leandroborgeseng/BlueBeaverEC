@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { botao, campo, rotulo } from "@/components/procedimentos/estilos";
 
 type Inst = { id: string; nome: string; nSerie: string; selecionavel?: boolean };
 type Linha = {
@@ -43,7 +42,7 @@ export function PadroesLaudo({
     ]);
     setLinhas(lista.padroes);
     setVersao(lista.versaoRegistro);
-    setInsts(todos.filter((i) => i.selecionavel !== false));
+    setInsts(todos);
   }, [laudoId]);
 
   useEffect(() => {
@@ -82,7 +81,10 @@ export function PadroesLaudo({
   }, [salvar, windowId]);
 
   function incluir() {
-    if (!instrumentoId) return;
+    if (!instrumentoId) {
+      setErro("Selecione o padrão.");
+      return;
+    }
     if (linhas.some((l) => l.instrumentoId === instrumentoId)) {
       setErro("Padrão repetido no laudo");
       return;
@@ -101,19 +103,21 @@ export function PadroesLaudo({
     setErro(null);
   }
 
+  const escolhido = insts.find((i) => i.id === instrumentoId);
+
   return (
-    <section aria-label="Padrões do laudo" style={{ display: "grid", gap: 8, marginTop: 8 }}>
-      <h3 style={{ margin: 0, fontSize: 14 }}>Padrões do laudo</h3>
-      <p style={{ margin: 0, fontSize: 12, color: "var(--bb-text-muted, oklch(0.45 0.02 250))" }}>
+    <section aria-label="Padrões do laudo" style={{ display: "grid", gap: 8, marginTop: 8, maxWidth: "100%" }}>
+      <h3 className="bb-screen-title" style={{ margin: 0 }}>Padrões do laudo</h3>
+      <p style={{ margin: 0, fontSize: 12, color: "var(--bb-text-muted)" }}>
         Cada padrão precisa de certificado vigente na data de execução. Padrão vencido bloqueia o envio.
       </p>
       {erro && (
-        <p role="alert" style={{ margin: 0, color: "var(--aion-danger, oklch(0.45 0.15 25))" }}>
+        <p role="alert" style={{ margin: 0, padding: "8px 10px", border: "1px solid var(--bb-danger)", color: "var(--bb-danger-text)", background: "var(--bb-danger-bg)" }}>
           {erro}
         </p>
       )}
-      {msg && <p style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
-      <ul style={{ margin: 0, paddingLeft: 18 }}>
+      {msg && <p style={{ margin: 0, fontSize: 13, color: "var(--bb-text)" }}>{msg}</p>}
+      <ul style={{ margin: 0, paddingLeft: 18, color: "var(--bb-text)" }}>
         {linhas.length === 0 && <li>Nenhum padrão selecionado.</li>}
         {linhas.map((l) => (
           <li key={l.instrumentoId} style={{ marginBottom: 4 }}>
@@ -123,7 +127,8 @@ export function PadroesLaudo({
             {!somenteLeitura && (
               <button
                 type="button"
-                style={{ ...botao("secundario"), marginLeft: 8, minHeight: 32 }}
+                className="bb-btn"
+                style={{ marginLeft: 8 }}
                 onClick={() => setLinhas((atual) => atual.filter((x) => x.instrumentoId !== l.instrumentoId))}
               >
                 Remover
@@ -134,33 +139,47 @@ export function PadroesLaudo({
       </ul>
       {!somenteLeitura && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
-          <div style={{ flex: "1 1 220px" }}>
-            <label htmlFor="padrao-laudo" style={rotulo}>Padrão</label>
-            <select id="padrao-laudo" value={instrumentoId} onChange={(e) => setInstrumentoId(e.target.value)} style={campo}>
+          <div className="bb-field-stack" style={{ flex: "1 1 220px" }}>
+            <label className="bb-label" htmlFor="padrao-laudo">Padrão</label>
+            <select
+              id="padrao-laudo"
+              className="bb-field"
+              value={instrumentoId}
+              aria-required="true"
+              onChange={(e) => setInstrumentoId(e.target.value)}
+            >
               <option value="">Selecione…</option>
               {insts.map((i) => (
                 <option key={i.id} value={i.id}>
-                  {i.nome} · {i.nSerie}
+                  {i.nome} · {i.nSerie}{i.selecionavel === false ? " · sem certificado vigente" : ""}
                 </option>
               ))}
             </select>
           </div>
-          <div style={{ flex: "1 1 160px" }}>
-            <label htmlFor="papel-padrao" style={rotulo}>Papel</label>
-            <select id="papel-padrao" value={papel} onChange={(e) => setPapel(e.target.value === "AMBIENTAL" ? "AMBIENTAL" : "MEDICAO")} style={campo}>
+          <div className="bb-field-stack" style={{ flex: "1 1 160px" }}>
+            <label className="bb-label" htmlFor="papel-padrao">Papel</label>
+            <select
+              id="papel-padrao"
+              className="bb-field"
+              value={papel}
+              onChange={(e) => setPapel(e.target.value === "AMBIENTAL" ? "AMBIENTAL" : "MEDICAO")}
+            >
               <option value="MEDICAO">Medição</option>
               <option value="AMBIENTAL">Ambiental</option>
             </select>
           </div>
-          <div style={{ alignSelf: "end" }}>
-            <button type="button" style={botao("secundario")} onClick={incluir}>
-              Incluir
-            </button>
-          </div>
+          <button type="button" className="bb-btn" onClick={incluir}>
+            Incluir
+          </button>
         </div>
       )}
+      {escolhido?.selecionavel === false && (
+        <p role="status" style={{ margin: 0, fontSize: 12, color: "var(--bb-text)" }}>
+          {escolhido.nome} está sem certificado vigente. Ao salvar, o laudo recusa este padrão.
+        </p>
+      )}
       {!somenteLeitura && (
-        <button type="button" style={botao("primario")} onClick={() => void salvar()}>
+        <button type="button" className="bb-btn is-primary" onClick={() => void salvar()}>
           Salvar padrões
         </button>
       )}

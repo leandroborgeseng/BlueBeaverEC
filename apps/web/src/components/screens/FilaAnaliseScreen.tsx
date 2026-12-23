@@ -6,7 +6,6 @@ import { api } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
-import { botao, campo, rotulo } from "@/components/procedimentos/estilos";
 
 const MSG_D9 = "Quem executou ou finalizou o laudo não pode aprová-lo.";
 
@@ -106,64 +105,75 @@ export default function FilaAnaliseScreen() {
           Alterar
         </button>
       </div>
-      <h1 style={{ fontSize: 18, margin: "12px 0" }}>Certificados aguardando análise</h1>
+      <h1 className="bb-screen-title">Certificados aguardando análise</h1>
       {alerta && (
-        <p role="alert" style={{ padding: 12, border: "1px solid var(--aion-danger, #b42318)", background: "oklch(0.97 0.02 25)", color: "oklch(0.32 0.12 25)" }}>
+        <p
+          role="alert"
+          style={{
+            margin: "8px 0",
+            padding: "8px 10px",
+            border: "1px solid var(--bb-danger)",
+            background: "var(--bb-danger-bg)",
+            color: "var(--bb-danger-text)",
+          }}
+        >
           {alerta}
         </p>
       )}
-      {msg && <p>{msg}</p>}
-      <table className="bb-grid-log">
-        <thead>
-          <tr>
-            <th>Número</th>
-            <th>Equipamento</th>
-            <th>Enviado</th>
-            <th>Situação</th>
-          </tr>
-        </thead>
-        <tbody>
-          {itens.length === 0 && (
+      {msg && <p style={{ color: "var(--bb-text)" }}>{msg}</p>}
+      <div style={{ overflowX: "auto", maxWidth: "100%" }}>
+        <table className="bb-grid-log">
+          <thead>
             <tr>
-              <td colSpan={4}>Nenhum laudo aguardando análise.</td>
+              <th>Número</th>
+              <th>Equipamento</th>
+              <th>Enviado</th>
+              <th>Situação</th>
             </tr>
-          )}
-          {itens.map((item) => (
-            <tr key={item.id} style={{ background: item.id === selId ? "oklch(0.95 0.02 250)" : undefined }}>
-              <td>
-                <button type="button" className="bb-tbtn" onClick={() => setSelId(item.id)} aria-pressed={item.id === selId}>
-                  {item.numero}
-                </button>
-              </td>
-              <td>{item.equipamentoTag} {item.equipamentoNome}</td>
-              <td>{quando(item.enviadoAnaliseEm)}</td>
-              <td>{item.situacao}{item.revisaoNumero ? ` · rev. ${item.revisaoNumero}` : ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {itens.length === 0 && (
+              <tr>
+                <td colSpan={4}>Nenhum laudo aguardando análise.</td>
+              </tr>
+            )}
+            {itens.map((item) => (
+              <tr key={item.id} style={{ background: item.id === selId ? "var(--bb-row-hover)" : undefined }}>
+                <td>
+                  <button type="button" className="bb-btn" onClick={() => setSelId(item.id)} aria-pressed={item.id === selId}>
+                    {item.numero}
+                  </button>
+                </td>
+                <td>{item.equipamentoTag} {item.equipamentoNome}</td>
+                <td>{quando(item.enviadoAnaliseEm)}</td>
+                <td>{item.situacao}{item.revisaoNumero ? ` · rev. ${item.revisaoNumero}` : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {sel && podeAprovar && (
         <form
           style={{ display: "grid", gap: 8, maxWidth: 560, marginTop: 12 }}
           onSubmit={(e) => e.preventDefault()}
         >
-          <div>
-            <label htmlFor="parecer-analise" style={rotulo}>Parecer</label>
-            <textarea id="parecer-analise" value={parecer} onChange={(e) => setParecer(e.target.value)} style={{ ...campo, minHeight: 72 }} />
+          <div className="bb-field-stack">
+            <label className="bb-label" htmlFor="parecer-analise">Parecer</label>
+            <textarea id="parecer-analise" className="bb-field" value={parecer} onChange={(e) => setParecer(e.target.value)} />
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" style={botao("primario")} onClick={() => void agir("aprovar", { parecer }, "Laudo aprovado")}>
+            <button type="button" className="bb-btn is-primary" onClick={() => void agir("aprovar", { parecer }, "Laudo aprovado")}>
               Aprovar
             </button>
-            <button type="button" style={botao("perigo")} onClick={() => void agir("reprovar", { parecer }, "Laudo reprovado")}>
+            <button type="button" className="bb-btn is-danger" onClick={() => void agir("reprovar", { parecer }, "Laudo reprovado")}>
               Reprovar
             </button>
           </div>
-          <div>
-            <label htmlFor="motivo-devolver" style={rotulo}>Motivo da devolução</label>
-            <textarea id="motivo-devolver" value={motivo} onChange={(e) => setMotivo(e.target.value)} style={{ ...campo, minHeight: 72 }} />
+          <div className="bb-field-stack">
+            <label className="bb-label" htmlFor="motivo-devolver">Motivo da devolução</label>
+            <textarea id="motivo-devolver" className="bb-field" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </div>
-          <button type="button" style={botao("secundario")} onClick={() => void agir("devolver", { motivo }, "Laudo devolvido")}>
+          <button type="button" className="bb-btn" onClick={() => void agir("devolver", { motivo }, "Laudo devolvido")}>
             Devolver
           </button>
         </form>

@@ -22,6 +22,8 @@ test("fila de análise no workspace: ações, F2 e padrão de 768px", () => {
   assert.match(tela, /kind: "laudo"/);
   assert.match(tela, /htmlFor="parecer-analise"/);
   assert.match(tela, /htmlFor="motivo-devolver"/);
+  assert.match(tela, /className="bb-field"/);
+  assert.match(tela, /className="bb-btn is-primary"/);
   const reg = ler("components/ws/screen-registry.tsx");
   assert.match(reg, /\/laudos\/analise": FilaAnaliseScreen/);
   const meta = ler("components/ws/route-meta.ts");
@@ -37,6 +39,8 @@ test("seleção de padrões no laudo, sem cálculo ao vivo nem PDF de selo", () 
   assert.match(painel, /Salvar padrões/);
   assert.match(painel, /htmlFor="padrao-laudo"/);
   assert.match(painel, /htmlFor="papel-padrao"/);
+  assert.match(painel, /className="bb-field"/);
+  assert.match(painel, /sem certificado vigente/);
   assert.match(painel, /bb-ws-save/);
   const editor = ler("components/shell/editors/LaudoEditor.tsx");
   assert.match(editor, /PadroesLaudo/);
