@@ -135,10 +135,12 @@ test("colaboradores 500 mantém a lista, mostra alerta e Tentar de novo recarreg
     ["/pessoas/colaboradores"],
   );
   assert.ok(document.body.textContent?.includes("TRE-ZZTESTE-01"));
+  // N17: participantes usam BbMultiSelect (não <select multiple>).
+  const trigger = document.querySelector('.bb-multiselect-trigger[aria-label="Participantes"]') as HTMLButtonElement | null;
+  assert.ok(trigger, "BbMultiSelect de participantes");
+  await userEvent.setup().click(trigger);
   const opcao = await esperar(() =>
-    [...document.querySelectorAll('select[aria-label="Participantes"] option')].find((o) =>
-      o.textContent?.includes("ZZTESTE Colaborador"),
-    ),
+    [...document.querySelectorAll(".bb-multiselect-opt")].find((o) => o.textContent?.includes("ZZTESTE Colaborador")),
   );
   assert.ok(opcao);
 });
