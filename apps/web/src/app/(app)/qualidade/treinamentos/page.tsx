@@ -52,28 +52,53 @@ export default function TreinamentosPage() {
   const [docs, setDocs] = useState<DocOpt[]>([]);
   const [pops, setPops] = useState<Pop[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [erroOpcoes, setErroOpcoes] = useState<string | null>(null);
+  const [erroColabs, setErroColabs] = useState(false);
 
-  async function load() {
-    const [list, c, e, d, p] = await Promise.all([
-      api<Treino[]>("/qualidade/treinamentos"),
-      api<Opt[]>("/cadastros/colaboradores"),
-      api<{ items: Opt[] }>("/equipamentos?pageSize=50"),
-      api<DocOpt[]>("/qualidade/documentos"),
-      api<Pop[]>("/qualidade/pops").catch(() => []),
-    ]);
-    setItems(list);
-    setColabs(c);
-    setEquips(e.items ?? []);
-    setDocs(d);
-    setPops(p);
-    if (sel) {
-      const fresh = await api<Treino>(`/qualidade/treinamentos/${sel.id}`);
-      setSel(fresh);
+  async function loadLista() {
+    try {
+      setItems(await api<Treino[]>("/qualidade/treinamentos"));
+      if (sel) setSel(await api<Treino>(`/qualidade/treinamentos/${sel.id}`));
+      setErro(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro ao carregar treinamentos.");
     }
   }
 
+  async function loadColabs() {
+    try {
+      setColabs(await api<Opt[]>("/pessoas/colaboradores"));
+      setErroColabs(false);
+    } catch {
+      setErroColabs(true);
+    }
+  }
+
+  async function loadOpcoes() {
+    const [e, d, p] = await Promise.allSettled([
+      api<{ items: Opt[] }>("/equipamentos?pageSize=50"),
+      api<DocOpt[]>("/qualidade/documentos"),
+      api<Pop[]>("/qualidade/pops"),
+    ]);
+    if (e.status === "fulfilled") setEquips(e.value.items ?? []);
+    if (d.status === "fulfilled") setDocs(d.value);
+    if (p.status === "fulfilled") setPops(p.value);
+    const falha = [e, d].find((r) => r.status === "rejected");
+    setErroOpcoes(
+      falha?.status === "rejected"
+        ? falha.reason instanceof Error
+          ? falha.reason.message
+          : "Erro ao carregar opções do formulário."
+        : null,
+    );
+  }
+
+  async function load() {
+    await Promise.all([loadLista(), loadColabs(), loadOpcoes()]);
+  }
+
   useEffect(() => {
-    void load().catch((e) => setErro(e.message));
+    void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -107,7 +132,7 @@ export default function TreinamentosPage() {
   }
 
   return (
-    <TelaWs titulo="Treinamentos" onAtualizar={() => void load().catch(() => undefined)}>
+    <TelaWs titulo="Treinamentos" onAtualizar={() => void load()}>
 
     <div>
       <PageHeader
@@ -116,6 +141,15 @@ export default function TreinamentosPage() {
       />
       <QualidadeTabs />
       {erro && <Err>{erro}</Err>}
+      {erroOpcoes && <Err>{erroOpcoes}</Err>}
+      {erroColabs && (
+        <div role="alert" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
+          <span>Não foi possível carregar os colaboradores.</span>
+          <Btn variant="secondary" onClick={() => void loadColabs()}>
+            Tentar de novo
+          </Btn>
+        </div>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.15fr", gap: 14 }}>
         <Panel title="Eventos">
