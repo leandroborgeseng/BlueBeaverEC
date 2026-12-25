@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { Btn, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
+import { useEffect, useState } from "react";
+import { FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
+import { BbConfirmDialog, BbDialog } from "@/components/ws/BbDialog";
 
 export function ConfirmModal({
   open,
@@ -36,7 +37,6 @@ export function ConfirmModal({
   const [motivo, setMotivo] = useState("");
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const id = useId();
   const temOpcoes = Boolean(justificationOptions?.length);
 
   useEffect(() => {
@@ -47,8 +47,6 @@ export function ConfirmModal({
       setBusy(false);
     }
   }, [open]);
-
-  if (!open) return null;
 
   async function submit() {
     let texto: string | undefined;
@@ -75,92 +73,107 @@ export function ConfirmModal({
     }
   }
 
-  return (
-    <div
-      role="dialog"
-      aria-modal
-      aria-labelledby={id}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 80,
-        background: "rgba(16,24,40,0.45)",
-        display: "grid",
-        placeItems: "center",
-        padding: 20,
-      }}
-      onClick={onCancel}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "min(440px, 100%)",
-          background: "white",
-          borderRadius: 10,
-          border: "1px solid oklch(0.91 0.006 255)",
-          boxShadow: "0 24px 48px -20px rgba(16,24,40,0.45)",
-          padding: 20,
-        }}
-      >
-        <h2 id={id} style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700, color: "oklch(0.18 0.015 255)" }}>
-          {title}
-        </h2>
-        {message && (
-          <p style={{ margin: "0 0 14px", fontSize: 13, color: "oklch(0.45 0.02 250)", lineHeight: 1.45 }}>
-            {message}
-          </p>
-        )}
-        {requireJustification && (
-          <div style={{ marginBottom: 14 }}>
-            <FieldLabel>{justificationLabel}</FieldLabel>
-            {temOpcoes ? (
-              <>
-                <select
-                  autoFocus
-                  value={motivo}
-                  onChange={(e) => setMotivo(e.target.value)}
-                  style={{ ...fieldStyle, marginBottom: 8 }}
-                >
-                  <option value="">Selecione…</option>
-                  {justificationOptions!.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
-                <textarea
-                  value={justificativa}
-                  onChange={(e) => setJustificativa(e.target.value)}
-                  rows={2}
-                  style={fieldStyle}
-                  placeholder="Complemento (opcional)"
-                />
-              </>
-            ) : (
-              <textarea
+  const corpo = (
+    <>
+      {message ? <p className="bb-dialog-message">{message}</p> : null}
+      {requireJustification && (
+        <div style={{ marginBottom: 14 }}>
+          <FieldLabel>{justificationLabel}</FieldLabel>
+          {temOpcoes ? (
+            <>
+              <select
                 autoFocus
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                className="bb-field"
+                style={{ ...fieldStyle, marginBottom: 8 }}
+              >
+                <option value="">Selecione…</option>
+                {justificationOptions!.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+              <textarea
                 value={justificativa}
                 onChange={(e) => setJustificativa(e.target.value)}
-                rows={3}
+                rows={2}
+                className="bb-field"
                 style={fieldStyle}
-                placeholder="Descreva o motivo…"
+                placeholder="Complemento (opcional)"
               />
-            )}
-          </div>
-        )}
-        {children}
-        {erro && (
-          <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.15 25)" }}>{erro}</div>
-        )}
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-          <Btn variant="ghost" onClick={onCancel} disabled={busy}>
-            {cancelLabel}
-          </Btn>
-          <Btn variant={danger ? "danger" : "primary"} onClick={() => void submit()} disabled={busy}>
-            {busy ? "Aguarde…" : confirmLabel}
-          </Btn>
+            </>
+          ) : (
+            <textarea
+              autoFocus
+              value={justificativa}
+              onChange={(e) => setJustificativa(e.target.value)}
+              rows={3}
+              className="bb-field"
+              style={fieldStyle}
+              placeholder="Descreva o motivo…"
+            />
+          )}
         </div>
-      </div>
-    </div>
+      )}
+      {children}
+    </>
+  );
+
+  if (!requireJustification && !children) {
+    return (
+      <BbConfirmDialog
+        open={open}
+        title={title}
+        message={message}
+        confirmLabel={confirmLabel}
+        cancelLabel={cancelLabel}
+        danger={danger}
+        busy={busy}
+        onConfirm={() => void submit()}
+        onCancel={onCancel}
+      />
+    );
+  }
+
+  if (danger) {
+    return (
+      <BbDialog
+        open={open}
+        title={title}
+        onClose={onCancel}
+        cancelLabel={cancelLabel}
+        busy={busy}
+        erro={erro}
+        riskAction={
+          <button
+            type="button"
+            className="bb-btn is-danger-outline"
+            disabled={busy}
+            onClick={() => void submit()}
+          >
+            {busy ? "Aguarde…" : confirmLabel}
+          </button>
+        }
+      >
+        {corpo}
+      </BbDialog>
+    );
+  }
+
+  return (
+    <BbDialog
+      open={open}
+      title={title}
+      onClose={onCancel}
+      cancelLabel={cancelLabel}
+      confirmLabel={confirmLabel}
+      onConfirm={() => void submit()}
+      busy={busy}
+      erro={erro}
+    >
+      {corpo}
+    </BbDialog>
   );
 }

@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import { labelStatus } from "@aion/shared";
 import { IconCheck, IconChevron } from "./icons";
 
 export const M = {
@@ -58,16 +59,7 @@ export function toneStatus(v?: string) {
 }
 
 export function statusLabel(v: string) {
-  const labels: Record<string, string> = {
-    NAO_ATRIBUIDA: "Aberta",
-    ABERTA: "Atribuída",
-    EM_ANDAMENTO: "Em atendimento",
-    AGUARDANDO: "Aguardando",
-    CONCLUIDA: "Concluída",
-    CANCELADA: "Cancelada",
-    ATRASADA: "Atrasada",
-  };
-  return labels[v] ?? v.replaceAll("_", " ");
+  return labelStatus(v);
 }
 
 export const cardStyle: CSSProperties = {

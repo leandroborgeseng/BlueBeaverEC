@@ -73,6 +73,10 @@ export function BbDate({
   "aria-label"?: string;
   "aria-required"?: boolean;
   className?: string;
+  /**
+   * N15: só largura/flex no contêiner. Borda, fundo, raio e altura ficam no campo interno.
+   * Propriedades de borda/fundo/altura no `style` são ignoradas no wrapper.
+   */
   style?: CSSProperties;
 }) {
   const controlado = value !== undefined;
@@ -116,8 +120,27 @@ export function BbDate({
 
   const placeholder = mode === "month" ? "MM/AAAA" : "DD/MM/AAAA";
 
+  // N15: contêiner aceita apenas dimensões de layout.
+  const wrapStyle: CSSProperties | undefined = style
+    ? {
+        width: style.width,
+        minWidth: style.minWidth,
+        maxWidth: style.maxWidth,
+        flex: style.flex,
+        flexGrow: style.flexGrow,
+        flexShrink: style.flexShrink,
+        flexBasis: style.flexBasis,
+        alignSelf: style.alignSelf,
+        margin: style.margin,
+        marginTop: style.marginTop,
+        marginRight: style.marginRight,
+        marginBottom: style.marginBottom,
+        marginLeft: style.marginLeft,
+      }
+    : undefined;
+
   return (
-    <span className={`bb-date${mode === "month" ? " is-month" : ""}`} style={style}>
+    <span className={`bb-date${mode === "month" ? " is-month" : ""}`} style={wrapStyle}>
       <input
         id={id}
         className={`bb-field bb-date-input${className ? ` ${className}` : ""}`}
