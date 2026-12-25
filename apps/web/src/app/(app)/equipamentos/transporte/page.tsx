@@ -15,6 +15,7 @@ import {
   td,
   zebraRow,
 } from "@/components/equipamentos/eq-win-ui";
+import { BbEmptyState } from "@/components/ws/BbEmptyState";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 
 interface Lookup {
@@ -234,7 +235,15 @@ export default function TransportePage() {
         ))}
       </ZebraTable>
       {items.length === 0 && !erro && (
-        <div style={{ padding: 24, color: "#777", fontSize: 13 }}>Nenhuma movimentação encontrada.</div>
+        <BbEmptyState
+          title="Nenhuma movimentação encontrada"
+          description="Ajuste os filtros ou registre uma nova transferência, empréstimo ou assistência."
+          action={
+            <button type="button" className="bb-btn is-primary" onClick={() => setNovo(true)}>
+              Nova movimentação
+            </button>
+          }
+        />
       )}
 
       {novo && (

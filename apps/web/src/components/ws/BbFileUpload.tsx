@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ChangeEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 
 /**
  * Anexo padronizado (N27): botão em português, nome do arquivo, remover;
@@ -8,6 +8,7 @@ import { useId, useRef, type ChangeEvent, type ReactNode } from "react";
  */
 export function BbFileUpload({
   id,
+  name,
   accept,
   multiple,
   files,
@@ -19,13 +20,15 @@ export function BbFileUpload({
   hint,
 }: {
   id?: string;
+  /** Nome do input para FormData (formulários legados). */
+  name?: string;
   accept?: string;
   multiple?: boolean;
   /** Lista controlada (múltiplos). */
   files?: File[];
   /** Arquivo único controlado. */
   file?: File | null;
-  onChange: (files: FileList | null) => void;
+  onChange?: (files: FileList | null) => void;
   onClear?: () => void;
   disabled?: boolean;
   /** Rótulo do botão; default conforme multiple. */
@@ -38,17 +41,21 @@ export function BbFileUpload({
   const btnLabel =
     label ?? (multiple ? "Selecionar arquivos" : "Selecionar arquivo");
 
+  const [internos, setInternos] = useState<File[]>([]);
   const selecionados: File[] =
-    files ?? (file ? [file] : []);
+    files ?? (file ? [file] : internos);
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    onChange(e.target.files);
+    const list = e.target.files;
+    setInternos(list ? Array.from(list) : []);
+    onChange?.(list);
   }
 
   function limpar() {
     if (inputRef.current) inputRef.current.value = "";
+    setInternos([]);
     onClear?.();
-    onChange(null);
+    onChange?.(null);
   }
 
   return (
@@ -56,6 +63,7 @@ export function BbFileUpload({
       <input
         ref={inputRef}
         id={inputId}
+        name={name}
         type="file"
         className="sr-only"
         accept={accept}
@@ -86,7 +94,7 @@ export function BbFileUpload({
         ) : (
           <span className="bb-file-upload-placeholder">Nenhum arquivo selecionado</span>
         )}
-        {selecionados.length > 0 && onClear !== undefined ? (
+        {selecionados.length > 0 ? (
           <button
             type="button"
             className="bb-btn"

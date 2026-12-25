@@ -7,6 +7,7 @@ import { labelStatusOS } from "@/lib/os-ui";
 import { EstadoDados, TelaWs, contagemOuTraco, estadoDe } from "@/components/ws/tela";
 import {
   Badge,
+  Btn,
   DataTable,
   FieldLabel,
   PageHeader,
@@ -87,6 +88,11 @@ export default function PortalOsAbertasPage() {
         onRetry={carregar}
         textoErro="Não foi possível carregar suas solicitações."
         textoVazio={termo ? "Nenhuma solicitação para essa busca." : "Você ainda não abriu nenhum chamado."}
+        acaoVazio={
+          <Btn variant="primary" href="/portal/abrir-solicitacao">
+            Abrir chamado
+          </Btn>
+        }
       >
       <DataTable>
         <thead>

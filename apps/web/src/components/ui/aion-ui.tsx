@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { BbEmptyState } from "@/components/ws/BbEmptyState";
 import { BbPageHeader } from "@/components/ws/BbPageHeader";
 import { StatusPill } from "@/components/ws/StatusPill";
+
+export { BbEmptyState } from "@/components/ws/BbEmptyState";
 
 /** Cabeçalho único (N13) — delega a BbPageHeader. */
 export function PageHeader({
@@ -332,12 +335,7 @@ export function FieldLabel({
 }
 
 export function EstadoVazio({ texto, acao }: { texto: string; acao?: ReactNode }) {
-  return (
-    <div className="bb-empty" role="status">
-      <p>{texto}</p>
-      {acao}
-    </div>
-  );
+  return <BbEmptyState title={texto} action={acao} />;
 }
 
 export function FilterBar({ children }: { children: ReactNode }) {

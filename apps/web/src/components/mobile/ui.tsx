@@ -277,20 +277,9 @@ export function EmptyState({
         textAlign: "center",
         padding: "28px 18px",
       }}
+      role="status"
+      data-bb-empty="true"
     >
-      <div
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
-          background: "oklch(0.96 0.01 255)",
-          margin: "0 auto 12px",
-          display: "grid",
-          placeItems: "center",
-        }}
-      >
-        <IconCheck size={18} color={M.muted} stroke={2} />
-      </div>
       <div style={{ fontWeight: 800, fontSize: 14.5, color: M.title }}>{title}</div>
       {hint && (
         <div style={{ fontSize: 13, color: M.muted, marginTop: 6, lineHeight: 1.4 }}>{hint}</div>

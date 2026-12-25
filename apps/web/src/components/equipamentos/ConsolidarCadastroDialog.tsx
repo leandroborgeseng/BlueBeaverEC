@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { Overlay, WinForm } from "@/components/os/os-win-ui";
+import { BbEmptyState } from "@/components/ws/BbEmptyState";
 import {
   FItem,
   FRow,
@@ -292,9 +293,15 @@ export function ConsolidarCadastroDialog({
             </ZebraTable>
           )}
           {modo === "sugestoes" && grupos.length === 0 && (
-            <div style={{ padding: 16, fontSize: 13, color: "var(--bb-text-muted)" }}>
-              Nenhum nome parecido. Use “Mesclar na mão”.
-            </div>
+            <BbEmptyState
+              title="Nenhum nome parecido encontrado"
+              description="Não há sugestões automáticas agora. Use “Mesclar na mão” para escolher origem e destino."
+              action={
+                <button type="button" className="bb-btn" onClick={() => setModo("manual")}>
+                  Mesclar na mão
+                </button>
+              }
+            />
           )}
           {(modo === "manual" || grupoSel) && (
             <>

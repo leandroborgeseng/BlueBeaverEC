@@ -64,7 +64,10 @@ export default function MobileCronogramaPage() {
       {loading ? (
         <Skeleton rows={4} />
       ) : filtered.length === 0 ? (
-        <EmptyState title="Nada no cronograma" hint="Quando houver preventiva, calibração, TSE ou qualificação no seu setor, ela aparece aqui." />
+        <EmptyState
+          title="Nada no cronograma neste período"
+          hint="Quando houver preventiva, calibração, TSE ou qualificação no seu setor no período atual, ela aparece aqui."
+        />
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
           {filtered.map((row) => (

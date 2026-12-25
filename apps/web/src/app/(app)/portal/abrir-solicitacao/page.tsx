@@ -15,6 +15,7 @@ import {
   Surface,
   fieldStyle,
 } from "@/components/ui/aion-ui";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 
 interface Setor {
   id: string;
@@ -274,16 +275,13 @@ export default function AbrirSolicitacaoPage() {
           </div>
           <div>
             <FieldLabel>Fotos (opcional)</FieldLabel>
-            <input
-              aria-label="Fotos"
-              type="file"
-              accept="image/*,application/pdf"
+            <BbFileUpload
               multiple
-              onChange={(e) => void filesToAnexos(e.target.files).then(setAnexos)}
+              accept="image/*,application/pdf"
+              onChange={(list) => void filesToAnexos(list).then(setAnexos)}
+              onClear={() => setAnexos([])}
+              hint={anexos.length > 0 ? `${anexos.length} arquivo(s) prontos` : undefined}
             />
-            {anexos.length > 0 && (
-              <div style={{ marginTop: 6, fontSize: 12 }}>{anexos.length} arquivo(s) prontos</div>
-            )}
           </div>
           <Btn type="submit" disabled={busy}>
             {busy ? "Enviando…" : "Abrir chamado"}

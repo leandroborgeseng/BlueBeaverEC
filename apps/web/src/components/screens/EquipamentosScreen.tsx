@@ -9,6 +9,7 @@ import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { formatDataBr, gridMove, matchShortcut, parseDataBr } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import { ErroCarga, contagemOuTraco, estadoDe } from "@/components/ws/tela";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
@@ -886,12 +887,14 @@ export default function EquipamentosScreen() {
               Baixe o modelo, gere a prévia e confira erros por linha. TAG existente não é sobrescrita. TAG vazia gera
               HEF-NNNN.
             </p>
-            <input
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-              style={{ marginBottom: 10, fontSize: 12 }}
-            />
+            <div style={{ marginBottom: 10 }}>
+              <BbFileUpload
+                accept=".csv,.xlsx,.xls"
+                file={importFile}
+                onChange={(list) => setImportFile(list?.[0] ?? null)}
+                onClear={() => setImportFile(null)}
+              />
+            </div>
             <textarea
               value={importCsv}
               onChange={(e) => setImportCsv(e.target.value)}

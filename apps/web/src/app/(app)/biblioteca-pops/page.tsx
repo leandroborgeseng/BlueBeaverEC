@@ -7,7 +7,7 @@ import {
   Badge,
   Btn,
   DataTable,
-  Empty,
+  BbEmptyState,
   Err,
   FieldLabel,
   FilterBar,
@@ -166,7 +166,15 @@ export default function BibliotecaPopsPage() {
       </FilterBar>
 
       {filtered.length === 0 ? (
-        <Empty text="Nenhum POP encontrado. Aguarde o import no boot da API." />
+        <BbEmptyState
+          title="Nenhum POP encontrado"
+          description="Ajuste a busca ou aguarde o import da biblioteca no boot da API."
+          action={
+            <Btn variant="secondary" size="sm" onClick={() => window.location.reload()}>
+              Atualizar lista
+            </Btn>
+          }
+        />
       ) : (
         <DataTable>
           <thead>
@@ -217,7 +225,16 @@ export default function BibliotecaPopsPage() {
                       </Btn>
                     </>
                   ) : (
-                    <span style={{ fontSize: 12, color: "oklch(0.55 0.02 250)" }}>Sem arquivo</span>
+                    <span style={{ fontSize: 12, color: "oklch(0.55 0.02 250)" }}>
+                      Sem arquivo —{" "}
+                      <Btn
+                        variant="ghost"
+                        size="sm"
+                        href={`/qualidade/documentos?q=${encodeURIComponent(p.codigo)}`}
+                      >
+                        Anexar em Documentos
+                      </Btn>
+                    </span>
                   )}
                 </td>
               </tr>

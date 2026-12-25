@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import { StatusPill } from "@/components/ws/StatusPill";
 
 type Doc = {
@@ -111,7 +112,7 @@ export default function DocumentosPage() {
     e.preventDefault();
     if (!sel) return;
     const fd = new FormData(e.currentTarget);
-    const f = fd.get("arquivo") as File | null;
+    const f = file;
     await api(`/qualidade/documentos/${sel.id}/versoes`, {
       method: "POST",
       body: JSON.stringify({
@@ -123,6 +124,7 @@ export default function DocumentosPage() {
       }),
     });
     e.currentTarget.reset();
+    setFile(null);
     await abrir(sel.id);
   }
 
@@ -177,7 +179,13 @@ export default function DocumentosPage() {
               <FieldLabel htmlFor="doc-versao-inicial">Versão inicial</FieldLabel>
               <input id="doc-versao-inicial" name="versao" placeholder="Ex.: 1.0" style={fieldStyle} />
               <FieldLabel htmlFor="doc-arquivo-novo">Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
-              <input id="doc-arquivo-novo" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <BbFileUpload
+                id="doc-arquivo-novo"
+                accept="application/pdf,image/*"
+                file={file}
+                onChange={(list) => setFile(list?.[0] ?? null)}
+                onClear={() => setFile(null)}
+              />
               <Btn type="submit">Criar rascunho</Btn>
             </form>
           )}
@@ -270,7 +278,13 @@ export default function DocumentosPage() {
                   <FieldLabel htmlFor="doc-versao-nova">Nova versão (rascunho)</FieldLabel>
                   <input id="doc-versao-nova" name="versao" required placeholder="Ex.: 1.1" style={fieldStyle} />
                   <FieldLabel htmlFor="doc-arquivo-versao">Arquivo da versão</FieldLabel>
-                  <input id="doc-arquivo-versao" type="file" name="arquivo" accept="application/pdf,image/*" />
+                  <BbFileUpload
+                    id="doc-arquivo-versao"
+                    accept="application/pdf,image/*"
+                    file={file}
+                    onChange={(list) => setFile(list?.[0] ?? null)}
+                    onClear={() => setFile(null)}
+                  />
                   <Btn type="submit" variant="secondary">
                     Registrar versão
                   </Btn>

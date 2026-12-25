@@ -7,6 +7,7 @@ import { api, downloadApi } from "@/lib/api";
 import { filesToAnexos } from "@/lib/os-ui";
 import { LABEL_STATUS_ATENDIMENTO, type StatusAtendimentoExterno } from "@aion/shared";
 import { TelaWs } from "@/components/ws/tela";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import {
   Badge,
   Btn,
@@ -293,12 +294,10 @@ export default function FornecedorDetalhePage() {
           </Panel>
 
           <Panel title="Documentos">
-            <input
-              type="file"
+            <BbFileUpload
               accept="image/*,.pdf"
-              onChange={(e) => {
-                const input = e.currentTarget;
-                void filesToAnexos(input.files).then((anexos) => {
+              onChange={(list) => {
+                void filesToAnexos(list).then((anexos) => {
                   const a = anexos[0];
                   if (!a) return;
                   return api(`/fornecedores/${id}/documentos`, {

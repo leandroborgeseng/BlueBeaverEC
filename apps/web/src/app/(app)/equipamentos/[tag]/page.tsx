@@ -18,6 +18,7 @@ import {
 import { labelCondicaoUso, labelStatusOS } from "@/lib/os-ui";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import {
   Badge,
   Btn,
@@ -786,7 +787,7 @@ export default function EquipamentoPagina() {
                   </select>
                   <input name="descricao" aria-label="Descrição do documento" placeholder="Ex.: manual do fabricante" style={fieldStyle} />
                 </div>
-                <input name="arquivo" type="file" accept="image/*,.pdf" />
+                <BbFileUpload name="arquivo" accept="image/*,.pdf" />
                 <Btn type="submit">Enviar</Btn>
               </form>
             </Surface>
@@ -924,7 +925,7 @@ export default function EquipamentoPagina() {
                 </div>
                 <input name="motivoDesativacao" placeholder="Motivo (obrigatório na desativação)" style={fieldStyle} />
                 <textarea name="observacao" rows={2} placeholder="Observação / evidência textual" style={fieldStyle} />
-                <input name="arquivo" type="file" accept="image/*,.pdf" />
+                <BbFileUpload name="arquivo" accept="image/*,.pdf" />
                 <Btn type="submit">Registrar</Btn>
               </form>
             </Surface>

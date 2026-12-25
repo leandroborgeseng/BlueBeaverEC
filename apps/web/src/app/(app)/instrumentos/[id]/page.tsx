@@ -8,6 +8,7 @@ import { api, downloadApi } from "@/lib/api";
 import { camposObrigatoriosFaltando } from "@/lib/padrao-cadastro";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import {
   Badge,
   Btn,
@@ -748,11 +749,10 @@ export default function InstrumentoDetailPage() {
                 </div>
                 <div>
                   <FieldLabel>PDF do certificado</FieldLabel>
-                  <input
-                    type="file"
+                  <BbFileUpload
                     accept="application/pdf"
-                    onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-                    style={fieldStyle}
+                    onChange={(list) => onFile(list?.[0] ?? null)}
+                    onClear={() => onFile(null)}
                   />
                 </div>
               </div>

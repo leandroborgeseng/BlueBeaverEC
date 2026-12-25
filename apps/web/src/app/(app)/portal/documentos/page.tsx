@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
-import { Badge, Btn, DataTable, Empty, Err, PageHeader, td, th } from "@/components/ui/aion-ui";
+import { Badge, BbEmptyState, Btn, DataTable, Err, PageHeader, td, th } from "@/components/ui/aion-ui";
 import { TelaWs } from "@/components/ws/tela";
 
 interface Doc {
@@ -48,7 +48,10 @@ export default function PortalDocumentosPage() {
           {items.length === 0 ? (
             <tr>
               <td colSpan={6} style={td}>
-                <Empty text="Nenhum relatório autorizado." />
+                <BbEmptyState
+                  title="Nenhum relatório autorizado"
+                  description="Relatórios de serviço liberados para o seu perfil aparecem aqui. Se esperava um documento, peça liberação ao gestor ou confira o equipamento no inventário."
+                />
               </td>
             </tr>
           ) : (

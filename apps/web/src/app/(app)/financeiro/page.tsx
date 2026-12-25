@@ -7,7 +7,7 @@ import {
   Badge,
   Btn,
   DataTable,
-  Empty,
+  BbEmptyState,
   Err,
   KpiCard,
   PageHeader,
@@ -160,7 +160,12 @@ export default function FinanceiroPage() {
               ))}
             </tbody>
           </DataTable>
-          {extrato.length === 0 && <Empty text="Extrato vazio." />}
+          {extrato.length === 0 && (
+            <BbEmptyState
+              title="Extrato vazio"
+              description="Não há lançamentos no período. Ajuste o intervalo de datas ou aguarde novos custos de OS e contratos."
+            />
+          )}
         </div>
       </div>
     </div>

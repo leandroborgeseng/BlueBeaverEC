@@ -5,7 +5,7 @@ import { PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
-import { Btn, DataTable, Empty, Err, FieldLabel, PageHeader, fieldStyle, td, th } from "@/components/ui/aion-ui";
+import { BbEmptyState, Btn, DataTable, Err, FieldLabel, PageHeader, fieldStyle, td, th } from "@/components/ui/aion-ui";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
 
@@ -107,7 +107,15 @@ export default function PrevistasPage() {
         <Btn variant="ghost" onClick={() => atalho("mes")}>Este mês</Btn>
         <Btn onClick={() => void buscar()}>Atualizar</Btn>
       </div>
-      {grupos.length === 0 && <Empty text="Informe o período e atualize." />}
+      {grupos.length === 0 && (
+        <BbEmptyState
+          title="Nenhuma ocorrência no período"
+          description="Informe data inicial e final e toque em Atualizar para listar as atividades previstas."
+          action={
+            <Btn onClick={() => void buscar()}>Atualizar período</Btn>
+          }
+        />
+      )}
       {grupos.map(([plano, itens]) => (
         <div key={plano} style={{ marginBottom: 16 }}>
           <h3 style={{ fontSize: 16 }}>{plano}</h3>
