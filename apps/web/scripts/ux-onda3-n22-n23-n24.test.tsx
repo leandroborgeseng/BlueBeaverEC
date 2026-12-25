@@ -100,3 +100,38 @@ test("N23/N24: barra de filtros com Filtrar/Limpar e labels acima", async () => 
   assert.match(css, /\.bb-segmented/);
   assert.match(css, /--bb-label-gap/);
 });
+
+test("N22: OsFilasNav, Config Feriados e Qualidade usam BbTabs", () => {
+  const filas = fs.readFileSync(path.join(rootDir, "src/components/os/OsFilasNav.tsx"), "utf8");
+  assert.match(filas, /BbTabs/);
+  assert.doesNotMatch(filas, /borderRadius:\s*10/);
+  const cfg = fs.readFileSync(path.join(rootDir, "src/app/(app)/config/page.tsx"), "utf8");
+  assert.match(cfg, /ConfigTabs/);
+  assert.doesNotMatch(cfg, /Feriados<\/Btn>/);
+  const feriados = fs.readFileSync(path.join(rootDir, "src/app/(app)/config/feriados/page.tsx"), "utf8");
+  assert.match(feriados, /ConfigTabs/);
+  const qualTabs = fs.readFileSync(path.join(rootDir, "src/app/(app)/qualidade/tabs.tsx"), "utf8");
+  assert.match(qualTabs, /BbTabs/);
+  assert.doesNotMatch(qualTabs, /BbSegmented/);
+});
+
+test("N23/N24: transporte, sem-instalacao, qualidade e fornecedores em BbFilterBar", () => {
+  const transporte = fs.readFileSync(path.join(rootDir, "src/app/(app)/equipamentos/transporte/page.tsx"), "utf8");
+  assert.match(transporte, /BbFilterBar/);
+  assert.match(transporte, /BbFilterActions/);
+  assert.doesNotMatch(transporte, /label="Equipamento:"/);
+  const semInst = fs.readFileSync(path.join(rootDir, "src/app/(app)/equipamentos/sem-instalacao/page.tsx"), "utf8");
+  assert.match(semInst, /BbFilterBar/);
+  assert.match(semInst, />\s*Limpar\s*</);
+  assert.doesNotMatch(semInst, /label="Equipamento:"/);
+  const qualidade = fs.readFileSync(path.join(rootDir, "src/app/(app)/qualidade/page.tsx"), "utf8");
+  assert.match(qualidade, /BbFilterBar/);
+  assert.match(qualidade, /BbFilterActions/);
+  assert.match(qualidade, /Filtrar/);
+  assert.match(qualidade, /Limpar/);
+  const forn = fs.readFileSync(path.join(rootDir, "src/app/(app)/fornecedores/page.tsx"), "utf8");
+  assert.match(forn, /BbFilterBar/);
+  assert.match(forn, />\s*Filtrar\s*</);
+  assert.match(forn, />\s*Limpar\s*</);
+  assert.doesNotMatch(forn, />\s*Atualizar\s*</);
+});

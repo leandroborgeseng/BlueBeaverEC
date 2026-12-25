@@ -4,7 +4,8 @@ import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, 
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { api, openBlobAutenticado } from "@/lib/api";
-import { labelAcaoOS, labelStatusOS } from "@/lib/os-ui";
+import { labelStatusOS, labelTipoOS } from "@aion/shared";
+import { labelAcaoOS } from "@/lib/os-ui";
 import { OsItemDialogs, type OsItemMeta } from "@/components/os/OsItemDialogs";
 import { OsActionDialogs } from "@/components/os/OsActionDialogs";
 import { OsImpressaoDialog } from "@/components/os/OsImpressaoDialog";
@@ -427,7 +428,7 @@ export function OsEditor({
                     ▶
                   </button>
                 )}
-                <input readOnly value={labelStatusOS(os.status).toUpperCase()} className="bb-field" style={{ ...inp, flex: 1 }} />
+                <input readOnly value={labelStatusOS(os.status)} className="bb-field" style={{ ...inp, flex: 1 }} />
               </div>
             </FichaField>
             <FichaField label="OS Pai">
@@ -498,7 +499,7 @@ export function OsEditor({
               </select>
             </FichaField>
             <FichaField label="Tipo *" required>
-              <input readOnly value={os.tipo?.replace(/_/g, " ") ?? "—"} className="bb-field" style={inp} />
+              <input readOnly value={labelTipoOS(os.tipo)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Prioridade *" required>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>

@@ -1,9 +1,14 @@
 import "./register-dom.ts";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BbConfirmDialog, BbDialog } from "../src/components/ws/BbDialog";
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 let root: Root | null = null;
 let host: HTMLDivElement | null = null;
@@ -60,4 +65,19 @@ test("N46: confirmação de risco — ação à esquerda, Cancelar à direita", 
   const actions = document.querySelector(".bb-dialog-actions");
   assert.ok(actions?.textContent?.includes("Cancelar"));
   assert.ok(!actions?.querySelector(".is-primary"));
+});
+
+test("N46: Cadastros Novo fabricante e Maturidade usam BbDialog", () => {
+  const cad = fs.readFileSync(path.join(rootDir, "src/components/screens/CadastrosScreen.tsx"), "utf8");
+  assert.match(cad, /BbDialog/);
+  assert.match(cad, /Adicionar fabricante/);
+  assert.match(cad, /confirmLabel="Adicionar fabricante"/);
+  assert.doesNotMatch(
+    cad,
+    /tab === "fabricantes" && \(\s*<form[\s\S]*Adicionar fabricante<\/button>/,
+  );
+  const mat = fs.readFileSync(path.join(rootDir, "src/app/(app)/gestao/avaliacao-maturidade/page.tsx"), "utf8");
+  assert.match(mat, /BbDialog/);
+  assert.match(mat, /confirmLabel="Salvar"/);
+  assert.doesNotMatch(mat, /position:\s*"fixed"/);
 });

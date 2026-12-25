@@ -29,6 +29,16 @@ test("N21: teclado ArrowLeft/Right/Home/End/Delete na tablist", () => {
   assert.match(tabBar, /focarAba/);
 });
 
+test("N21: fechar aba ativa navega via activate/router.push para a vizinha", () => {
+  assert.match(tabBar, /fecharAbaComNavegacao/);
+  assert.match(tabBar, /eraAtiva/);
+  assert.match(tabBar, /activate\(vizinho\.id,\s*vizinho\.href\)/);
+  assert.match(tabBar, /function activate\(id: string, href: string\)/);
+  assert.match(tabBar, /router\.push\(href\)/);
+  assert.match(tabBar, /Delete[\s\S]*fecharAbaComNavegacao/);
+  assert.match(tabBar, /bb-tab-x[\s\S]*fecharAbaComNavegacao\(tab\.id\)/);
+});
+
 test("N21: CSS do item de aba", () => {
   assert.match(css, /\.bb-tab-item\s*\{/);
   assert.match(css, /\.bb-tab-item\.is-on/);

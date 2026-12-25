@@ -183,7 +183,7 @@ export function PadroesLaudo({
         </p>
       )}
       {!somenteLeitura && (
-        <button type="button" className="bb-btn is-primary" onClick={() => void salvar()}>
+        <button type="button" className="bb-btn" onClick={() => void salvar()}>
           Salvar padrões
         </button>
       )}

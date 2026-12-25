@@ -8,16 +8,14 @@ import { useWindowStore } from "@/store/windows";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
 import { BbDate } from "@/components/ws/BbDate";
 import {
-  FItem,
-  FRow,
   ToolBtn,
   WinScreen,
   ZebraTable,
   padCount,
   td,
-  winFld,
   zebraRow,
 } from "@/components/equipamentos/eq-win-ui";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 
 interface Lookup {
   id: string;
@@ -136,14 +134,6 @@ export default function TransportePage() {
       title="Transporte"
       error={erro}
       onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
-      onLimpar={() => {
-        setQ("");
-        setTipo("");
-        setSetorId("");
-        setDe("");
-        setAte("");
-        setApplied({ q: "", tipo: "", setorId: "", de: "", ate: "" });
-      }}
       toolbar={
         <>
           {podeEditar && <ToolBtn onClick={() => setNovo(true)}>Novo</ToolBtn>}
@@ -151,50 +141,63 @@ export default function TransportePage() {
         </>
       }
       filters={
-        <>
-          <FRow>
-            <FItem label="Equipamento:" grow>
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && procurar()}
-                placeholder="TAG ou nome"
-                style={{ ...winFld, flex: 1 }}
-              />
-            </FItem>
-            <FItem label="Tipo:" labelWidth={48}>
-              <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ ...winFld, width: 200 }}>
-                <option value="">Todos</option>
-                {TIPOS.map((k) => (
-                  <option key={k} value={k}>
-                    {LABEL_MOVIMENTACAO[k]}
-                  </option>
-                ))}
-              </select>
-            </FItem>
-            <FItem label="Setor:" labelWidth={48}>
-              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, width: 200 }}>
-                <option value="">Todos</option>
-                {setores.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-            </FItem>
-          </FRow>
-          <FRow>
-            <FItem label="De:">
-              <BbDate value={de} onChange={(iso) => setDe(iso)} />
-            </FItem>
-            <FItem label="Até:" labelWidth={40}>
-              <BbDate value={ate} onChange={(iso) => setAte(iso)} />
-            </FItem>
-            <button type="button" onClick={procurar} style={btn}>
+        <BbFilterBar aria-label="Filtros de transporte">
+          <BbFilterField label="Equipamento" htmlFor="tr-eq" span={3}>
+            <input
+              id="tr-eq"
+              className="bb-field"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && procurar()}
+              placeholder="TAG ou nome"
+            />
+          </BbFilterField>
+          <BbFilterField label="Tipo" htmlFor="tr-tipo" span={2}>
+            <select id="tr-tipo" aria-label="Tipo" className="bb-field" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+              <option value="">Todos</option>
+              {TIPOS.map((k) => (
+                <option key={k} value={k}>
+                  {LABEL_MOVIMENTACAO[k]}
+                </option>
+              ))}
+            </select>
+          </BbFilterField>
+          <BbFilterField label="Setor" htmlFor="tr-setor" span={2}>
+            <select id="tr-setor" aria-label="Setor" className="bb-field" value={setorId} onChange={(e) => setSetorId(e.target.value)}>
+              <option value="">Todos</option>
+              {setores.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nome}
+                </option>
+              ))}
+            </select>
+          </BbFilterField>
+          <BbFilterField label="De" htmlFor="tr-de" span={2}>
+            <BbDate id="tr-de" value={de} onChange={(iso) => setDe(iso)} />
+          </BbFilterField>
+          <BbFilterField label="Até" htmlFor="tr-ate" span={2}>
+            <BbDate id="tr-ate" value={ate} onChange={(iso) => setAte(iso)} />
+          </BbFilterField>
+          <BbFilterActions>
+            <button type="button" className="bb-btn is-primary" onClick={procurar}>
               Filtrar
             </button>
-          </FRow>
-        </>
+            <button
+              type="button"
+              className="bb-btn"
+              onClick={() => {
+                setQ("");
+                setTipo("");
+                setSetorId("");
+                setDe("");
+                setAte("");
+                setApplied({ q: "", tipo: "", setorId: "", de: "", ate: "" });
+              }}
+            >
+              Limpar
+            </button>
+          </BbFilterActions>
+        </BbFilterBar>
       }
       footer={<span style={{ marginLeft: "auto" }}>{padCount(total)} registros</span>}
     >
@@ -305,15 +308,3 @@ export default function TransportePage() {
 }
 
 const lab: CSSProperties = { display: "grid", gap: 4, fontSize: 12, marginBottom: 8 };
-const btn: CSSProperties = {
-  height: "var(--bb-ctl-h)",
-  padding: "0 12px",
-  fontSize: "var(--bb-fs-base)",
-  fontFamily: "var(--bb-font)",
-  borderRadius: "var(--bb-radius)",
-  border: "1px solid var(--bb-border-control)",
-  background: "var(--bb-surface)",
-  color: "var(--bb-text)",
-  cursor: "pointer",
-  boxSizing: "border-box",
-};

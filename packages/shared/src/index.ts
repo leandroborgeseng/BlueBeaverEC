@@ -96,6 +96,19 @@ export function labelStatusOS(status?: string | null): string {
 
 export type TipoOS = "CORRETIVA" | "PREVENTIVA" | "CALIBRACAO" | "TSE" | "QUALIFICACAO";
 
+export const LABEL_TIPO_OS: Record<TipoOS, string> = {
+  CORRETIVA: "Corretiva",
+  PREVENTIVA: "Preventiva",
+  CALIBRACAO: "Calibração",
+  TSE: "TSE",
+  QUALIFICACAO: "Qualificação",
+};
+
+export function labelTipoOS(tipo?: string | null): string {
+  if (tipo && tipo in LABEL_TIPO_OS) return LABEL_TIPO_OS[tipo as TipoOS];
+  return labelStatus(tipo);
+}
+
 export type TipoAtividadePlano = "PREVENTIVA" | "CALIBRACAO" | "TSE" | "QUALIFICACAO" | "OUTRO";
 
 export const LABEL_TIPO_ATIVIDADE_PLANO: Record<TipoAtividadePlano, string> = {

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { BbTabs } from "@/components/ws/BbTabs";
 
 const TABS: Array<{ href: string; label: string; hint: string }> = [
   {
@@ -39,44 +39,17 @@ export function isOsFilaPath(pathname: string) {
 
 export function OsFilasNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const value = TABS.find((t) => t.href === pathname)?.href ?? TABS[0].href;
 
   return (
-    <nav
-      aria-label="Filas de ordens de serviço"
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 6,
-        marginBottom: 18,
-        padding: 4,
-        background: "oklch(0.965 0.008 250)",
-        borderRadius: 10,
-        border: "1px solid oklch(0.91 0.01 250)",
-      }}
-    >
-      {TABS.map((tab) => {
-        const active = pathname === tab.href;
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            title={tab.hint}
-            aria-current={active ? "page" : undefined}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: active ? 700 : 500,
-              textDecoration: "none",
-              color: active ? "oklch(0.35 0.12 255)" : "oklch(0.4 0.02 250)",
-              background: active ? "white" : "transparent",
-              border: active ? "1px solid oklch(0.88 0.02 255)" : "1px solid transparent",
-            }}
-          >
-            {tab.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div style={{ marginBottom: 18 }}>
+      <BbTabs
+        aria-label="Filas de ordens de serviço"
+        items={TABS.map((t) => ({ id: t.href, label: t.label }))}
+        value={value}
+        onChange={(id) => router.push(id)}
+      />
+    </div>
   );
 }

@@ -1059,18 +1059,18 @@
   min-width: var(--bb-btn-min-w);
 }
 
-/* N14: no desktop, botões não esticam em largura total */
+/* N14: no desktop, botões de ação não esticam em largura total (grids) */
 @media (min-width: 768px) {
   .bb-screen .bb-btn,
   .bb-win .bb-btn,
-  .bb-dialog .bb-btn {
-    width: auto;
+  .bb-dialog .bb-btn,
+  .bb-screen form .bb-btn,
+  .bb-screen [class*="Panel"] .bb-btn {
+    width: fit-content;
+    min-width: var(--bb-btn-min-w);
     max-width: none;
-  }
-  .bb-screen .bb-btn.w-full,
-  .bb-screen button[style*="width: 100%"],
-  .bb-screen button[style*="width:100%"] {
-    width: auto !important;
+    justify-self: start;
+    align-self: start;
   }
 }
 

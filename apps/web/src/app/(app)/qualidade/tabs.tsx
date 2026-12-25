@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { BbSegmented } from "@/components/ws/BbSegmented";
+import { BbTabs } from "@/components/ws/BbTabs";
 
 const TABS = [
   { id: "/qualidade", label: "Busca" },
@@ -19,7 +19,7 @@ export function QualidadeTabs() {
     "/qualidade";
   return (
     <div style={{ marginBottom: 16 }}>
-      <BbSegmented
+      <BbTabs
         aria-label="Qualidade"
         items={TABS}
         value={value}

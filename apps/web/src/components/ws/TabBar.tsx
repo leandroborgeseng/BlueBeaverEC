@@ -101,6 +101,34 @@ export function TabBar() {
     btn?.focus();
   }
 
+  /** Fecha aba; se era a ativa, navega (router.push) para a vizinha e preserva o foco. */
+  function fecharAbaComNavegacao(fechandoId: string) {
+    const idx = shown.findIndex((t) => t.id === fechandoId);
+    if (idx < 0) return;
+    const fechando = shown[idx];
+    const vizinho = shown[idx + 1] ?? shown[idx - 1] ?? null;
+    const eraAtiva = chosen ? fechando.key === chosen.key : fechando.id === activeTabId;
+    requestCloseTab(fechando.id);
+    window.setTimeout(() => {
+      const st = useWorkspaceStore.getState();
+      const ainda = st.tabs.find((t) => t.id === fechando.id);
+      if (ainda?.askClose) return; // aguarda confirmação de dirty
+      if (ainda) return;
+      if (vizinho && eraAtiva) {
+        activate(vizinho.id, vizinho.href);
+        focarAba(vizinho.id);
+      } else if (vizinho) {
+        focarAba(vizinho.id);
+      } else {
+        const fallback =
+          scrollRef.current?.closest(".bb-tabs")?.querySelector<HTMLElement>(
+            'button.bb-icon-btn, button.bb-tabs-nav, [tabindex]:not([tabindex="-1"])',
+          ) ?? null;
+        fallback?.focus();
+      }
+    }, 0);
+  }
+
   function onTabListKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (!shown.length) return;
     const ids = shown.map((t) => t.id);
@@ -130,20 +158,7 @@ export function TabBar() {
       e.preventDefault();
       const fechando = shown[idx];
       if (!fechando) return;
-      const vizinho = shown[idx + 1] ?? shown[idx - 1] ?? null;
-      requestCloseTab(fechando.id);
-      // Foco vai para a vizinha (ou primeiro controle válido) — evita perder para BODY.
-      window.setTimeout(() => {
-        if (vizinho) {
-          focarAba(vizinho.id);
-        } else {
-          const fallback =
-            scrollRef.current?.closest(".bb-tabs")?.querySelector<HTMLElement>(
-              'button.bb-icon-btn, button.bb-tabs-nav, [tabindex]:not([tabindex="-1"])',
-            ) ?? null;
-          fallback?.focus();
-        }
-      }, 0);
+      fecharAbaComNavegacao(fechando.id);
     }
   }
 
@@ -205,12 +220,7 @@ export function TabBar() {
                   tabIndex={-1}
                   onClick={(e) => {
                     e.stopPropagation();
-                    const idx = shown.findIndex((t) => t.id === tab.id);
-                    const vizinho = shown[idx + 1] ?? shown[idx - 1] ?? null;
-                    requestCloseTab(tab.id);
-                    window.setTimeout(() => {
-                      if (vizinho) focarAba(vizinho.id);
-                    }, 0);
+                    fecharAbaComNavegacao(tab.id);
                   }}
                 >
                   ×

@@ -5,16 +5,14 @@ import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { BbDate } from "@/components/ws/BbDate";
 import {
-  FItem,
-  FRow,
   ToolBtn,
   WinScreen,
   ZebraTable,
   padCount,
   td,
-  winFld,
   zebraRow,
 } from "@/components/equipamentos/eq-win-ui";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 
 interface Lookup {
   id: string;
@@ -104,11 +102,6 @@ export default function SemInstalacaoPage() {
       title="Equipamentos Sem Data de Instalação"
       error={erro}
       onRetry={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}
-      onLimpar={() => {
-        setQ("");
-        setSetorId("");
-        setApplied({ q: "", setorId: "" });
-      }}
       toolbar={
         <>
           <ToolBtn disabled={busy} onClick={() => void salvar()}>
@@ -118,32 +111,50 @@ export default function SemInstalacaoPage() {
         </>
       }
       filters={
-        <>
-          <FRow>
-            <FItem label="Equipamento:" grow>
-              <input
-                aria-label="Equipamento"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && setApplied({ q, setorId })}
-                style={{ ...winFld, flex: 1 }}
-              />
-            </FItem>
-            <FItem label="Setor:" labelWidth={50} grow>
-              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={{ ...winFld, flex: 1 }}>
-                <option value="" />
-                {setores.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-            </FItem>
-            <button type="button" onClick={() => setApplied({ q, setorId })} style={btn}>
+        <BbFilterBar aria-label="Filtros de equipamentos sem instalação">
+          <BbFilterField label="Equipamento" htmlFor="si-eq" span={4}>
+            <input
+              id="si-eq"
+              aria-label="Equipamento"
+              className="bb-field"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && setApplied({ q, setorId })}
+            />
+          </BbFilterField>
+          <BbFilterField label="Setor" htmlFor="si-setor" span={3}>
+            <select
+              id="si-setor"
+              aria-label="Setor"
+              className="bb-field"
+              value={setorId}
+              onChange={(e) => setSetorId(e.target.value)}
+            >
+              <option value="" />
+              {setores.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nome}
+                </option>
+              ))}
+            </select>
+          </BbFilterField>
+          <BbFilterActions>
+            <button type="button" className="bb-btn is-primary" onClick={() => setApplied({ q, setorId })}>
               Filtrar
             </button>
-          </FRow>
-        </>
+            <button
+              type="button"
+              className="bb-btn"
+              onClick={() => {
+                setQ("");
+                setSetorId("");
+                setApplied({ q: "", setorId: "" });
+              }}
+            >
+              Limpar
+            </button>
+          </BbFilterActions>
+        </BbFilterBar>
       }
       footer={<span style={{ marginLeft: "auto" }}>{padCount(total)} registros</span>}
     >
@@ -195,14 +206,3 @@ export default function SemInstalacaoPage() {
   );
 }
 
-const btn = {
-  height: "var(--bb-ctl-h)",
-  backgroundColor: "var(--bb-surface)",
-  border: "1px solid var(--bb-border-control)",
-  borderRadius: "var(--bb-radius)",
-  padding: "0 12px",
-  fontSize: "var(--bb-fs-base)",
-  fontWeight: 600,
-  cursor: "pointer" as const,
-  boxSizing: "border-box" as const,
-};

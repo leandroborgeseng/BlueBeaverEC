@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useWindowStore } from "@/store/windows";
 import { ChipsBar, ErroCarga, GradeSkeleton, TBtn, TelaWs } from "@/components/ws/tela";
 import { MODULOS, normalizarPermissoesEspeciais, temPermissaoEspecial } from "@aion/shared";
 import { useSession } from "@/lib/session";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
-import { BbTabs } from "@/components/ws/BbTabs";
+import { ConfigTabs, type ConfigSection } from "@/components/config/ConfigTabs";
 import {
   Badge,
   Btn,
@@ -127,7 +128,13 @@ export default function ConfigPage() {
   const [logs, setLogs] = useState<
     Array<{ id: string; acao: string; detalhe?: string | null; createdAt: string; usuario?: { nome: string } | null }>
   >([]);
-  const [tab, setTab] = useState<"org" | "users" | "perfis" | "logs">("org");
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<Exclude<ConfigSection, "feriados">>("org");
+
+  useEffect(() => {
+    const t = searchParams.get("tab");
+    if (t === "org" || t === "users" || t === "perfis" || t === "logs") setTab(t);
+  }, [searchParams]);
   const [msg, setMsg] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -376,20 +383,7 @@ export default function ConfigPage() {
       {msg && !erro && (
         <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.13 150)" }}>{msg}</div>
       )}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
-        <BbTabs
-          aria-label="Seções de configuração"
-          items={[
-            { id: "org", label: "Organização" },
-            { id: "users", label: "Usuários" },
-            { id: "perfis", label: "Perfis" },
-            { id: "logs", label: "Logs" },
-          ]}
-          value={tab}
-          onChange={(id) => setTab(id as "org" | "users" | "perfis" | "logs")}
-        />
-        <Btn href="/config/feriados" variant="ghost">Feriados</Btn>
-      </div>
+      <ConfigTabs value={tab} onChange={setTab} />
 
       {tab === "org" && org && (
         <Panel title="Organização">

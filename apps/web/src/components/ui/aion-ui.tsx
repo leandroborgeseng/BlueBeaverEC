@@ -255,6 +255,10 @@ export function Btn({
     opacity: disabled ? 0.6 : 1,
     textDecoration: "none",
     border: "1px solid transparent",
+    width: "fit-content",
+    minWidth: "var(--bb-btn-min-w)",
+    justifySelf: "start",
+    alignSelf: "start",
     ...style,
   };
   const variants: Record<string, CSSProperties> = {
@@ -272,15 +276,23 @@ export function Btn({
     danger: { background: "oklch(0.45 0.15 25)", color: "white", borderColor: "oklch(0.45 0.15 25)" },
   };
   const s = { ...base, ...variants[variant] };
+  const cls =
+    variant === "primary"
+      ? "bb-btn is-primary"
+      : variant === "danger"
+        ? "bb-btn is-danger"
+        : variant === "ghost"
+          ? "bb-btn is-ghost"
+          : "bb-btn";
   if (href) {
     return (
-      <Link href={href} id={id} style={s}>
+      <Link href={href} id={id} className={cls} style={s}>
         {children}
       </Link>
     );
   }
   return (
-    <button id={id} type={type} onClick={onClick} disabled={disabled} title={title} style={s}>
+    <button id={id} type={type} className={cls} onClick={onClick} disabled={disabled} title={title} style={s}>
       {children}
     </button>
   );

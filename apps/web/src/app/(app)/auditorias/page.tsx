@@ -123,7 +123,9 @@ export default function AuditoriasPage() {
               <FieldLabel>Escopo</FieldLabel>
               <input name="escopo" placeholder="Ex: Setor UTI · RDC 509" required style={fieldStyle} />
             </div>
-            <Btn type="submit">Nova auditoria</Btn>
+            <Btn type="submit" variant="primary">
+              Nova auditoria
+            </Btn>
           </form>
           {auds.map((a) => (
             <div key={a.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "12px 0" }}>
@@ -159,7 +161,9 @@ export default function AuditoriasPage() {
                 ))}
               </select>
             </div>
-            <Btn type="submit">Abrir NC</Btn>
+            <Btn type="submit" variant="secondary">
+              Abrir NC
+            </Btn>
           </form>
           {ncs.map((n) => (
             <div key={n.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "12px 0" }}>

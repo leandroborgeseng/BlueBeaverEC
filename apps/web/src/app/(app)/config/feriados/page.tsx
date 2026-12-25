@@ -8,6 +8,7 @@ import { podeProgramar } from "@/components/planos/programa";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, fieldStyle, td, th } from "@/components/ui/aion-ui";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { ConfigTabs } from "@/components/config/ConfigTabs";
 
 type Feriado = { id: string; data: string; nome: string; repeteAnualmente: boolean; ativo: boolean };
 
@@ -35,10 +36,10 @@ export default function FeriadosPage() {
 
     <div>
       <PageHeader
-        title="Feriados"
+        title="Configurações"
         subtitle="Cadastro manual do estabelecimento. Um feriado anual vale pelo dia e mês em todos os anos. Não há carga inicial."
-        actions={<Btn href="/config" variant="ghost">Configurações</Btn>}
       />
+      <ConfigTabs value="feriados" />
       {erro && <Err>{erro}</Err>}
       {administra && (
         <form

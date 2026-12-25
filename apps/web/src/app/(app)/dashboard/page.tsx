@@ -1,6 +1,6 @@
 "use client";
 
-import { formatarDataCivil } from "@aion/shared";
+import { formatarDataCivil, labelStatus } from "@aion/shared";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
@@ -403,7 +403,7 @@ function Bloco({
 }
 
 function prettyStatus(s: string) {
-  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return labelStatus(s);
 }
 
 function barColor(situacao: string) {

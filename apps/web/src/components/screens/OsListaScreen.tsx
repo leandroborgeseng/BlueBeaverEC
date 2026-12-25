@@ -253,28 +253,6 @@ export default function OsListaScreen() {
         abrir(selected, "consultar");
       }
     }}>
-      <div className="bb-toolbar" role="toolbar" aria-label="Ordens de Serviço">
-        {podeAbrirOs && (
-          <button type="button" className="bb-tbtn is-novo" title="Novo (Insert)" onClick={abrirNova}>
-            Novo
-          </button>
-        )}
-        <button type="button" className="bb-tbtn is-alterar" disabled={!selected} title={selected ? "Alterar Registro (F2)" : "Selecione uma OS na grade"} onClick={() => selected && abrir(selected, "alterar")}>
-          Alterar
-        </button>
-        <button type="button" className="bb-tbtn" disabled={!selected} title={selected ? "Consultar" : "Selecione uma OS na grade"} onClick={() => selected && abrir(selected, "consultar")}>
-          Consultar
-        </button>
-        <button type="button" className="bb-tbtn" disabled={!selected} title={selected ? "Log" : "Selecione uma OS na grade"} onClick={() => selected && open({ kind: "log", title: `Log · ${selected.codigo}`, payload: { ownerKind: "os", ownerId: String(selected.numero) } })}>
-          Log
-        </button>
-        <button type="button" className="bb-tbtn" disabled={!selected} title={selected ? "Propriedades" : "Selecione uma OS na grade"} onClick={() => selected && open({ kind: "propriedades", title: `Propriedades · ${selected.codigo}`, payload: { ownerKind: "os", ownerId: String(selected.numero) } })}>
-          Propriedades
-        </button>
-        <button type="button" className="bb-tbtn" title="Atualizar" onClick={() => void load()}>
-          Atualizar
-        </button>
-      </div>
       <PageHeader
         title="Ordens de Serviço"
         subtitle={
@@ -286,6 +264,7 @@ export default function OsListaScreen() {
             </span>
           </span>
         }
+        onRefresh={() => void load()}
         secondary={
           podeAbrirOs ? (
             <Btn href="/os/rapida" variant="secondary">
@@ -301,6 +280,20 @@ export default function OsListaScreen() {
           ) : undefined
         }
       />
+      <div className="bb-toolbar" role="toolbar" aria-label="Ações do registro">
+        <button type="button" className="bb-tbtn is-alterar" disabled={!selected} title={selected ? "Alterar Registro (F2)" : "Selecione uma OS na grade"} onClick={() => selected && abrir(selected, "alterar")}>
+          Alterar
+        </button>
+        <button type="button" className="bb-tbtn" disabled={!selected} title={selected ? "Consultar" : "Selecione uma OS na grade"} onClick={() => selected && abrir(selected, "consultar")}>
+          Consultar
+        </button>
+        <button type="button" className="bb-tbtn" disabled={!selected} title={selected ? "Log" : "Selecione uma OS na grade"} onClick={() => selected && open({ kind: "log", title: `Log · ${selected.codigo}`, payload: { ownerKind: "os", ownerId: String(selected.numero) } })}>
+          Log
+        </button>
+        <button type="button" className="bb-tbtn" disabled={!selected} title={selected ? "Propriedades" : "Selecione uma OS na grade"} onClick={() => selected && open({ kind: "propriedades", title: `Propriedades · ${selected.codigo}`, payload: { ownerKind: "os", ownerId: String(selected.numero) } })}>
+          Propriedades
+        </button>
+      </div>
 
       {dataErro && <Err>{dataErro}</Err>}
 
