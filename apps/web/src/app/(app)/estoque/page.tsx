@@ -515,7 +515,9 @@ export default function EstoquePage() {
                         <td style={td}>{i.qtdReservada}</td>
                         <td style={td}>{i.disponivel}</td>
                         <td style={td}>{i.qtdMinima}</td>
-                        {verValores && <td style={td}>{i.valorUnitario ?? "—"}</td>}
+                        {verValores && (
+                          <td style={td}>{i.valorUnitario == null ? "—" : formatarMoeda(i.valorUnitario)}</td>
+                        )}
                         <td style={td}>
                           {i.status === "ABAIXO_DO_MINIMO" ? (
                             <StatusPill value="ABAIXO_DO_MINIMO" />

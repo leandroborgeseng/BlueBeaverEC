@@ -85,9 +85,12 @@ test("N32: equipamentos com Mais filtros", () => {
 
 test("N33: triagem ordena pendentes por criticidade", () => {
   const src = fs.readFileSync(path.join(rootDir, "src/app/(app)/os/triagem-solicitacoes/page.tsx"), "utf8");
+  assert.match(src, /ordenarTriagemSolicitacoes/);
   assert.match(src, /ordenados/);
-  assert.match(src, /CRITICA/);
-  assert.match(src, /PENDENTE/);
+  const helper = fs.readFileSync(path.join(rootDir, "src/app/(app)/os/triagem-ordenacao.ts"), "utf8");
+  assert.match(helper, /PARADA_CRITICA:\s*0/);
+  assert.match(helper, /CRITICA:\s*1/);
+  assert.match(helper, /PENDENTE/);
 });
 
 test("N34: TAG/OS como BbEntityLink", () => {
