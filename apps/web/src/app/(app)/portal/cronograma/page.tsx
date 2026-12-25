@@ -7,7 +7,7 @@ import { TelaWs } from "@/components/ws/tela";
 import {
   Badge,
   DataTable,
-  Empty,
+  BbEmptyState,
   Err,
   PageHeader,
   td,
@@ -83,7 +83,14 @@ export default function CronogramaPage() {
           {items.length === 0 && (
             <tr>
               <td colSpan={6}>
-                <Empty text="Nenhuma preventiva, calibração, TSE ou qualificação no seu setor." />
+                <BbEmptyState
+                  title="Nada no cronograma deste período"
+                  description={
+                    setorLabel
+                      ? `Não há preventiva, calibração, TSE ou qualificação prevista para ${setorLabel} no período atual.`
+                      : "Não há preventiva, calibração, TSE ou qualificação prevista para o seu setor no período atual."
+                  }
+                />
               </td>
             </tr>
           )}

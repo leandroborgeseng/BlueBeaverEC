@@ -9,6 +9,7 @@ import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { formatDataBr, gridMove, matchShortcut, parseDataBr } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import { ErroCarga, contagemOuTraco, estadoDe } from "@/components/ws/tela";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
@@ -115,6 +116,7 @@ export default function EquipamentosScreen() {
   const [centros, setCentros] = useState<CentroCusto[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [maisFiltros, setMaisFiltros] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importCsv, setImportCsv] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -602,23 +604,7 @@ export default function EquipamentosScreen() {
                   <option value="BAIXA">Baixa</option>
                 </select>
               </BbFilterField>
-              <BbFilterField label="Modelo" span={3}>
-                <select aria-label="Modelo" value={modeloId} onChange={(e) => setModeloId(e.target.value)} className="bb-field" style={winFld}>
-                  <option value="">Todos</option>
-                  {modelosFiltrados.map((m) => (
-                    <option key={m.id} value={m.id}>{m.nome}</option>
-                  ))}
-                </select>
-              </BbFilterField>
-              <BbFilterField label="Fabricante" span={3}>
-                <select aria-label="Fabricante" value={fabricanteId} onChange={(e) => { setFabricanteId(e.target.value); setModeloId(""); }} className="bb-field" style={winFld}>
-                  <option value="">Todos</option>
-                  {fabricantes.map((f) => (
-                    <option key={f.id} value={f.id}>{f.nome}</option>
-                  ))}
-                </select>
-              </BbFilterField>
-              <BbFilterField label="Setor" span={4}>
+              <BbFilterField label="Setor" span={3}>
                 <select aria-label="Setor" value={setorAreaId} onChange={(e) => { setSetorAreaId(e.target.value); setSetorId(""); }} className="bb-field" style={winFld}>
                   <option value="">Todos</option>
                   {setorAreas.map((s) => (
@@ -636,16 +622,62 @@ export default function EquipamentosScreen() {
                   <option value="ARQUIVADO">Arquivado</option>
                 </select>
               </BbFilterField>
+              <BbFilterActions>
+                <button type="button" className="bb-btn is-primary" onClick={aplicarFiltros}>Filtrar</button>
+                <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar</button>
+              </BbFilterActions>
+              {(() => {
+                const avancadosAtivos = [
+                  modeloId,
+                  fabricanteId,
+                  de,
+                  ate,
+                  setorId,
+                  centroCustoId,
+                  tag,
+                  patrimonio,
+                  nSerie,
+                  inativos ? "1" : "",
+                  pageSize !== 100 ? String(pageSize) : "",
+                ].filter(Boolean).length;
+                return (
+                  <div className="bb-mais-filtros-toggle">
+                    <button
+                      type="button"
+                      className="bb-btn"
+                      aria-expanded={maisFiltros}
+                      onClick={() => setMaisFiltros((v) => !v)}
+                    >
+                      {maisFiltros ? "Menos filtros" : "Mais filtros"}
+                      {avancadosAtivos > 0 ? ` (${avancadosAtivos})` : ""}
+                    </button>
+                  </div>
+                );
+              })()}
+              {maisFiltros ? (
+                <>
+              <BbFilterField label="Modelo" span={3}>
+                <select aria-label="Modelo" value={modeloId} onChange={(e) => setModeloId(e.target.value)} className="bb-field" style={winFld}>
+                  <option value="">Todos</option>
+                  {modelosFiltrados.map((m) => (
+                    <option key={m.id} value={m.id}>{m.nome}</option>
+                  ))}
+                </select>
+              </BbFilterField>
+              <BbFilterField label="Fabricante" span={3}>
+                <select aria-label="Fabricante" value={fabricanteId} onChange={(e) => { setFabricanteId(e.target.value); setModeloId(""); }} className="bb-field" style={winFld}>
+                  <option value="">Todos</option>
+                  {fabricantes.map((f) => (
+                    <option key={f.id} value={f.id}>{f.nome}</option>
+                  ))}
+                </select>
+              </BbFilterField>
               <BbFilterField label="Instalação de" span={2}>
                 <BbDate aria-label="Instalação de" value={de} onChange={setDe} />
               </BbFilterField>
               <BbFilterField label="até" span={2}>
                 <BbDate aria-label="Instalação até" value={ate} onChange={setAte} />
               </BbFilterField>
-              <BbFilterActions>
-                <button type="button" className="bb-btn is-primary" onClick={aplicarFiltros}>Filtrar</button>
-                <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar</button>
-              </BbFilterActions>
               <BbFilterField label="Localização" span={3}>
                 <select aria-label="Localização" value={setorId} onChange={(e) => setSetorId(e.target.value)} className="bb-field" style={winFld}>
                   <option value="">Todas</option>
@@ -682,6 +714,8 @@ export default function EquipamentosScreen() {
                 <input type="checkbox" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
                 Exibir equipamentos inativos
               </label>
+                </>
+              ) : null}
             </BbFilterBar>
             {dataErro && <div style={{ color: "#a00", fontSize: 12, marginBottom: 6 }}>{dataErro}</div>}
             {chips.length > 0 && (
@@ -853,12 +887,14 @@ export default function EquipamentosScreen() {
               Baixe o modelo, gere a prévia e confira erros por linha. TAG existente não é sobrescrita. TAG vazia gera
               HEF-NNNN.
             </p>
-            <input
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-              style={{ marginBottom: 10, fontSize: 12 }}
-            />
+            <div style={{ marginBottom: 10 }}>
+              <BbFileUpload
+                accept=".csv,.xlsx,.xls"
+                file={importFile}
+                onChange={(list) => setImportFile(list?.[0] ?? null)}
+                onClear={() => setImportFile(null)}
+              />
+            </div>
             <textarea
               value={importCsv}
               onChange={(e) => setImportCsv(e.target.value)}

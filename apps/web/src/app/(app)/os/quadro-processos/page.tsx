@@ -6,6 +6,7 @@ import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
 import { EstadoDados, TelaWs, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { BbOsLink, BbTagLink } from "@/components/ws/BbEntityLink";
 import {
   Badge,
   Btn,
@@ -160,10 +161,8 @@ export default function QuadroPage() {
                 <Surface key={os.id} style={{ padding: 10 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     <PriorityBar prioridade={os.prioridade} />
-                    <Btn
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy === os.codigo}
+                    <BbOsLink
+                      codigo={os.codigo}
                       onClick={() =>
                         open({
                           kind: "os",
@@ -171,13 +170,24 @@ export default function QuadroPage() {
                           payload: { numero: os.numero, codigo: os.codigo },
                         })
                       }
-                      style={{ fontWeight: 700, padding: "2px 6px" }}
-                    >
-                      {os.codigo}
-                    </Btn>
+                    />
                   </div>
-                  <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 4, paddingLeft: 12 }}>
-                    {os.equipamento?.tag ?? "—"} · {os.prioridade}
+                  <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 4, paddingLeft: 12, whiteSpace: "nowrap" }}>
+                    {os.equipamento?.tag ? (
+                      <BbTagLink
+                        tag={os.equipamento.tag}
+                        onClick={() =>
+                          open({
+                            kind: "equipamento",
+                            title: os.equipamento.tag,
+                            payload: { tag: os.equipamento.tag },
+                          })
+                        }
+                      />
+                    ) : (
+                      "—"
+                    )}{" "}
+                    · {os.prioridade}
                   </div>
                   {os.atrasada && (
                     <div style={{ marginTop: 6, paddingLeft: 12 }}>

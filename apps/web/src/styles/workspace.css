@@ -1790,3 +1790,222 @@ select.bb-field {
   border-bottom-color: var(--bb-accent);
   box-shadow: none;
 }
+
+/* ——— Onda 4: empty state, file upload, matriz, entity links ——— */
+
+.bb-empty-state {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--bb-text-muted);
+  font-size: 13px;
+}
+
+.bb-empty-state-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--bb-text);
+}
+
+.bb-empty-state-desc {
+  margin: 0 auto;
+  max-width: 36rem;
+  line-height: 1.4;
+  color: var(--bb-text-muted);
+}
+
+.bb-empty-state-action {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bb-file-upload {
+  display: grid;
+  gap: 6px;
+}
+
+.bb-file-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bb-file-upload-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bb-file-upload-name {
+  font-size: 13px;
+  color: var(--bb-text);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.bb-file-upload-placeholder {
+  font-size: 12px;
+  color: var(--bb-text-muted);
+}
+
+.bb-file-upload-hint {
+  font-size: 12px;
+  color: var(--bb-text-muted);
+}
+
+.bb-entity-link {
+  color: var(--bb-link, oklch(0.45 0.12 255));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bb-entity-link:hover {
+  color: var(--bb-accent, oklch(0.55 0.16 55));
+}
+
+/* N19 — matriz previsto × realizado */
+.bb-pr-wrap {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.bb-pr-table-scroll {
+  overflow: auto;
+  max-width: 100%;
+  flex: 1;
+  min-width: 0;
+}
+
+.bb-pr-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+
+.bb-pr-table th,
+.bb-pr-table td {
+  padding: 0 8px;
+  height: 32px;
+  max-height: 32px;
+  border-bottom: 1px solid var(--bb-border);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.bb-pr-table th {
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bb-header);
+  text-align: left;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.bb-pr-sticky-plan {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--bb-surface, #fff);
+  min-width: 160px;
+  max-width: 220px;
+}
+
+.bb-pr-table thead .bb-pr-sticky-plan {
+  z-index: 4;
+  background: var(--bb-header);
+}
+
+.bb-pr-sticky-mes {
+  position: sticky;
+  z-index: 3;
+  background: var(--bb-surface, #fff);
+  box-shadow: inset 1px 0 0 var(--bb-border);
+}
+
+.bb-pr-table thead .bb-pr-sticky-mes {
+  z-index: 4;
+  background: var(--bb-header);
+}
+
+.bb-pr-plan-nome {
+  display: block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-pr-cell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.bb-pr-cell.is-abaixo { color: var(--aion-danger, oklch(0.5 0.16 25)); }
+.bb-pr-cell.is-ok { color: var(--aion-success, oklch(0.45 0.12 145)); }
+.bb-pr-cell.is-vazio { color: var(--bb-text-muted); cursor: default; }
+
+.bb-pr-side {
+  width: min(280px, 34vw);
+  flex-shrink: 0;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface, #fff);
+  padding: 12px;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.bb-pr-side h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* N32 — mais filtros */
+.bb-mais-filtros-toggle {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* N47 — grade novo equipamento em 1024px */
+@media (min-width: 1000px) and (max-width: 1100px) {
+  .bb-eq-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+  .bb-eq-grid .bb-span-2 { grid-column: span 4; }
+  .bb-eq-grid .bb-span-3 { grid-column: span 6; }
+  .bb-eq-grid .bb-span-4 { grid-column: span 6; }
+  .bb-eq-grid .bb-span-5,
+  .bb-eq-grid .bb-span-6 { grid-column: span 12; }
+  .bb-eq-body {
+    overflow-x: hidden;
+  }
+}
+
+.bb-nowrap {
+  white-space: nowrap;
+}

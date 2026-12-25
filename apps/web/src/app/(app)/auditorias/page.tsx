@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { StatusPill } from "@/components/ws/StatusPill";
 import {
   Btn,
@@ -48,6 +49,12 @@ export default function AuditoriasPage() {
   const [fecharId, setFecharId] = useState<string | null>(null);
   const [planoDraft, setPlanoDraft] = useState<{ id: string; descricao: string; prazo: string } | null>(null);
   const [dialogErro, setDialogErro] = useState<string | null>(null);
+  const [novaAud, setNovaAud] = useState(false);
+  const [novaNc, setNovaNc] = useState(false);
+  const [criarBusy, setCriarBusy] = useState(false);
+  const [criarErro, setCriarErro] = useState<string | null>(null);
+  const audFormRef = useRef<HTMLFormElement>(null);
+  const ncFormRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     const [a, n] = await Promise.all([api<Aud[]>("/auditorias"), api<Nc[]>("/nao-conformidades")]);
@@ -62,24 +69,42 @@ export default function AuditoriasPage() {
   async function createAud(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    await api("/auditorias", { method: "POST", body: JSON.stringify({ escopo: String(fd.get("escopo")) }) });
-    e.currentTarget.reset();
-    await load();
+    setCriarBusy(true);
+    setCriarErro(null);
+    try {
+      await api("/auditorias", { method: "POST", body: JSON.stringify({ escopo: String(fd.get("escopo")) }) });
+      e.currentTarget.reset();
+      setNovaAud(false);
+      await load();
+    } catch (err) {
+      setCriarErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCriarBusy(false);
+    }
   }
 
   async function createNc(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    await api("/nao-conformidades", {
-      method: "POST",
-      body: JSON.stringify({
-        descricao: String(fd.get("descricao")),
-        origem: String(fd.get("origem") || "Livre"),
-        auditoriaId: String(fd.get("auditoriaId") || "") || undefined,
-      }),
-    });
-    e.currentTarget.reset();
-    await load();
+    setCriarBusy(true);
+    setCriarErro(null);
+    try {
+      await api("/nao-conformidades", {
+        method: "POST",
+        body: JSON.stringify({
+          descricao: String(fd.get("descricao")),
+          origem: String(fd.get("origem") || "Livre"),
+          auditoriaId: String(fd.get("auditoriaId") || "") || undefined,
+        }),
+      });
+      e.currentTarget.reset();
+      setNovaNc(false);
+      await load();
+    } catch (err) {
+      setCriarErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCriarBusy(false);
+    }
   }
 
   async function fechar(id: string) {
@@ -104,9 +129,31 @@ export default function AuditoriasPage() {
       <PageHeader
         title="Auditorias e NC"
         subtitle="Planejada → Em Execução ao registrar achados · plano vencido escala automaticamente"
-        actions={
-          <Btn variant="secondary" onClick={() => void escalonar()}>
-            Escalonar planos vencidos
+        secondary={
+          <>
+            <Btn
+              variant="secondary"
+              onClick={() => {
+                setCriarErro(null);
+                setNovaNc(true);
+              }}
+            >
+              Abrir NC
+            </Btn>
+            <Btn variant="secondary" onClick={() => void escalonar()}>
+              Escalonar planos vencidos
+            </Btn>
+          </>
+        }
+        primary={
+          <Btn
+            variant="primary"
+            onClick={() => {
+              setCriarErro(null);
+              setNovaAud(true);
+            }}
+          >
+            Nova auditoria
           </Btn>
         }
       />
@@ -118,15 +165,6 @@ export default function AuditoriasPage() {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
         <Panel title="Auditorias">
-          <form onSubmit={(e) => void createAud(e)} style={{ display: "grid", gap: 10, marginBottom: 14 }}>
-            <div>
-              <FieldLabel>Escopo</FieldLabel>
-              <input name="escopo" placeholder="Ex: Setor UTI · RDC 509" required style={fieldStyle} />
-            </div>
-            <Btn type="submit" variant="primary">
-              Nova auditoria
-            </Btn>
-          </form>
           {auds.map((a) => (
             <div key={a.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "12px 0" }}>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -141,30 +179,6 @@ export default function AuditoriasPage() {
         </Panel>
 
         <Panel title="Não Conformidades">
-          <form onSubmit={(e) => void createNc(e)} style={{ display: "grid", gap: 10, marginBottom: 14 }}>
-            <div>
-              <FieldLabel>Descrição</FieldLabel>
-              <textarea name="descricao" placeholder="Descrição da NC" required style={fieldStyle} rows={2} />
-            </div>
-            <div>
-              <FieldLabel>Origem</FieldLabel>
-              <input name="origem" placeholder="Livre / OS-xxx / Auditoria" defaultValue="Livre" style={fieldStyle} />
-            </div>
-            <div>
-              <FieldLabel>Auditoria (opcional)</FieldLabel>
-              <select aria-label="Auditoria (opcional)" name="auditoriaId" defaultValue="" style={fieldStyle}>
-                <option value="">Sem auditoria</option>
-                {auds.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.codigo}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Btn type="submit" variant="secondary">
-              Abrir NC
-            </Btn>
-          </form>
           {ncs.map((n) => (
             <div key={n.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "12px 0" }}>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -203,6 +217,55 @@ export default function AuditoriasPage() {
           {ncs.length === 0 && <Empty text="Nenhuma não conformidade aberta." />}
         </Panel>
       </div>
+
+      <BbDialog
+        open={novaAud}
+        title="Nova auditoria"
+        onClose={() => setNovaAud(false)}
+        confirmLabel="Nova auditoria"
+        busy={criarBusy}
+        erro={criarErro}
+        onConfirm={() => audFormRef.current?.requestSubmit()}
+      >
+        <form ref={audFormRef} onSubmit={(e) => void createAud(e)} style={{ display: "grid", gap: 10 }}>
+          <div>
+            <FieldLabel>Escopo</FieldLabel>
+            <input name="escopo" placeholder="Ex: Setor UTI · RDC 509" required style={fieldStyle} />
+          </div>
+        </form>
+      </BbDialog>
+
+      <BbDialog
+        open={novaNc}
+        title="Abrir NC"
+        onClose={() => setNovaNc(false)}
+        confirmLabel="Abrir NC"
+        busy={criarBusy}
+        erro={criarErro}
+        onConfirm={() => ncFormRef.current?.requestSubmit()}
+      >
+        <form ref={ncFormRef} onSubmit={(e) => void createNc(e)} style={{ display: "grid", gap: 10 }}>
+          <div>
+            <FieldLabel>Descrição</FieldLabel>
+            <textarea name="descricao" placeholder="Descrição da NC" required style={fieldStyle} rows={2} />
+          </div>
+          <div>
+            <FieldLabel>Origem</FieldLabel>
+            <input name="origem" placeholder="Livre / OS-xxx / Auditoria" defaultValue="Livre" style={fieldStyle} />
+          </div>
+          <div>
+            <FieldLabel>Auditoria (opcional)</FieldLabel>
+            <select aria-label="Auditoria (opcional)" name="auditoriaId" defaultValue="" style={fieldStyle}>
+              <option value="">Sem auditoria</option>
+              {auds.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.codigo}
+                </option>
+              ))}
+            </select>
+          </div>
+        </form>
+      </BbDialog>
 
       <ConfirmModal
         open={Boolean(fecharId)}

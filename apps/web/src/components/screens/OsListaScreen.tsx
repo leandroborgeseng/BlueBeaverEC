@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { SlaChip } from "@/components/os/SlaChip";
-import { labelStatus } from "@aion/shared";
+import { labelStatus, labelTipoOS } from "@aion/shared";
+import { BbOsLink, BbTagLink } from "@/components/ws/BbEntityLink";
 import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
@@ -392,6 +393,7 @@ export default function OsListaScreen() {
         <thead>
           <tr>
             <th style={th}>OS</th>
+            <th style={th}>Tipo</th>
             <th style={th}>Equipamento</th>
             <th style={th}>Prioridade</th>
             <th style={th}>SLA</th>
@@ -416,13 +418,32 @@ export default function OsListaScreen() {
               }}
               style={{ cursor: "pointer" }}
             >
-              <td style={td}>
+              <td style={{ ...td, whiteSpace: "nowrap" }}>
                 <PriorityBar prioridade={os.prioridade} />
-                <strong>{os.codigo}</strong>
+                <BbOsLink
+                  codigo={os.codigo}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    abrir(os, "alterar");
+                  }}
+                />
               </td>
+              <td style={{ ...td, whiteSpace: "nowrap" }}>{labelTipoOS(os.tipo)}</td>
               <td style={td}>
                 <div style={{ fontWeight: 600 }}>{os.equipamento?.nome ?? "Chamado do setor"}</div>
-                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{os.equipamento?.tag ?? "—"}</div>
+                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
+                  {os.equipamento?.tag ? (
+                    <BbTagLink
+                      tag={os.equipamento.tag}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        open({ kind: "equipamento", title: os.equipamento!.tag, payload: { tag: os.equipamento!.tag } });
+                      }}
+                    />
+                  ) : (
+                    "—"
+                  )}
+                </div>
               </td>
               <td style={td}>
                 <Badge tone={os.prioridade}>{labelStatus(os.prioridade)}</Badge>
@@ -440,7 +461,7 @@ export default function OsListaScreen() {
           ))}
           {estado === "empty" && (
             <tr>
-              <td colSpan={6}>
+              <td colSpan={7}>
                 <Empty text={q || qStatus !== "Todas" || qPrio !== "Todas" || apenasAtrasadas ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />
               </td>
             </tr>

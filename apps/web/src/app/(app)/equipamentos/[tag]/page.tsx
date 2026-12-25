@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { api, downloadApi } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
@@ -18,6 +18,8 @@ import {
 import { labelCondicaoUso, labelStatusOS } from "@/lib/os-ui";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbDialog } from "@/components/ws/BbDialog";
+import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import {
   Badge,
   Btn,
@@ -167,6 +169,9 @@ export default function EquipamentoPagina() {
   const [centros, setCentros] = useState<Array<Lookup & { codigo?: string }>>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [dlgMov, setDlgMov] = useState(false);
+  const [busyMov, setBusyMov] = useState(false);
+  const movFormRef = useRef<HTMLFormElement>(null);
 
   const load = useCallback(async () => {
     const eq = await api<Pagina>(`/equipamentos/${encodeURIComponent(tag)}/pagina`);
@@ -238,6 +243,7 @@ export default function EquipamentoPagina() {
   async function enviarMov(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    setBusyMov(true);
     try {
       await api(`/equipamentos/${encodeURIComponent(tag)}/movimentacoes`, {
         method: "POST",
@@ -253,9 +259,12 @@ export default function EquipamentoPagina() {
       });
       setMsg("Movimentação registrada");
       (e.target as HTMLFormElement).reset();
+      setDlgMov(false);
       await load();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setBusyMov(false);
     }
   }
 
@@ -786,7 +795,7 @@ export default function EquipamentoPagina() {
                   </select>
                   <input name="descricao" aria-label="Descrição do documento" placeholder="Ex.: manual do fabricante" style={fieldStyle} />
                 </div>
-                <input name="arquivo" type="file" accept="image/*,.pdf" />
+                <BbFileUpload name="arquivo" accept="image/*,.pdf" />
                 <Btn type="submit">Enviar</Btn>
               </form>
             </Surface>
@@ -823,45 +832,11 @@ export default function EquipamentoPagina() {
       {tab === "mov" && (
         <div style={{ display: "grid", gap: 14 }}>
           {podeEditar && !readonly && (
-            <Surface>
-              <form onSubmit={(e) => void enviarMov(e)} style={{ display: "grid", gap: 10 }}>
-                <strong>Nova movimentação</strong>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select aria-label="Tipo" name="tipo" style={fieldStyle}>
-                    {(Object.keys(LABEL_MOVIMENTACAO) as TipoMovimentacaoEquipamento[]).map((k) => (
-                      <option key={k} value={k}>
-                        {LABEL_MOVIMENTACAO[k]}
-                      </option>
-                    ))}
-                  </select>
-                  <BbDate name="data" style={fieldStyle} />
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select aria-label="Setor de destino" name="destinoSetorId" style={fieldStyle}>
-                    <option value="">Setor destino</option>
-                    {setores.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.nome}
-                      </option>
-                    ))}
-                  </select>
-                  <input name="destinoLocalizacao" placeholder="Localização física destino" style={fieldStyle} />
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <select aria-label="Responsável" name="responsavelId" style={fieldStyle}>
-                    <option value="">Responsável (lista)</option>
-                    {cols.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nome}
-                      </option>
-                    ))}
-                  </select>
-                  <input name="responsavelNome" placeholder="Ou nome livre" style={fieldStyle} />
-                </div>
-                <input name="motivo" required minLength={3} aria-label="Motivo" placeholder="Ex.: transferência entre setores" style={fieldStyle} />
-                <Btn type="submit">Registrar</Btn>
-              </form>
-            </Surface>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <Btn variant="primary" onClick={() => setDlgMov(true)}>
+                Novo
+              </Btn>
+            </div>
           )}
           <Panel title="Histórico">
             {data.movimentacoes.length === 0 ? (
@@ -924,7 +899,7 @@ export default function EquipamentoPagina() {
                 </div>
                 <input name="motivoDesativacao" placeholder="Motivo (obrigatório na desativação)" style={fieldStyle} />
                 <textarea name="observacao" rows={2} placeholder="Observação / evidência textual" style={fieldStyle} />
-                <input name="arquivo" type="file" accept="image/*,.pdf" />
+                <BbFileUpload name="arquivo" accept="image/*,.pdf" />
                 <Btn type="submit">Registrar</Btn>
               </form>
             </Surface>
@@ -944,6 +919,52 @@ export default function EquipamentoPagina() {
           </Panel>
         </div>
       )}
+
+      <BbDialog
+        open={dlgMov}
+        title="Nova movimentação"
+        onClose={() => setDlgMov(false)}
+        confirmLabel="Registrar"
+        busy={busyMov}
+        width="min(560px, 100%)"
+        onConfirm={() => movFormRef.current?.requestSubmit()}
+      >
+        <form ref={movFormRef} onSubmit={(e) => void enviarMov(e)} style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <select aria-label="Tipo" name="tipo" style={fieldStyle}>
+              {(Object.keys(LABEL_MOVIMENTACAO) as TipoMovimentacaoEquipamento[]).map((k) => (
+                <option key={k} value={k}>
+                  {LABEL_MOVIMENTACAO[k]}
+                </option>
+              ))}
+            </select>
+            <BbDate name="data" style={fieldStyle} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <select aria-label="Setor de destino" name="destinoSetorId" style={fieldStyle}>
+              <option value="">Setor destino</option>
+              {setores.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nome}
+                </option>
+              ))}
+            </select>
+            <input name="destinoLocalizacao" placeholder="Localização física destino" style={fieldStyle} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <select aria-label="Responsável" name="responsavelId" style={fieldStyle}>
+              <option value="">Responsável (lista)</option>
+              {cols.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+            <input name="responsavelNome" placeholder="Ou nome livre" style={fieldStyle} />
+          </div>
+          <input name="motivo" required minLength={3} aria-label="Motivo" placeholder="Ex.: transferência entre setores" style={fieldStyle} />
+        </form>
+      </BbDialog>
     </div>
     </TelaWs>
   );

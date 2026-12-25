@@ -109,8 +109,8 @@ export default function MobileSyncPage() {
       {aba === "OS" ? (
         os.length === 0 ? (
           <EmptyState
-            title="Nenhum registro encontrado!"
-            hint="Toque em Baixar para guardar no aparelho as OS da sua fila (técnico) ou do seu setor (enfermagem)."
+            title="Nenhuma OS no aparelho"
+            hint="Toque em Baixar para guardar no aparelho as ordens da sua fila ou do seu setor e trabalhar offline."
           />
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
@@ -134,7 +134,10 @@ export default function MobileSyncPage() {
           </div>
         )
       ) : equipamentos.length === 0 ? (
-        <EmptyState title="Nenhum registro encontrado!" hint="Baixe o inventário da sua fila ou do seu setor." />
+        <EmptyState
+          title="Nenhum equipamento no aparelho"
+          hint="Baixe o inventário da sua fila ou do seu setor para consultar TAGs sem rede."
+        />
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
           {equipamentos.map((e) => (

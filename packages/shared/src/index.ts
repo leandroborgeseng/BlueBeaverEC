@@ -229,9 +229,9 @@ export function formatarSlaMinutos(minutos: number): string {
   const abs = Math.abs(minutos);
   const h = Math.floor(abs / 60);
   const m = abs % 60;
-  if (h <= 0) return `${m}min`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}min`;
+  if (h <= 0) return `${m} min`;
+  if (m === 0) return `${h} h`;
+  return `${h} h ${m} min`;
 }
 
 export const PERMISSAO_NIVEL = {
@@ -711,3 +711,17 @@ export {
   statusEntrada,
 } from "./status-dict";
 export type { StatusTom, StatusEntrada, StatusEnumValue } from "./status-dict";
+
+export {
+  formatarMoeda,
+  formatarPercentual,
+  formatarNumero,
+  pluralizar,
+  formatarDuracaoHoras,
+  formatarDuracaoMinutos,
+  formatarDias,
+  formatarVigenciaContrato,
+  formatarMesCurto,
+  formatarPrevistoRealizado,
+  descreverPrevistoRealizado,
+} from "./formatadores-ptbr";

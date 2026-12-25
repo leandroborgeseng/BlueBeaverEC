@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { LABEL_STATUS_ATENDIMENTO, type StatusAtendimentoExterno } from "@aion/shared";
-import { Badge, Empty, Err, Loading, PageHeader, Panel } from "@/components/ui/aion-ui";
+import { Badge, BbEmptyState, Btn, Err, Loading, PageHeader, Panel } from "@/components/ui/aion-ui";
 import { useWindowStore } from "@/store/windows";
 import { TelaWs } from "@/components/ws/tela";
 
@@ -45,7 +45,15 @@ export default function AtendimentosExternosPage() {
       {loading ? (
         <Loading />
       ) : items.length === 0 ? (
-        <Empty text="Nenhuma pendência de assistência externa." />
+        <BbEmptyState
+          title="Nenhuma pendência de assistência externa"
+          description="Quando um equipamento sair para assistência, a pendência de retorno aparece aqui."
+          action={
+            <Btn variant="secondary" size="sm" href="/equipamentos/transporte">
+              Ver movimentações
+            </Btn>
+          }
+        />
       ) : (
         <Panel title="Pendências">
           {items.map((a) => (

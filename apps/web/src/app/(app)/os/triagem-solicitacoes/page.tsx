@@ -7,6 +7,7 @@ import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
 import { TelaWs } from "@/components/ws/tela";
 import { StatusPill } from "@/components/ws/StatusPill";
+import { ordenarTriagemSolicitacoes } from "../triagem-ordenacao";
 import {
   Btn,
   Empty,
@@ -202,6 +203,9 @@ export default function TriagemPage() {
 
   const pendentes = items.filter((s) => s.status === "PENDENTE").length;
 
+  /** N33: pendentes primeiro, por criticidade; tratadas/recusadas depois. */
+  const ordenados = ordenarTriagemSolicitacoes(items);
+
   return (
     <TelaWs titulo="Triagem de Solicitações" onAtualizar={() => void load().catch((e) => setErro(e.message))}>
       <PageHeader
@@ -221,7 +225,7 @@ export default function TriagemPage() {
       )}
 
       <div style={{ display: "grid", gap: 12 }}>
-        {items.map((s) => (
+        {ordenados.map((s) => (
           <Surface key={s.id}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <div>

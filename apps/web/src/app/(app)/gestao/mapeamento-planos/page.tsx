@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { TelaWs } from "@/components/ws/tela";
+import { BbTagLink } from "@/components/ws/BbEntityLink";
 import {
   Badge,
   Btn,
@@ -139,10 +140,9 @@ export default function MapeamentoPlanosPage() {
           ) : (
             items.map((eq) => (
               <tr key={eq.id}>
-                <td style={td}>
-                  <Btn
-                    variant="ghost"
-                    size="sm"
+                <td style={{ ...td, whiteSpace: "nowrap" }}>
+                  <BbTagLink
+                    tag={eq.tag}
                     onClick={() =>
                       open({
                         kind: "equipamento",
@@ -150,9 +150,7 @@ export default function MapeamentoPlanosPage() {
                         payload: { tag: eq.tag },
                       })
                     }
-                  >
-                    <strong>{eq.tag}</strong>
-                  </Btn>
+                  />
                 </td>
                 <td style={td}>{eq.nome}</td>
                 <td style={td}>{eq.setor.nome}</td>

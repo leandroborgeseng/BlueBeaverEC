@@ -77,7 +77,7 @@ export default function InventarioPage() {
         <tbody>
           {items.map((row) => (
             <tr key={row.tag}>
-              <td style={td}>
+              <td style={{ ...td, whiteSpace: "nowrap" }}>
                 <strong>{row.tag}</strong>
               </td>
               <td style={td}>{row.nome}</td>

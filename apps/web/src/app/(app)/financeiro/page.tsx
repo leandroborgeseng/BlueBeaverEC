@@ -7,7 +7,7 @@ import {
   Badge,
   Btn,
   DataTable,
-  Empty,
+  BbEmptyState,
   Err,
   KpiCard,
   PageHeader,
@@ -123,7 +123,9 @@ export default function FinanceiroPage() {
               <strong>{brl(b.total)}</strong>
             </div>
           ))}
-          {(dash?.breakdown ?? []).length === 0 && <Empty text="Sem breakdown para este agrupamento." />}
+          {(dash?.breakdown ?? []).length === 0 && (
+            <BbEmptyState title="Sem breakdown para este agrupamento" description="Escolha outro agrupamento ou aguarde lançamentos no período." />
+          )}
         </Panel>
 
         <div>
@@ -160,7 +162,12 @@ export default function FinanceiroPage() {
               ))}
             </tbody>
           </DataTable>
-          {extrato.length === 0 && <Empty text="Extrato vazio." />}
+          {extrato.length === 0 && (
+            <BbEmptyState
+              title="Extrato vazio"
+              description="Não há lançamentos no período. Ajuste o intervalo de datas ou aguarde novos custos de OS e contratos."
+            />
+          )}
         </div>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import { PERMISSAO_NIVEL } from "@aion/shared";
+import { BbEmptyState } from "@/components/ws/BbEmptyState";
 import {
   FItem,
   FRow,
@@ -195,9 +196,10 @@ export default function PadroesPreferenciaisPage() {
         ))}
       </ZebraTable>
       {tipos.length === 0 && !erro && (
-        <div style={{ padding: 24, color: "#777", fontSize: 13 }}>
-          Nenhum tipo cadastrado. Preencha o tipo de analisador na ficha do padrão ou adicione um tipo acima.
-        </div>
+        <BbEmptyState
+          title="Nenhum tipo cadastrado"
+          description="Preencha o tipo de analisador na ficha do padrão ou adicione um tipo acima para definir preferenciais."
+        />
       )}
     </WinScreen>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatarDataCivil, labelStatus } from "@aion/shared";
+import { formatarDataCivil, formatarDuracaoHoras, labelStatus } from "@aion/shared";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
@@ -175,7 +175,7 @@ export default function DashboardPage() {
             !pronto
               ? "—"
               : kpis?.mttrStatus === "medido" && kpis.mttrMedioHoras != null
-                ? `${kpis.mttrMedioHoras.toFixed(1)} h`
+                ? formatarDuracaoHoras(kpis.mttrMedioHoras)
                 : "dados insuficientes"
           }
           hint={
@@ -194,7 +194,7 @@ export default function DashboardPage() {
             !pronto
               ? ""
               : kpis?.duracaoMediaOsHoras != null
-              ? `duração média das OS concluídas: ${kpis.duracaoMediaOsHoras.toFixed(1)} h (não é MTTR)`
+              ? `duração média das OS concluídas: ${formatarDuracaoHoras(kpis.duracaoMediaOsHoras)} (não é MTTR)`
               : "condição de uso PARADO"
           }
           tone={pronto && (kpis?.equipamentosParados ?? 0) > 0 ? "danger" : "neutral"}
@@ -235,22 +235,35 @@ export default function DashboardPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, marginBottom: 16 }}>
         <Panel title="Ordens de Serviço por situação">
           <Bloco estado={estado} vazio={osSituacao.length === 0} textoVazio="Nenhum registro no momento.">
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 160, paddingTop: 8 }}>
+            <div style={{ display: "grid", gap: 10 }} data-bb-chart="os-situacao-horizontal">
               {osSituacao.map((row) => (
-                <div key={row.situacao} style={{ flex: 1, textAlign: "center" }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>{row.total}</div>
+                <div key={row.situacao} style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <div
                     style={{
-                      height: `${Math.max(8, (row.total / maxBar) * 110)}px`,
-                      borderRadius: "5px 5px 0 0",
-                      background: barColor(row.situacao),
-                      margin: "0 auto",
-                      maxWidth: 48,
+                      width: 140,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      flexShrink: 0,
+                      lineHeight: 1.25,
+                      whiteSpace: "normal",
                     }}
-                  />
-                  <div style={{ fontSize: 12, color: "var(--bb-text-muted)", marginTop: 8, lineHeight: 1.2 }}>
+                    title={prettyStatus(row.situacao)}
+                  >
                     {prettyStatus(row.situacao)}
                   </div>
+                  <div style={{ flex: 1, height: 22, background: "oklch(0.94 0.003 255)", borderRadius: 5, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        width: `${(row.total / maxBar) * 100}%`,
+                        height: "100%",
+                        background: barColor(row.situacao),
+                        borderRadius: 5,
+                        minWidth: row.total > 0 ? 4 : 0,
+                      }}
+                      aria-hidden
+                    />
+                  </div>
+                  <div style={{ width: 36, textAlign: "right", fontSize: 13, fontWeight: 700 }}>{row.total}</div>
                 </div>
               ))}
             </div>
