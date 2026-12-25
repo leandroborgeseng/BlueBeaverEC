@@ -306,10 +306,14 @@ export default function TransportePage() {
 
 const lab: CSSProperties = { display: "grid", gap: 4, fontSize: 12, marginBottom: 8 };
 const btn: CSSProperties = {
-  height: 24,
+  height: "var(--bb-ctl-h)",
   padding: "0 12px",
-  fontSize: 12,
-  border: "1px solid var(--aion-border-control)",
-  background: "#f7f7f7",
+  fontSize: "var(--bb-fs-base)",
+  fontFamily: "var(--bb-font)",
+  borderRadius: "var(--bb-radius)",
+  border: "1px solid var(--bb-border-control)",
+  background: "var(--bb-surface)",
+  color: "var(--bb-text)",
   cursor: "pointer",
+  boxSizing: "border-box",
 };

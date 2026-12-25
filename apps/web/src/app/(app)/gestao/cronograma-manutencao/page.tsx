@@ -244,11 +244,11 @@ export default function CronogramaManutencaoPage() {
       <FilterBar>
         <div>
           <FieldLabel>De</FieldLabel>
-          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
+          <BbDate aria-label="Data inicial" value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
+          <BbDate aria-label="Data final" value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
         </div>
         <div>
           <FieldLabel>Tipo</FieldLabel>
@@ -316,7 +316,7 @@ export default function CronogramaManutencaoPage() {
         <Surface style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <strong>Calendário</strong>
-            <BbDate mode="month" value={mesCal} onChange={(iso) => setMesCal(iso)} style={{ ...fieldStyle, width: 180 }} />
+            <BbDate mode="month" aria-label="Mês do calendário" value={mesCal} onChange={(iso) => setMesCal(iso)} style={{ ...fieldStyle, width: 180 }} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, fontSize: 12 }}>
             {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (

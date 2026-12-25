@@ -7,7 +7,8 @@ import { labelStatusOS } from "@/lib/os-ui";
 import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
-import { chipsFrom, gridMove, matchShortcut, parseDataBr, withoutChip } from "@/store/workspace-logic.mjs";
+import { chipsFrom, formatDataBr, gridMove, matchShortcut, parseDataBr, withoutChip } from "@/store/workspace-logic.mjs";
+import { BbDate } from "@/components/ws/BbDate";
 import {
   Badge,
   Btn,
@@ -22,6 +23,13 @@ import {
   td,
   th,
 } from "@/components/ui/aion-ui";
+
+function paraIso(v: string) {
+  const t = v.trim();
+  if (!t) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  return parseDataBr(t)?.iso ?? "";
+}
 
 interface OsRow {
   id: string;
@@ -106,21 +114,21 @@ export default function OsListaScreen() {
     if (qPrio !== "Todas") params.set("prioridade", qPrio);
     if (qStatus === "ATRASADA" || apenasAtrasadas) params.set("atrasada", "1");
     else if (qStatus !== "Todas") params.set("situacao", qStatus);
-    const ini = de.trim() ? parseDataBr(de) : null;
-    const fim = ate.trim() ? parseDataBr(ate) : null;
+    const ini = de.trim() ? paraIso(de) : "";
+    const fim = ate.trim() ? paraIso(ate) : "";
     if ((de.trim() && !ini) || (ate.trim() && !fim)) {
       setDataErro("Data final anterior à inicial ou fora de DD/MM/AAAA");
       setCarregando(false);
       return;
     }
-    if (ini && fim && ini.iso > fim.iso) {
+    if (ini && fim && ini > fim) {
       setDataErro("Data final anterior à inicial");
       setCarregando(false);
       return;
     }
     setDataErro(null);
-    if (ini) params.set("de", ini.iso);
-    if (fim) params.set("ate", fim.iso);
+    if (ini) params.set("de", ini);
+    if (fim) params.set("ate", fim);
     params.set("page", String(currentPage));
     params.set("pageSize", String(pageSize));
 
@@ -147,8 +155,8 @@ export default function OsListaScreen() {
         if (typeof m.qStatus === "string") setQStatus(m.qStatus);
         if (typeof m.qPrio === "string") setQPrio(m.qPrio);
         if (typeof m.apenasAtrasadas === "boolean") setApenasAtrasadas(m.apenasAtrasadas);
-        if (typeof m.de === "string") setDe(m.de);
-        if (typeof m.ate === "string") setAte(m.ate);
+        if (typeof m.de === "string") setDe(paraIso(m.de));
+        if (typeof m.ate === "string") setAte(paraIso(m.ate));
         if (typeof m.page === "number") setPage(m.page);
       } catch {
         /* memória ilegível não impede a lista */
@@ -203,8 +211,8 @@ export default function OsListaScreen() {
     ...(qStatus !== "Todas" ? { situacao: qStatus } : {}),
     ...(qPrio !== "Todas" ? { prioridade: qPrio } : {}),
     ...(apenasAtrasadas ? { atrasadas: "sim" } : {}),
-    ...(de ? { de } : {}),
-    ...(ate ? { ate } : {}),
+    ...(de ? { de: formatDataBr(de) || de } : {}),
+    ...(ate ? { ate: formatDataBr(ate) || ate } : {}),
     ...(origemAlerta ? { origem: origemAlerta } : {}),
   };
 
@@ -330,7 +338,7 @@ export default function OsListaScreen() {
         </div>
         <div>
           <FieldLabel>&nbsp;</FieldLabel>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, height: 36 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, height: "var(--bb-ctl-h)" }}>
             <input
               type="checkbox"
               checked={apenasAtrasadas}
@@ -341,11 +349,11 @@ export default function OsListaScreen() {
         </div>
         <div>
           <FieldLabel>Abertura de</FieldLabel>
-          <input value={de} onChange={(e) => setDe(e.target.value)} placeholder="DD/MM/AAAA" style={fieldStyle} inputMode="numeric" />
+          <BbDate aria-label="Abertura de" value={de} onChange={setDe} />
         </div>
         <div>
           <FieldLabel>até</FieldLabel>
-          <input value={ate} onChange={(e) => setAte(e.target.value)} placeholder="DD/MM/AAAA" style={fieldStyle} inputMode="numeric" />
+          <BbDate aria-label="Abertura até" value={ate} onChange={setAte} />
         </div>
         <div>
           <FieldLabel>&nbsp;</FieldLabel>

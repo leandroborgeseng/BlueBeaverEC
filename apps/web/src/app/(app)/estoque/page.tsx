@@ -440,27 +440,27 @@ export default function EstoquePage() {
             >
               <div>
                 <FieldLabel htmlFor="est-cod">Código</FieldLabel>
-                <input id="est-cod" name="codigo" placeholder="Código" required style={fieldStyle} />
+                <input id="est-cod" name="codigo" placeholder="Ex.: PEC-001" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="est-desc">Descrição</FieldLabel>
-                <input id="est-desc" name="descricao" placeholder="Descrição" required style={fieldStyle} />
+                <input id="est-desc" name="descricao" placeholder="Ex.: Fusível 5A" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="est-un">Un.</FieldLabel>
-                <input id="est-un" name="unidade" placeholder="UN" defaultValue="UN" style={fieldStyle} />
+                <input id="est-un" name="unidade" placeholder="Ex.: UN" defaultValue="UN" style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="est-al">Local</FieldLabel>
-                <input id="est-al" name="almoxarifado" placeholder="Principal" style={fieldStyle} />
+                <input id="est-al" name="almoxarifado" placeholder="Ex.: Principal" style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="est-qtd">Qtd</FieldLabel>
-                <input id="est-qtd" name="qtdAtual" type="number" placeholder="Qtd" style={fieldStyle} />
+                <input id="est-qtd" name="qtdAtual" type="number" placeholder="Ex.: 10" style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="est-qmin">Mín.</FieldLabel>
-                <input id="est-qmin" name="qtdMinima" type="number" placeholder="Mín." style={fieldStyle} />
+                <input id="est-qmin" name="qtdMinima" type="number" placeholder="Ex.: 2" style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel htmlFor="est-vu">Custo un.</FieldLabel>
@@ -782,7 +782,7 @@ export default function EstoquePage() {
             >
               <div>
                 <FieldLabel>ID do movimento</FieldLabel>
-                <input name="movimentoId" required placeholder="id do movimento" style={fieldStyle} />
+                <input name="movimentoId" required aria-label="ID do movimento" placeholder="Ex.: mov-123" style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel>Motivo</FieldLabel>
@@ -820,11 +820,11 @@ export default function EstoquePage() {
             >
               <div>
                 <FieldLabel>Descrição da peça</FieldLabel>
-                <input name="itemDescricao" placeholder="Descrição da peça" required style={fieldStyle} />
+                <input name="itemDescricao" aria-label="Descrição da peça" placeholder="Ex.: cabo de força" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel>TAG origem</FieldLabel>
-                <input name="equipamentoOrigemTag" placeholder="TAG origem" required style={fieldStyle} />
+                <input name="equipamentoOrigemTag" aria-label="TAG origem" placeholder="Ex.: ZZ-0001" required style={fieldStyle} />
               </div>
               <Btn type="submit">Rastrear</Btn>
             </form>

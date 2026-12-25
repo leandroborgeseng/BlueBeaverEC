@@ -190,6 +190,7 @@ export function PrimaryButton({
 }) {
   const style: CSSProperties = {
     width: "100%",
+    minHeight: 44,
     border: "none",
     borderRadius: 12,
     padding: 14,
@@ -231,6 +232,7 @@ export function GhostButton({
 }) {
   const style: CSSProperties = {
     width: "100%",
+    minHeight: 44,
     border: `1px solid ${M.border}`,
     borderRadius: 12,
     padding: 14,
@@ -345,7 +347,8 @@ export function FilterPills<T extends string>({
             type="button"
             onClick={() => onChange(o.id)}
             style={{
-              padding: "6px 12px",
+              minHeight: 44,
+              padding: "10px 14px",
               borderRadius: 20,
               fontSize: 12,
               fontWeight: 600,

@@ -693,7 +693,7 @@ export default function IndicadoresPage() {
         <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 2fr 1fr auto", gap: 10, alignItems: "end" }}>
           <div>
             <FieldLabel>Nome</FieldLabel>
-            <input name="nome" placeholder="Nome" required style={fieldStyle} />
+            <input name="nome" aria-label="Nome" placeholder="Ex.: MTTR mensal" required style={fieldStyle} />
           </div>
           <div>
             <FieldLabel>Fórmula</FieldLabel>

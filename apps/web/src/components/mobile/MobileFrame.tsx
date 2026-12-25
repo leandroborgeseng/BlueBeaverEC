@@ -132,8 +132,8 @@ export function MobileFrame({
             href="/mobile/sync"
             aria-label="Sincronização"
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 10,
               display: "grid",
               placeItems: "center",
@@ -146,8 +146,8 @@ export function MobileFrame({
               <span
                 style={{
                   position: "absolute",
-                  top: 4,
-                  right: 4,
+                  top: 6,
+                  right: 6,
                   width: 8,
                   height: 8,
                   borderRadius: 4,
@@ -160,8 +160,8 @@ export function MobileFrame({
             href="/mobile/config"
             aria-label="Configurações"
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 10,
               display: "grid",
               placeItems: "center",

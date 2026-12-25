@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { SlaChip } from "@/components/os/SlaChip";
-import { Badge, Empty, KpiCard, PageHeader, Panel } from "@/components/ui/aion-ui";
+import { Badge, EstadoVazio, KpiCard, PageHeader, Panel } from "@/components/ui/aion-ui";
 import { ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
 
 interface Kpis {
@@ -187,7 +187,7 @@ export default function DashboardPage() {
       <div style={{ marginBottom: 16 }}>
         <Panel title="Equipamentos por situação">
           {equipStatus.length === 0 ? (
-            <Empty />
+            <EstadoVazio texto="Nenhum registro no momento." />
           ) : (
             <div style={{ display: "grid", gap: 10 }}>
               {equipStatus.map((row) => (
@@ -220,7 +220,7 @@ export default function DashboardPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, marginBottom: 16 }}>
         <Panel title="Ordens de Serviço por situação">
           {osSituacao.length === 0 ? (
-            <Empty />
+            <EstadoVazio texto="Nenhum registro no momento." />
           ) : (
             <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 160, paddingTop: 8 }}>
               {osSituacao.map((row) => (
@@ -245,7 +245,7 @@ export default function DashboardPage() {
         </Panel>
         <Panel title="SLA das OS abertas">
           {slaAbertas.length === 0 ? (
-            <Empty text="Nenhuma OS aberta." />
+            <EstadoVazio texto="Nenhuma OS aberta." />
           ) : (
             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {slaAbertas.slice(0, 8).map((os) => (
@@ -283,7 +283,7 @@ export default function DashboardPage() {
           }
         >
           {recentes.length === 0 ? (
-            <Empty />
+            <EstadoVazio texto="Nenhum registro no momento." />
           ) : (
             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {recentes.map((os) => (
@@ -315,7 +315,7 @@ export default function DashboardPage() {
         </Panel>
         <Panel title="Contratos a vencer">
           {contratos.length === 0 ? (
-            <Empty text="Nenhum contrato nos próximos 30 dias." />
+            <EstadoVazio texto="Nenhum contrato nos próximos 30 dias." />
           ) : (
             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {contratos.map((c) => (
@@ -340,7 +340,7 @@ export default function DashboardPage() {
         </Panel>
         <Panel title="Certificados de padrões">
           {!padroes || padroes.itens.length === 0 ? (
-            <Empty text={`Nenhum certificado de padrão vencido ou a vencer nos próximos ${padroes?.diasAlerta ?? 60} dias.`} />
+            <EstadoVazio texto={`Nenhum certificado de padrão vencido ou a vencer nos próximos ${padroes?.diasAlerta ?? 60} dias.`} />
           ) : (
             <>
               <div style={{ fontSize: 12, marginBottom: 8 }} data-testid="padroes-resumo">

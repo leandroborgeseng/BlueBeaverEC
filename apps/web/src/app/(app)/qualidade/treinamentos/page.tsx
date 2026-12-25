@@ -121,7 +121,8 @@ export default function TreinamentosPage() {
         <Panel title="Eventos">
           {canEdit && (
             <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <input name="tema" required placeholder="Tema" style={fieldStyle} />
+              <FieldLabel htmlFor="tre-tema">Tema</FieldLabel>
+              <input id="tre-tema" name="tema" required aria-label="Tema" placeholder="Ex.: Uso seguro de bombas" style={fieldStyle} />
               <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="INICIAL">
                 {Object.entries(LABEL_TIPO_TREINAMENTO).map(([k, v]) => (
                   <option key={k} value={k}>
@@ -129,7 +130,8 @@ export default function TreinamentosPage() {
                   </option>
                 ))}
               </select>
-              <input name="instrutorNome" required placeholder="Instrutor" style={fieldStyle} />
+              <FieldLabel htmlFor="tre-instrutor">Instrutor</FieldLabel>
+              <input id="tre-instrutor" name="instrutorNome" required aria-label="Instrutor" placeholder="Ex.: Ana Costa" style={fieldStyle} />
               <BbDate name="data" required style={fieldStyle} />
               <input name="publico" placeholder="Público (setor, função…)" style={fieldStyle} />
               <select aria-label="Documento" name="documentoId" style={fieldStyle} defaultValue="">

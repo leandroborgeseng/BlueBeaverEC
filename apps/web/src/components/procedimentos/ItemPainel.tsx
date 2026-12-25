@@ -62,7 +62,7 @@ export function ItemPainel({ no, onChange, somenteLeitura, problemas, novoId }: 
   return (
     <div style={{ display: "grid", gap: 14 }}>
       {problemas.length > 0 && (
-        <ul id={erroId} style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
+        <ul id={erroId} style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
           {problemas.map((p) => (
             <li key={p}>{p.includes("bloque") || p.includes(MSG_B10) || /Informe|Escolha|Mínimo maior/.test(p) ? "⛔ " : "⚠ "}{p}</li>
           ))}

@@ -94,7 +94,7 @@ export function EquipEtiquetaDialog({
               {data.setor}
               {data.patrimonio ? ` · Pat. ${data.patrimonio}` : ""}
             </div>
-            <div style={{ fontSize: 11, marginTop: 6, color: "#666" }}>QR autenticado (exige login)</div>
+            <div style={{ fontSize: 12, marginTop: 6, color: "#666" }}>QR autenticado (exige login)</div>
           </div>
         )}
       </WinForm>

@@ -122,21 +122,43 @@ export default function FornecedorDetalhePage() {
         <div style={{ display: "grid", gap: 14 }}>
           <Surface>
             <form onSubmit={(e) => void salvarCadastro(e)} style={{ display: "grid", gap: 8 }}>
-              <FieldLabel>Nome</FieldLabel>
-              <input name="nome" defaultValue={data.nome} style={fieldStyle} />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <input name="cnpj" defaultValue={data.cnpj ?? ""} placeholder="CNPJ" style={fieldStyle} />
-                <input name="telefone" defaultValue={data.telefone ?? ""} placeholder="Telefone" style={fieldStyle} />
+              <div>
+                <FieldLabel htmlFor="forn-nome">Nome</FieldLabel>
+                <input id="forn-nome" name="nome" aria-label="Nome" defaultValue={data.nome} style={fieldStyle} />
               </div>
-              <input name="email" defaultValue={data.email ?? ""} placeholder="E-mail" style={fieldStyle} />
-              <input name="endereco" defaultValue={data.endereco ?? ""} placeholder="Endereço" style={fieldStyle} />
-              <input
-                name="especialidades"
-                defaultValue={data.especialidades.join(", ")}
-                placeholder="Especialidades"
-                style={fieldStyle}
-              />
-              <textarea name="observacoes" defaultValue={data.observacoes ?? ""} rows={2} style={fieldStyle} />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div>
+                  <FieldLabel htmlFor="forn-cnpj">CNPJ</FieldLabel>
+                  <input id="forn-cnpj" name="cnpj" aria-label="CNPJ" defaultValue={data.cnpj ?? ""} placeholder="00.000.000/0000-00" style={fieldStyle} />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="forn-tel">Telefone</FieldLabel>
+                  <input id="forn-tel" name="telefone" aria-label="Telefone" defaultValue={data.telefone ?? ""} placeholder="Ex.: (11) 3000-0000" style={fieldStyle} />
+                </div>
+              </div>
+              <div>
+                <FieldLabel htmlFor="forn-email">E-mail</FieldLabel>
+                <input id="forn-email" name="email" aria-label="E-mail" defaultValue={data.email ?? ""} placeholder="Ex.: contato@fornecedor.local" style={fieldStyle} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="forn-end">Endereço</FieldLabel>
+                <input id="forn-end" name="endereco" aria-label="Endereço" defaultValue={data.endereco ?? ""} placeholder="Ex.: Rua Exemplo, 100" style={fieldStyle} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="forn-esp">Especialidades</FieldLabel>
+                <input
+                  id="forn-esp"
+                  name="especialidades"
+                  aria-label="Especialidades"
+                  defaultValue={data.especialidades.join(", ")}
+                  placeholder="Ex.: infusão, ventilação"
+                  style={fieldStyle}
+                />
+              </div>
+              <div>
+                <FieldLabel htmlFor="forn-obs">Observações</FieldLabel>
+                <textarea id="forn-obs" name="observacoes" aria-label="Observações" defaultValue={data.observacoes ?? ""} rows={2} placeholder="Ex.: atendimento em horário comercial" style={fieldStyle} />
+              </div>
               <Btn type="submit" size="sm">
                 Salvar cadastro
               </Btn>
@@ -162,12 +184,21 @@ export default function FornecedorDetalhePage() {
                   .catch((err) => setErro(err instanceof Error ? err.message : "Erro"));
                 e.currentTarget.reset();
               }}
-              style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: 8, marginBottom: 10 }}
+              style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: 8, marginBottom: 10, alignItems: "end" }}
             >
-              <input name="nome" required placeholder="Nome" style={fieldStyle} />
-              <input name="cargo" placeholder="Cargo" style={fieldStyle} />
-              <input name="telefone" placeholder="Telefone" style={fieldStyle} />
-              <Btn type="submit" size="sm">
+              <div>
+                <FieldLabel htmlFor="contato-nome">Nome</FieldLabel>
+                <input id="contato-nome" name="nome" required aria-label="Nome do contato" placeholder="Ex.: Ana Silva" style={fieldStyle} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="contato-cargo">Cargo</FieldLabel>
+                <input id="contato-cargo" name="cargo" aria-label="Cargo" placeholder="Ex.: Comercial" style={fieldStyle} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="contato-tel">Telefone</FieldLabel>
+                <input id="contato-tel" name="telefone" aria-label="Telefone do contato" placeholder="Ex.: (11) 90000-0000" style={fieldStyle} />
+              </div>
+              <Btn type="submit" size="sm" title="Adicionar contato">
                 +
               </Btn>
             </form>
@@ -196,7 +227,13 @@ export default function FornecedorDetalhePage() {
 
           <Panel title="Notas internas">
             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-              <input value={nota} onChange={(e) => setNota(e.target.value)} style={{ ...fieldStyle, flex: 1 }} />
+              <input
+                aria-label="Nota interna"
+                placeholder="Ex.: combinado visita técnica na sexta"
+                value={nota}
+                onChange={(e) => setNota(e.target.value)}
+                style={{ ...fieldStyle, flex: 1 }}
+              />
               <Btn
                 size="sm"
                 disabled={!nota.trim()}

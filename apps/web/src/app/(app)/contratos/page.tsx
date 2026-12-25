@@ -395,8 +395,10 @@ export default function ContratosPage() {
                 </label>
               </div>
             </div>
-            <textarea name="escopo" placeholder="Escopo coberto" rows={2} style={fieldStyle} />
-            <textarea name="exclusoes" placeholder="Exclusões" rows={2} style={fieldStyle} />
+            <FieldLabel htmlFor="ctr-escopo">Escopo</FieldLabel>
+            <textarea id="ctr-escopo" name="escopo" aria-label="Escopo" placeholder="Ex.: manutenção preventiva anual" rows={2} style={fieldStyle} />
+            <FieldLabel htmlFor="ctr-excl">Exclusões</FieldLabel>
+            <textarea id="ctr-excl" name="exclusoes" aria-label="Exclusões" placeholder="Ex.: peças consumíveis" rows={2} style={fieldStyle} />
             <p style={{ margin: 0, fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
               Garantia de aquisição não se cadastra como contrato — use as datas de garantia no equipamento.
             </p>
