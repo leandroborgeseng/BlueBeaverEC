@@ -67,7 +67,13 @@ test("N28: dashboard OS em barras horizontais", () => {
   const src = fs.readFileSync(path.join(rootDir, "src/app/(app)/dashboard/page.tsx"), "utf8");
   assert.match(src, /os-situacao-horizontal/);
   assert.match(src, /formatarDuracaoHoras/);
-  assert.doesNotMatch(src, /alignItems:\s*"flex-end"/);
+  const iOs = src.indexOf('title="Ordens de Serviço por situação"');
+  const iSla = src.indexOf('title="SLA das OS abertas"');
+  assert.ok(iOs >= 0 && iSla > iOs);
+  const bloco = src.slice(iOs, iSla);
+  assert.match(bloco, /os-situacao-horizontal/);
+  assert.doesNotMatch(bloco, /alignItems:\s*"flex-end"/);
+  assert.doesNotMatch(bloco, /height:\s*`\$\{Math\.max/);
 });
 
 test("N32: equipamentos com Mais filtros", () => {

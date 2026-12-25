@@ -123,7 +123,9 @@ export default function FinanceiroPage() {
               <strong>{brl(b.total)}</strong>
             </div>
           ))}
-          {(dash?.breakdown ?? []).length === 0 && <Empty text="Sem breakdown para este agrupamento." />}
+          {(dash?.breakdown ?? []).length === 0 && (
+            <BbEmptyState title="Sem breakdown para este agrupamento" description="Escolha outro agrupamento ou aguarde lançamentos no período." />
+          )}
         </Panel>
 
         <div>
