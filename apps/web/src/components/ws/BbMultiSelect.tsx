@@ -4,6 +4,14 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 
 export type BbMultiOption = { value: string; label: string };
 
+/** Concordância singular/plural: "1 participante", "2 participantes". */
+export function rotuloContagem(n: number, labelPlural: string): string {
+  if (n !== 1) return labelPlural;
+  if (labelPlural.endsWith("ores")) return labelPlural.slice(0, -2); // setores → setor
+  if (labelPlural.endsWith("s")) return labelPlural.slice(0, -1);
+  return labelPlural;
+}
+
 /**
  * Seletor múltiplo com busca, checkboxes e chips (N17).
  * Operação completa por teclado sem Ctrl.
@@ -98,7 +106,7 @@ export function BbMultiSelect({
     }
   }
 
-  const contagem = `${value.length} ${label}`;
+  const contagem = `${value.length} ${rotuloContagem(value.length, label)}`;
 
   return (
     <div ref={rootRef} className="bb-multiselect" data-bb-multiselect="">

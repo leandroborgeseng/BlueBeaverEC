@@ -210,6 +210,7 @@ export default function LaudosPage() {
                 <td style={td}>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <Btn
+                      id={`laudo-abrir-${l.id}`}
                       size="sm"
                       variant="ghost"
                       onClick={() =>
@@ -217,6 +218,7 @@ export default function LaudosPage() {
                           kind: "laudo",
                           title: `Laudo · ${l.equipamento.tag}`,
                           payload: { id: l.id, tipo: l.tipo, equipamentoTag: l.equipamento.tag },
+                          returnFocusId: `laudo-abrir-${l.id}`,
                         })
                       }
                     >

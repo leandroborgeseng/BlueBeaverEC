@@ -50,7 +50,7 @@ function Harness() {
 test("N17: chips visíveis, lista com ≥6 opções, teclado sem Ctrl", async () => {
   const user = userEvent.setup();
   const el = mount(<Harness />);
-  assert.match(el.textContent ?? "", /1 participantes/);
+  assert.match(el.textContent ?? "", /1 participante(?!s)/);
   assert.ok(el.querySelector(".bb-chip"));
 
   await user.click(el.querySelector(".bb-multiselect-trigger")!);
@@ -63,7 +63,7 @@ test("N17: chips visíveis, lista com ≥6 opções, teclado sem Ctrl", async ()
 
   const remove = el.querySelector<HTMLButtonElement>(".bb-chip-x")!;
   await user.click(remove);
-  assert.match(el.textContent ?? "", /1 participantes/);
+  assert.match(el.textContent ?? "", /1 participante(?!s)/);
 
   // Escape fecha a lista
   const search = el.querySelector<HTMLInputElement>(".bb-multiselect-panel input.bb-field")!;

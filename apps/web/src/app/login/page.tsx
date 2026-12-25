@@ -14,14 +14,17 @@ export default function LoginPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [erroEmail, setErroEmail] = useState<string | null>(null);
   const [erroSenha, setErroSenha] = useState<string | null>(null);
+  const [credenciaisInvalidas, setCredenciaisInvalidas] = useState(false);
   const [loading, setLoading] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const senhaRef = useRef<HTMLInputElement>(null);
+  const LOGIN_ERRO_ID = "login-erro";
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     e.stopPropagation();
     setErro(null);
+    setCredenciaisInvalidas(false);
     const campos: CampoErro[] = [];
     const eEmail = validarEmail(email);
     const eSenha = validarSenha(senha);
@@ -56,9 +59,16 @@ export default function LoginPage() {
       router.push(destinoAposSessao(me.perfil));
     } catch (err) {
       const status = err && typeof err === "object" && "status" in err ? Number((err as { status: number }).status) : undefined;
-      const msg = err instanceof Error ? err.message : "Erro";
-      setErro(mensagemAmigavel(msg, status));
-      emailRef.current?.focus();
+      const msg = mensagemAmigavel(err instanceof Error ? err.message : "Erro", status);
+      setErro(msg);
+      setCredenciaisInvalidas(true);
+      requestAnimationFrame(() => {
+        const el = emailRef.current;
+        if (!el) return;
+        el.setAttribute("aria-invalid", "true");
+        el.setAttribute("aria-describedby", LOGIN_ERRO_ID);
+        el.focus();
+      });
     } finally {
       setLoading(false);
     }
@@ -111,11 +121,15 @@ export default function LoginPage() {
           onChange={(e) => {
             setEmail(e.target.value);
             setErroEmail(null);
+            setCredenciaisInvalidas(false);
+            setErro(null);
           }}
           autoComplete="username"
           placeholder="E-mail"
-          aria-invalid={erroEmail ? "true" : undefined}
-          aria-describedby={erroEmail ? "err-login-email" : undefined}
+          aria-invalid={erroEmail || credenciaisInvalidas ? "true" : undefined}
+          aria-describedby={
+            erroEmail ? "err-login-email" : credenciaisInvalidas && erro ? LOGIN_ERRO_ID : undefined
+          }
         />
         {erroEmail && (
           <div id="err-login-email" role="alert" style={fieldErr}>
@@ -134,6 +148,8 @@ export default function LoginPage() {
           onChange={(e) => {
             setSenha(e.target.value);
             setErroSenha(null);
+            setCredenciaisInvalidas(false);
+            setErro(null);
           }}
           autoComplete="current-password"
           aria-invalid={erroSenha ? "true" : undefined}
@@ -150,7 +166,7 @@ export default function LoginPage() {
         </div>
 
         {erro && (
-          <div role="alert" style={{ marginTop: 8, color: "oklch(0.45 0.15 25)", fontSize: 13 }}>
+          <div id={LOGIN_ERRO_ID} role="alert" style={{ marginTop: 8, color: "oklch(0.45 0.15 25)", fontSize: 13 }}>
             {erro}
           </div>
         )}
