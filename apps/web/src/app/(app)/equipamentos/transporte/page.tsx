@@ -191,7 +191,7 @@ export default function TransportePage() {
               <BbDate value={ate} onChange={(iso) => setAte(iso)} />
             </FItem>
             <button type="button" onClick={procurar} style={btn}>
-              Procurar
+              Filtrar
             </button>
           </FRow>
         </>

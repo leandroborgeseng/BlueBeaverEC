@@ -6,8 +6,8 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { StatusPill } from "@/components/ws/StatusPill";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -129,7 +129,7 @@ export default function AuditoriasPage() {
             <div key={a.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "12px 0" }}>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <strong>{a.codigo}</strong>
-                <Badge tone={a.status}>{a.status.replace("_", " ")}</Badge>
+                <StatusPill value={a.status} />
               </div>
               <div style={{ fontSize: 13, marginTop: 4 }}>{a.escopo}</div>
               <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 2 }}>{a.achados.length} achados</div>
@@ -165,7 +165,7 @@ export default function AuditoriasPage() {
             <div key={n.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "12px 0" }}>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <strong>{n.codigo}</strong>
-                <Badge tone={n.status}>{n.status}</Badge>
+                <StatusPill value={n.status} />
                 <span style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{n.origem}</span>
               </div>
               <div style={{ fontSize: 13, marginTop: 4 }}>{n.descricao}</div>
@@ -253,10 +253,11 @@ export default function AuditoriasPage() {
             </div>
             <div>
               <FieldLabel htmlFor="plano-prazo">Prazo</FieldLabel>
-              <BbDate id="plano-prazo"
+              <BbDate
+                id="plano-prazo"
                 value={planoDraft.prazo}
                 onChange={(iso) => setPlanoDraft({ ...planoDraft, prazo: iso })}
-                style={fieldStyle} />
+              />
             </div>
           </>
         )}

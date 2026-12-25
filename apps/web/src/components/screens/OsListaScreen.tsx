@@ -353,7 +353,7 @@ export default function OsListaScreen() {
           <BbDate id="os-ate" aria-label="Abertura até" value={ate} onChange={setAte} style={{ width: "100%" }} />
         </BbFilterField>
         <BbFilterActions>
-          <button type="button" className="bb-btn" onClick={aplicarFiltros}>
+          <button type="button" className="bb-btn is-primary" onClick={aplicarFiltros}>
             Filtrar
           </button>
           <button type="button" className="bb-btn" onClick={limparFiltros}>

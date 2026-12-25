@@ -4,8 +4,9 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { TelaWs } from "@/components/ws/tela";
+import { BbSegmented } from "@/components/ws/BbSegmented";
+import { StatusPill } from "@/components/ws/StatusPill";
 import {
-  Badge,
   Btn,
   DataTable,
   Empty,
@@ -61,16 +62,12 @@ interface Comp {
 
 type Tab = "itens" | "movimentos" | "custos" | "acoes";
 
-const tabStyle = (active: boolean): React.CSSProperties => ({
-  padding: "8px 14px",
-  border: "none",
-  borderBottom: active ? "2px solid var(--aion-primary)" : "2px solid transparent",
-  background: "transparent",
-  fontWeight: active ? 700 : 500,
-  fontSize: 13,
-  color: active ? "var(--aion-primary)" : "oklch(0.5 0.02 250)",
-  cursor: "pointer",
-});
+const ESTOQUE_VISTAS = [
+  { id: "itens", label: "Itens" },
+  { id: "movimentos", label: "Movimentos" },
+  { id: "custos", label: "Custos" },
+  { id: "acoes", label: "Ações" },
+];
 
 export default function EstoquePage() {
   const verValores = Boolean(useSession()?.permissoes?.verValoresFinanceiros);
@@ -350,12 +347,13 @@ export default function EstoquePage() {
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 4, borderBottom: "1px solid oklch(0.91 0.006 255)", marginBottom: 16 }}>
-        {(["itens", "movimentos", "custos", "acoes"] as Tab[]).map((t) => (
-          <button key={t} type="button" style={tabStyle(tab === t)} onClick={() => setTab(t)}>
-            {t === "itens" ? "Itens" : t === "movimentos" ? "Movimentos" : t === "custos" ? "Custos" : "Ações"}
-          </button>
-        ))}
+      <div style={{ marginBottom: 16 }}>
+        <BbSegmented
+          aria-label="Visão do estoque"
+          items={ESTOQUE_VISTAS}
+          value={tab}
+          onChange={(id) => setTab(id as Tab)}
+        />
       </div>
 
       {tab === "itens" && (
@@ -419,6 +417,30 @@ export default function EstoquePage() {
               }}
             >
               Filtrar
+            </Btn>
+            <Btn
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setQItens("");
+                setAlmox("");
+                setSomenteMinimo(false);
+                setIncluirInativos(false);
+                setPage(1);
+                setLoadingItens(true);
+                void api<{ items: Item[]; total: number; page: number }>(
+                  `/estoque/itens?page=1&pageSize=${pageSize}`,
+                )
+                  .then((data) => {
+                    setItems(data.items ?? []);
+                    setTotalItens(data.total ?? 0);
+                    setPage(data.page ?? 1);
+                  })
+                  .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
+                  .finally(() => setLoadingItens(false));
+              }}
+            >
+              Limpar
             </Btn>
             <Btn
               type="button"
@@ -509,9 +531,11 @@ export default function EstoquePage() {
                         <td style={td}>{i.qtdMinima}</td>
                         {verValores && <td style={td}>{i.valorUnitario ?? "—"}</td>}
                         <td style={td}>
-                          <Badge tone={i.status === "ABAIXO_DO_MINIMO" ? "MEDIA" : "ATIVO"}>
-                            {i.status === "ABAIXO_DO_MINIMO" ? "Abaixo do mínimo" : "Normal"}
-                          </Badge>
+                          {i.status === "ABAIXO_DO_MINIMO" ? (
+                            <StatusPill value="ABAIXO_DO_MINIMO" />
+                          ) : (
+                            <StatusPill tom="concluido">Normal</StatusPill>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -564,6 +588,18 @@ export default function EstoquePage() {
               />
             </div>
             <Btn onClick={() => void loadMovimentos()}>Filtrar</Btn>
+            <Btn
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setFiltroMov("");
+                void api<Movimento[]>("/estoque/movimentos")
+                  .then(setMovimentos)
+                  .catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+              }}
+            >
+              Limpar
+            </Btn>
           </FilterBar>
 
           <DataTable>
@@ -596,7 +632,7 @@ export default function EstoquePage() {
                       <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{m.estoqueItem.descricao}</div>
                     </td>
                     <td style={td}>
-                      <Badge tone="ATIVO">{m.tipo.replace(/_/g, " ")}</Badge>
+                      <StatusPill value={m.tipo} />
                     </td>
                     <td style={td}>{Number(m.quantidade)}</td>
                     <td style={td}>{m.osNumero ?? "—"}</td>
@@ -627,6 +663,19 @@ export default function EstoquePage() {
               <input value={filtroCustoTag} onChange={(e) => setFiltroCustoTag(e.target.value)} style={fieldStyle} />
             </div>
             <Btn onClick={() => void loadCustos()}>Filtrar</Btn>
+            <Btn
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setFiltroCustoOs("");
+                setFiltroCustoTag("");
+                void api<NonNullable<typeof custos>>("/estoque/custos")
+                  .then(setCustos)
+                  .catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+              }}
+            >
+              Limpar
+            </Btn>
           </FilterBar>
           {custos?.verValores && custos.totais.realizado != null && (
             <div style={{ display: "flex", gap: 16, marginBottom: 12, fontSize: 13 }}>

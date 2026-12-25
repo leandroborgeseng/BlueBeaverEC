@@ -140,7 +140,7 @@ export default function SemInstalacaoPage() {
               </select>
             </FItem>
             <button type="button" onClick={() => setApplied({ q, setorId })} style={btn}>
-              Procurar
+              Filtrar
             </button>
           </FRow>
         </>

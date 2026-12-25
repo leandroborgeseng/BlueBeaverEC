@@ -198,7 +198,7 @@ export default function FilaAnaliseScreen() {
           <label className="bb-label" htmlFor="fila-ate">até</label>
           <BbDate id="fila-ate" className="bb-field" value={ate} onChange={setAte} />
         </div>
-        <button type="submit" className="bb-btn is-primary">Procurar</button>
+        <button type="submit" className="bb-btn is-primary">Filtrar</button>
       </form>
 
       {alerta && (

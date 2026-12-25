@@ -721,9 +721,14 @@ export function EquipamentoEditor({
           <div data-bb-footer="" className="bb-win-footer">
             <div className="bb-footer-risk">
               {!locked && (
-                <Btn variant="danger" disabled={readonly} onClick={() => setShowArquivar(true)}>
+                <button
+                  type="button"
+                  className="bb-btn is-danger-outline"
+                  disabled={readonly}
+                  onClick={() => setShowArquivar(true)}
+                >
                   Arquivar
-                </Btn>
+                </button>
               )}
             </div>
             <div className="bb-footer-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

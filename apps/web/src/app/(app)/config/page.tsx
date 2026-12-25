@@ -7,6 +7,7 @@ import { MODULOS, normalizarPermissoesEspeciais, temPermissaoEspecial } from "@a
 import { useSession } from "@/lib/session";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
+import { BbTabs } from "@/components/ws/BbTabs";
 import {
   Badge,
   Btn,
@@ -375,19 +376,18 @@ export default function ConfigPage() {
       {msg && !erro && (
         <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.13 150)" }}>{msg}</div>
       )}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-        {(
-          [
-            ["org", "Organização"],
-            ["users", "Usuários"],
-            ["perfis", "Perfis"],
-            ["logs", "Logs"],
-          ] as const
-        ).map(([k, l]) => (
-          <Btn key={k} variant={tab === k ? "primary" : "ghost"} onClick={() => setTab(k)}>
-            {l}
-          </Btn>
-        ))}
+      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
+        <BbTabs
+          aria-label="Seções de configuração"
+          items={[
+            { id: "org", label: "Organização" },
+            { id: "users", label: "Usuários" },
+            { id: "perfis", label: "Perfis" },
+            { id: "logs", label: "Logs" },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id as "org" | "users" | "perfis" | "logs")}
+        />
         <Btn href="/config/feriados" variant="ghost">Feriados</Btn>
       </div>
 

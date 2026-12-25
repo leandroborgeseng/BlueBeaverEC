@@ -878,7 +878,7 @@ function PlanosTree({
         </select>
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" style={saveBtn} onClick={() => undefined}>
-            Procurar
+            Filtrar
           </button>
           <button type="button" style={saveBtn} onClick={() => setQ("")}>
             Limpar

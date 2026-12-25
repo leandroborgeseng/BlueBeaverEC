@@ -4,8 +4,9 @@ import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
+import { BbSegmented } from "@/components/ws/BbSegmented";
+import { StatusPill } from "@/components/ws/StatusPill";
 import {
-  Badge,
   Btn,
   FieldLabel,
   PageHeader,
@@ -73,12 +74,17 @@ export default function ConformidadePage() {
     <div>
       <PageHeader title="Conformidade e POPs" subtitle="Catálogo de requisitos pré-cadastrado · evidências · biblioteca de POPs" />
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        {(["conf", "req", "pop"] as const).map((t) => (
-          <Btn key={t} variant={tab === t ? "primary" : "ghost"} onClick={() => setTab(t)}>
-            {t === "conf" ? "Central" : t === "req" ? "Catálogo" : "POPs"}
-          </Btn>
-        ))}
+      <div style={{ marginBottom: 14 }}>
+        <BbSegmented
+          aria-label="Visão de conformidade"
+          items={[
+            { id: "conf", label: "Central" },
+            { id: "req", label: "Catálogo" },
+            { id: "pop", label: "POPs" },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id as "conf" | "req" | "pop")}
+        />
       </div>
 
       {tab !== "pop" && (
@@ -88,7 +94,7 @@ export default function ConformidadePage() {
               <div style={{ fontSize: 13, marginBottom: 8 }}>{r.texto}</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
                 {r.categoria}
-                <Badge tone={r.status ?? "PENDENTE"}>{r.status ?? "SEM_EVIDENCIA"}</Badge>
+                <StatusPill value={r.status ?? "SEM_EVIDENCIA"} />
               </div>
             </Panel>
           ))}

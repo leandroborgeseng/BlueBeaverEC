@@ -14,6 +14,7 @@ import { labelResponsavel, useSession } from "@/lib/session";
 import { LABEL_DESTINO_FISICO, SLA_HORAS } from "@aion/shared";
 import { useWindowStore } from "@/store/windows";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
+import { BbTabs } from "@/components/ws/BbTabs";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 import { useRecordMode } from "@/components/ws/RecordModeContext";
@@ -578,17 +579,13 @@ export function OsEditor({
         )}
 
         <Section title="Itens da OS" open={itensAberto} onToggle={() => setItensAberto((v) => !v)}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center", marginBottom: 10 }}>
-            {ORANGE_BTNS.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => setItemAba((cur) => (cur === b.id ? null : b.id))}
-                style={orangeBtn(itemAba === b.id)}
-              >
-                {b.label}
-              </button>
-            ))}
+          <div style={{ marginBottom: 10 }}>
+            <BbTabs
+              aria-label="Itens da OS"
+              items={ORANGE_BTNS}
+              value={itemAba && itemAba !== "auditoria" ? itemAba : ""}
+              onChange={(id) => setItemAba(id as Exclude<ItemAba, null>)}
+            />
           </div>
 
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -734,7 +731,7 @@ export function OsEditor({
         </button>
         <div className="bb-footer-risk" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {!encerrada && (
-            <button type="button" style={ghostBtn} onClick={() => setStatusModal("cancelar")}>
+            <button type="button" className="bb-btn is-danger-outline" onClick={() => setStatusModal("cancelar")}>
               Cancelar OS
             </button>
           )}

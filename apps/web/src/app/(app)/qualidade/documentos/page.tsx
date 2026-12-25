@@ -13,7 +13,6 @@ import {
 import { api, fetchBlob } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { StatusPill } from "@/components/ws/StatusPill";
 
 type Doc = {
   id: string;
@@ -202,9 +202,9 @@ export default function DocumentosPage() {
               >
                 <strong>{d.codigo}</strong> · {d.titulo}
                 <div style={{ fontSize: 12, marginTop: 4 }}>
-                  <Badge tone={vig?.status ?? "RASCUNHO"}>
+                  <StatusPill value={vig?.status ?? "RASCUNHO"}>
                     {vig ? `Vigente ${vig.versao}` : "Sem versão vigente"}
-                  </Badge>
+                  </StatusPill>
                 </div>
               </button>
             );
@@ -227,7 +227,7 @@ export default function DocumentosPage() {
                 <div key={v.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", paddingTop: 10 }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                     <strong>v{v.versao}</strong>
-                    <Badge tone={v.status}>{LABEL_STATUS_DOCUMENTO[v.status]}</Badge>
+                    <StatusPill value={v.status}>{LABEL_STATUS_DOCUMENTO[v.status]}</StatusPill>
                     {v.arquivo && (
                       <Btn variant="secondary" onClick={() => void baixar(v.arquivo!.id, v.arquivo!.nomeArquivo)}>
                         {v.arquivo.nomeArquivo}

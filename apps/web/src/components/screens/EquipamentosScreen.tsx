@@ -643,7 +643,7 @@ export default function EquipamentosScreen() {
                 <BbDate aria-label="Instalação até" value={ate} onChange={setAte} />
               </BbFilterField>
               <BbFilterActions>
-                <button type="button" className="bb-btn" onClick={aplicarFiltros}>Filtrar</button>
+                <button type="button" className="bb-btn is-primary" onClick={aplicarFiltros}>Filtrar</button>
                 <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar</button>
               </BbFilterActions>
               <BbFilterField label="Localização" span={3}>

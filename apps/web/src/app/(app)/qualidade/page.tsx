@@ -14,7 +14,6 @@ import { api, downloadApi } from "@/lib/api";
 import { PERMISSAO_NIVEL } from "@aion/shared";
 import { useCan } from "@/lib/session";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -28,6 +27,7 @@ import {
 import { QualidadeTabs, fmtData } from "./tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { StatusPill } from "@/components/ws/StatusPill";
 
 type Resumo = {
   vigentes: number;
@@ -106,6 +106,17 @@ export default function QualidadePage() {
     if (de) params.set("de", de);
     if (ate) params.set("ate", ate);
     setBusca(await api<Busca>(`/qualidade/busca?${params.toString()}`));
+  }
+
+  async function limpar() {
+    setQ("");
+    setTipo("");
+    setSetorId("");
+    setEquipamentoId("");
+    setDe("");
+    setAte("");
+    setErro(null);
+    setBusca(await api<Busca>("/qualidade/busca"));
   }
 
   async function exportar() {
@@ -215,13 +226,16 @@ export default function QualidadePage() {
             </div>
             <div>
               <FieldLabel>De</FieldLabel>
-              <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
+              <BbDate value={de} onChange={(iso) => setDe(iso)} />
             </div>
             <div>
               <FieldLabel>Até</FieldLabel>
-              <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
+              <BbDate value={ate} onChange={(iso) => setAte(iso)} />
             </div>
-            <Btn type="submit">Buscar</Btn>
+            <Btn type="submit">Filtrar</Btn>
+            <Btn type="button" variant="ghost" onClick={() => void limpar().catch((err: Error) => setErro(err.message))}>
+              Limpar
+            </Btn>
           </FilterBar>
         </form>
       </Panel>
@@ -238,12 +252,12 @@ export default function QualidadePage() {
                 <div key={d.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "10px 0" }}>
                   <Link href="/qualidade/documentos">{d.codigo}</Link> · {d.titulo}
                   <div style={{ fontSize: 12, marginTop: 4 }}>
-                    <Badge tone={vig?.status ?? "RASCUNHO"}>
+                    <StatusPill value={vig?.status ?? d.versoes[0]?.status ?? "RASCUNHO"}>
                       {vig
                         ? `Vigente ${vig.versao}`
                         : LABEL_STATUS_DOCUMENTO[(d.versoes[0]?.status as keyof typeof LABEL_STATUS_DOCUMENTO) ?? "RASCUNHO"] ??
                           "Sem vigente"}
-                    </Badge>
+                    </StatusPill>
                   </div>
                 </div>
               );
@@ -267,10 +281,12 @@ export default function QualidadePage() {
               <div key={o.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "10px 0" }}>
                 <Link href="/qualidade/ocorrencias">{o.codigo}</Link> · {o.equipamento?.tag ?? "sem tag"}
                 <div style={{ fontSize: 12, marginTop: 4, display: "flex", gap: 6 }}>
-                  <Badge tone={o.tipo}>{LABEL_TIPO_OCORRENCIA[o.tipo as keyof typeof LABEL_TIPO_OCORRENCIA] ?? o.tipo}</Badge>
-                  <Badge tone={o.status}>
-                    {LABEL_STATUS_OCORRENCIA[o.status as keyof typeof LABEL_STATUS_OCORRENCIA] ?? o.status}
-                  </Badge>
+                  <StatusPill value={o.tipo}>
+                    {LABEL_TIPO_OCORRENCIA[o.tipo as keyof typeof LABEL_TIPO_OCORRENCIA] ?? o.tipo}
+                  </StatusPill>
+                  <StatusPill value={o.status}>
+                    {LABEL_STATUS_OCORRENCIA[o.status as keyof typeof LABEL_STATUS_OCORRENCIA] ?? undefined}
+                  </StatusPill>
                 </div>
               </div>
             ))}
@@ -281,7 +297,10 @@ export default function QualidadePage() {
               <div key={a.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "10px 0" }}>
                 <Link href="/qualidade/alertas">{a.codigo}</Link> · {a.titulo}
                 <div style={{ fontSize: 12, marginTop: 4 }}>
-                  <Badge>{LABEL_TIPO_ALERTA[a.tipo as keyof typeof LABEL_TIPO_ALERTA] ?? a.tipo}</Badge> · {a.status}
+                  <StatusPill value={a.tipo}>
+                    {LABEL_TIPO_ALERTA[a.tipo as keyof typeof LABEL_TIPO_ALERTA] ?? a.tipo}
+                  </StatusPill>{" "}
+                  · <StatusPill value={a.status} />
                 </div>
               </div>
             ))}

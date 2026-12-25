@@ -80,13 +80,13 @@ export default function FichaVidaHubPage() {
         </div>
         <div>
           <FieldLabel>&nbsp;</FieldLabel>
-          <Btn onClick={() => void load()} style={{ width: "100%" }}>
-            Procurar
+          <Btn onClick={() => void load()}>
+            Filtrar
           </Btn>
         </div>
         <div>
           <FieldLabel>&nbsp;</FieldLabel>
-          <button type="button" className="bb-btn" onClick={() => setQ("")} style={{ width: "100%" }}>
+          <button type="button" className="bb-btn" onClick={() => setQ("")}>
             Limpar
           </button>
         </div>

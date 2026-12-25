@@ -9,7 +9,6 @@ import {
 import { api, fetchBlob } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -22,6 +21,7 @@ import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
 import { BbMultiSelect } from "@/components/ws/BbMultiSelect";
+import { StatusPill } from "@/components/ws/StatusPill";
 
 type Treino = {
   id: string;
@@ -251,7 +251,7 @@ export default function TreinamentosPage() {
                 {sel.codigo} · {sel.instrutorNome} · {fmtData(sel.data)}
                 {sel.createdBy && ` · registrado por ${sel.createdBy.nome}`}
               </div>
-              <Badge>Presença ≠ competência</Badge>
+              <StatusPill>Presença ≠ competência</StatusPill>
               {(sel.documento || sel.pop) && (
                 <div style={{ fontSize: 12 }}>
                   Material vinculado: {sel.documento ? `${sel.documento.codigo} ${sel.documento.titulo}` : sel.pop?.codigo}
