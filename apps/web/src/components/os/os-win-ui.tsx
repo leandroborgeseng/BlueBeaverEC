@@ -129,7 +129,7 @@ export function WinForm({
   const cls = workspace ? "bb-screen bb-eq-window" : undefined;
   if (onSubmit) {
     return (
-      <form className={cls} onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
+      <form className={cls} noValidate onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
         {inner}
       </form>
     );
@@ -321,17 +321,20 @@ const overlay: CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: 12,
+  /* Área útil entre barra superior e inferior (N08). */
+  padding: "max(12px, calc(var(--bb-topbar-h, 44px) * 0.25)) 12px max(12px, calc(var(--bb-winbar-h, 34px) + 8px))",
+  boxSizing: "border-box",
 };
 
 const dialog: CSSProperties = {
   width: "min(1040px, 100%)",
-  maxHeight: "92vh",
+  maxHeight: "min(92vh, calc(100vh - var(--bb-topbar-h, 44px) - var(--bb-winbar-h, 34px) - 24px))",
   background: GRAY,
   border: "1px solid #999",
   boxShadow: "4px 6px 18px rgba(0,0,0,0.25)",
   display: "flex",
   flexDirection: "column",
+  minHeight: 0,
 };
 
 const titleBar: CSSProperties = {
@@ -377,6 +380,9 @@ const footerWs: CSSProperties = {
 const dialogWs: CSSProperties = {
   background: "var(--bb-surface)",
   border: "1px solid var(--bb-border)",
+  /* Altura estável ao trocar abas Geral/Observação (N08). */
+  height: "min(720px, calc(100vh - var(--bb-topbar-h, 44px) - var(--bb-winbar-h, 34px) - 32px))",
+  maxHeight: "calc(100vh - var(--bb-topbar-h, 44px) - var(--bb-winbar-h, 34px) - 24px)",
 };
 
 export const lab: CSSProperties = { width: 168, textAlign: "right", fontSize: 12, flexShrink: 0 };
