@@ -715,7 +715,7 @@ export function LaudoEditor({
               <BbDate value={proximaPreventiva}
                 disabled={locked}
                 onChange={(iso) => setProximaPreventiva(iso)}
-                style={fieldStyle} />
+                style={{ width: "100%" }} />
             </div>
           )}
 

@@ -703,11 +703,11 @@ export default function InstrumentoDetailPage() {
                 </div>
                 <div>
                   <FieldLabel>Emissão</FieldLabel>
-                  <BbDate name="dataEmissao" required defaultValue={modo.cert?.dataEmissao?.slice(0, 10) ?? ""} style={fieldStyle} />
+                  <BbDate name="dataEmissao" required defaultValue={modo.cert?.dataEmissao?.slice(0, 10) ?? ""} />
                 </div>
                 <div>
                   <FieldLabel>Validade</FieldLabel>
-                  <BbDate name="dataValidade" required defaultValue={modo.cert?.dataValidade?.slice(0, 10) ?? ""} style={fieldStyle} />
+                  <BbDate name="dataValidade" required defaultValue={modo.cert?.dataValidade?.slice(0, 10) ?? ""} />
                 </div>
                 <div>
                   <FieldLabel>Emissor / laboratório</FieldLabel>

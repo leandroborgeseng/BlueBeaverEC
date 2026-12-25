@@ -671,11 +671,11 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Aquisição</FieldLabel>
-              <BbDate value={dataAquisicao} disabled={readonly} onChange={(iso) => setDataAquisicao(iso)} style={fieldStyle} />
+              <BbDate value={dataAquisicao} disabled={readonly} onChange={(iso) => setDataAquisicao(iso)} style={{ width: "100%" }} />
             </div>
             <div>
               <FieldLabel>Instalação</FieldLabel>
-              <BbDate value={dataInstalacao} disabled={readonly} onChange={(iso) => setDataInstalacao(iso)} style={fieldStyle} />
+              <BbDate value={dataInstalacao} disabled={readonly} onChange={(iso) => setDataInstalacao(iso)} style={{ width: "100%" }} />
             </div>
             <div>
               <FieldLabel>ANVISA</FieldLabel>
@@ -686,11 +686,11 @@ export function EquipamentoEditor({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <FieldLabel>Garantia início</FieldLabel>
-              <BbDate value={garantiaInicio} disabled={readonly} onChange={(iso) => setGarantiaInicio(iso)} style={fieldStyle} />
+              <BbDate value={garantiaInicio} disabled={readonly} onChange={(iso) => setGarantiaInicio(iso)} style={{ width: "100%" }} />
             </div>
             <div>
               <FieldLabel>Garantia fim</FieldLabel>
-              <BbDate value={garantiaFim} disabled={readonly} onChange={(iso) => setGarantiaFim(iso)} style={fieldStyle} />
+              <BbDate value={garantiaFim} disabled={readonly} onChange={(iso) => setGarantiaFim(iso)} style={{ width: "100%" }} />
             </div>
           </div>
 
@@ -900,21 +900,21 @@ export function EquipamentoEditor({
               <BbDate value={validadeAnvisa}
                 disabled={readonly}
                 onChange={(iso) => setValidadeAnvisa(iso)}
-                style={fieldStyle} />
+                style={{ width: "100%" }} />
             </div>
             <div>
               <FieldLabel>End of Service</FieldLabel>
               <BbDate value={dataEndOfService}
                 disabled={readonly}
                 onChange={(iso) => setDataEndOfService(iso)}
-                style={fieldStyle} />
+                style={{ width: "100%" }} />
             </div>
             <div>
               <FieldLabel>End of Life</FieldLabel>
               <BbDate value={dataEndOfLife}
                 disabled={readonly}
                 onChange={(iso) => setDataEndOfLife(iso)}
-                style={fieldStyle} />
+                style={{ width: "100%" }} />
             </div>
           </div>
           {!locked && (
