@@ -13,8 +13,17 @@ import { temPermissaoEspecial, PERMISSAO_NIVEL, temPermissao } from "@aion/share
 import { useSession } from "@/lib/session";
 import { LogPanel, PropriedadesPanel } from "@/components/ws/RecordPanels";
 import { RecordModeProvider } from "@/components/ws/RecordModeContext";
-import { isRecordKind, snapEdgeAt } from "@/store/workspace-logic.mjs";
+import {
+  isNewRecord,
+  isRecordKind,
+  modeBadgeLabel,
+  snapEdgeAt,
+  windowAriaLabel,
+} from "@/store/workspace-logic.mjs";
 import { useWorkspaceStore, type FloatingWin } from "@/store/windows";
+import { focusIntoWindow, restoreFocus } from "@/components/shell/window-focus";
+
+export { firstEditableField, focusIntoWindow } from "@/components/shell/window-focus";
 
 function confirmarVoltarConsultar(dirty: boolean): boolean {
   if (!dirty) return true;
@@ -37,6 +46,7 @@ export function FloatingWindowLayer() {
   const area = useWorkspaceStore((s) => s.area);
   const dockWindow = useWorkspaceStore((s) => s.dockWindow);
   const setDirty = useWorkspaceStore((s) => s.setDirty);
+  const setArea = useWorkspaceStore((s) => s.setArea);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -51,6 +61,18 @@ export function FloatingWindowLayer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [activeWindowId, toggleMode]);
 
+  /** N05: ao redimensionar o navegador, recalcula a área e reclampa as janelas. */
+  useEffect(() => {
+    const apply = () => {
+      const el = document.querySelector(".bb-workspace");
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setArea({ width: Math.max(1, Math.round(rect.width)), height: Math.max(1, Math.round(rect.height)) });
+    };
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, [setArea]);
+
   return (
     <div className="bb-windows" data-bb-region="janelas" tabIndex={-1} role="region" aria-label="Janelas">
       {windows
@@ -64,9 +86,7 @@ export function FloatingWindowLayer() {
             onClose={() => {
               const back = w.returnFocusId;
               requestClose(w.id);
-              if (!w.dirty && back) {
-                requestAnimationFrame(() => document.getElementById(back)?.focus());
-              }
+              if (!w.dirty) restoreFocus(back);
             }}
             onMinimize={() => minimize(w.id)}
             onMaximize={() => toggleMaximize(w.id)}
@@ -79,7 +99,7 @@ export function FloatingWindowLayer() {
             onDiscard={() => {
               const back = w.returnFocusId;
               resolveClose(w.id, "descartar");
-              if (back) requestAnimationFrame(() => document.getElementById(back)?.focus());
+              restoreFocus(back);
             }}
             onSave={() => {
               resolveClose(w.id, "salvar");
@@ -133,8 +153,29 @@ function WindowFrame({
 }) {
   const drag = useRef<{ dx: number; dy: number; sx: number; sy: number } | null>(null);
   const [snapPreview, setSnapPreview] = useState<"left" | "right" | "top" | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLElement>(null);
+  const focusedOnce = useRef(false);
   const titleId = `bb-win-title-${win.id}`;
   const record = isRecordKind(win.kind);
+  const badge = modeBadgeLabel(win);
+  const novo = isNewRecord(win);
+  const recordMode = record ? (win.mode === "consultar" ? "consultar" : novo ? "novo" : "alterar") : "alterar";
+  const ariaLabel = windowAriaLabel(win);
+
+  useEffect(() => {
+    focusedOnce.current = false;
+  }, [win.id]);
+
+  useEffect(() => {
+    // Só move o foco na abertura (ou troca de modo). Não reagendar se o usuário já digita.
+    if (focusedOnce.current && document.activeElement && frameRef.current?.contains(document.activeElement)) {
+      const tag = document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    }
+    focusedOnce.current = true;
+    focusIntoWindow(frameRef.current, win.mode, titleRef.current);
+  }, [win.id, win.mode]);
 
   function startResize(e: ReactPointerEvent, edge: string) {
     e.stopPropagation();
@@ -173,10 +214,12 @@ function WindowFrame({
 
   return (
     <div
+      ref={frameRef}
       className={`bb-win${active ? " is-active" : ""}${win.maximized ? " is-max" : ""}`}
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
+      aria-label={ariaLabel}
       aria-current={active ? "true" : undefined}
       style={{ ...box, zIndex: win.z }}
       onPointerDown={onFocus}
@@ -206,8 +249,23 @@ function WindowFrame({
         }}
         onDoubleClick={onMaximize}
       >
-        <strong id={titleId}>{win.title}</strong>
-        {record && <span className={`bb-mode ${win.mode === "alterar" ? "is-alterar" : "is-consultar"}`}>{win.mode === "alterar" ? "ALTERAR" : "CONSULTAR"}</span>}
+        <strong
+          id={titleId}
+          ref={titleRef as React.RefObject<HTMLElement>}
+          tabIndex={-1}
+          data-bb-win-title=""
+        >
+          {win.title}
+        </strong>
+        {record && badge && (
+          <span
+            className={`bb-mode ${
+              badge === "ALTERAR" || badge === "NOVO" ? "is-alterar" : "is-consultar"
+            }${badge === "NOVO" ? " is-novo" : ""}`}
+          >
+            {badge}
+          </span>
+        )}
         {win.dirty && (
           <span className="bb-dirty" title="não salvo" aria-label="não salvo" />
         )}
@@ -233,15 +291,19 @@ function WindowFrame({
           </button>
         </div>
       </div>
-      {record && (
+      {record && !novo && (
         <div data-bb-chrome="" style={{ display: "flex", gap: 6, padding: "4px 8px", borderBottom: "1px solid var(--bb-border)" }}>
           <button type="button" className="bb-tbtn is-alterar" onClick={onToggleMode} aria-keyshortcuts="F2" title="Alterar Registro (F2)">
             {win.mode === "alterar" ? "Consultar (F2)" : "Alterar (F2)"}
           </button>
         </div>
       )}
-      <div className={`bb-win-body ${win.mode === "consultar" ? "bb-consultar" : "bb-alterar"}`}>
-        <RecordModeProvider mode={record ? win.mode : "alterar"}>
+      <div
+        className={`bb-win-body ${
+          win.mode === "consultar" ? "bb-consultar bb-mode-consultar" : "bb-alterar"
+        }`}
+      >
+        <RecordModeProvider mode={recordMode}>
           <DirtyTracker enabled={record} windowId={win.id} onDirty={onDirty}>
             <WindowBody win={win} onClose={onClose} />
           </DirtyTracker>

@@ -104,7 +104,14 @@ export function WindowBar() {
         </div>
         <AvisoSessaoBar />
         <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none", marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 10 }}>
-          <span title="Lista de atalhos">Ctrl+/ atalhos</span>
+          <button
+            type="button"
+            className="bb-winbar-btn"
+            title="Lista de atalhos (Ctrl+/)"
+            onClick={() => window.dispatchEvent(new CustomEvent("bb-open-panel", { detail: "atalhos" }))}
+          >
+            Ctrl+/ atalhos
+          </button>
           <span>Densidade: <DensityLabel /></span>
         </span>
       </div>

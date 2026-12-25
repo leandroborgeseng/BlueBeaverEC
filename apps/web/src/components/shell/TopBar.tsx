@@ -79,7 +79,7 @@ export function TopBar({
 }: TopBarProps) {
   const pathname = usePathname();
   const openWindow = useWindowStore((s) => s.open);
-  const [panel, setPanel] = useState<"perfil" | "notif" | "busca" | "recentes" | "favoritos" | null>(null);
+  const [panel, setPanel] = useState<"perfil" | "notif" | "busca" | "recentes" | "favoritos" | "atalhos" | null>(null);
   const [restaurar, setRestaurar] = useState(true);
   const [paletaIdx, setPaletaIdx] = useState(0);
   const [confortavel, setConfortavel] = useState(false);
@@ -747,6 +747,36 @@ export function TopBar({
                   </ResultBtn>
                 ))
               )
+            ) : panel === "atalhos" ? (
+              <div style={{ padding: "12px 14px", fontSize: 13, lineHeight: 1.55 }}>
+                <strong style={{ display: "block", marginBottom: 8 }}>Atalhos do workspace</strong>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  <li>
+                    <kbd>Ctrl</kbd>+<kbd>Tab</kbd> — próxima janela/aba
+                  </li>
+                  <li>
+                    <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> — anterior
+                  </li>
+                  <li>
+                    <kbd>Alt</kbd>+<kbd>PageDown</kbd> / <kbd>PageUp</kbd> — ciclar abas/janelas
+                  </li>
+                  <li>
+                    <kbd>F2</kbd> — Alternar Consultar / Alterar
+                  </li>
+                  <li>
+                    <kbd>Ctrl</kbd>+<kbd>S</kbd> — Salvar
+                  </li>
+                  <li>
+                    <kbd>Ctrl</kbd>+<kbd>/</kbd> — esta lista de atalhos
+                  </li>
+                  <li>
+                    <kbd>Ctrl</kbd>+<kbd>K</kbd> — busca global
+                  </li>
+                  <li>
+                    <kbd>Alt</kbd>+<kbd>W</kbd> — fechar
+                  </li>
+                </ul>
+              </div>
             ) : (
               <>
                 {notifs && notifs.items.length === 0 && (

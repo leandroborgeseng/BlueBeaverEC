@@ -205,6 +205,11 @@ export function WorkspaceRuntime() {
         else st.applySnap(st.activeWindowId, action === "encaixar-esquerda" ? "left" : "right");
         return;
       }
+      if (action === "atalhos") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("bb-open-panel", { detail: "atalhos" }));
+        return;
+      }
       if (action === "proxima" || action === "anterior") {
         e.preventDefault();
         const next = cycleActive(st, action === "anterior" ? -1 : 1);
