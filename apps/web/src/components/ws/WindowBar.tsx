@@ -103,8 +103,9 @@ export function WindowBar() {
             : null}
         </div>
         <AvisoSessaoBar />
-        <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none", marginLeft: "auto" }}>
-          <DensityLabel />
+        <span style={{ fontSize: 12, color: "var(--bb-text-muted)", flex: "none", marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 10 }}>
+          <span title="Lista de atalhos">Ctrl+/ atalhos</span>
+          <span>Densidade: <DensityLabel /></span>
         </span>
       </div>
     </div>
