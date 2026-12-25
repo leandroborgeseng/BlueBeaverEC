@@ -764,7 +764,7 @@ export function PlanoForm({
                   {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                 </select>
               )}
-              <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={fieldStyle} />
+              <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={{ width: "100%" }} />
               <Btn size="sm" onClick={() => {
                 const body = form.abrangencia === "EQUIPAMENTOS"
                   ? { equipamentoIds: [novoAlvo], proximaData: novaData }

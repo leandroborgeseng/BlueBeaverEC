@@ -330,11 +330,11 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-ini">Início</FieldLabel>
-                <BbDate id="ctr-ini" name="vigenciaInicio" required style={fieldStyle} />
+                <BbDate id="ctr-ini" name="vigenciaInicio" required style={{ width: "100%" }} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-fim">Fim</FieldLabel>
-                <BbDate id="ctr-fim" name="vigenciaFim" required style={fieldStyle} />
+                <BbDate id="ctr-fim" name="vigenciaFim" required style={{ width: "100%" }} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-tags">TAGs</FieldLabel>
@@ -359,7 +359,7 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-reaj">Aniversário reajuste</FieldLabel>
-                <BbDate id="ctr-reaj" name="dataReajuste" style={fieldStyle} />
+                <BbDate id="ctr-reaj" name="dataReajuste" style={{ width: "100%" }} />
               </div>
               <Btn type="submit">Criar</Btn>
             </div>
@@ -513,7 +513,7 @@ export default function ContratosPage() {
               <BbDate id="edit-fim"
                 value={edit.vigenciaFim}
                 onChange={(iso) => setEdit({ ...edit, vigenciaFim: iso })}
-                style={fieldStyle} />
+                style={{ width: "100%" }} />
             </div>
             <div>
               <FieldLabel htmlFor="edit-tags">TAGs cobertas</FieldLabel>

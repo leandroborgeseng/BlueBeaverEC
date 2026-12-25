@@ -185,10 +185,10 @@ export default function TransportePage() {
           </FRow>
           <FRow>
             <FItem label="De:">
-              <BbDate value={de} onChange={(iso) => setDe(iso)} style={winFld} />
+              <BbDate value={de} onChange={(iso) => setDe(iso)} />
             </FItem>
             <FItem label="Até:" labelWidth={40}>
-              <BbDate value={ate} onChange={(iso) => setAte(iso)} style={winFld} />
+              <BbDate value={ate} onChange={(iso) => setAte(iso)} />
             </FItem>
             <button type="button" onClick={procurar} style={btn}>
               Procurar
@@ -261,7 +261,7 @@ export default function TransportePage() {
             </label>
             <label style={lab}>
               Data
-              <BbDate name="data" style={fld} />
+              <BbDate name="data" />
             </label>
             <label style={lab}>
               Setor destino

@@ -179,7 +179,7 @@ export default function SemInstalacaoPage() {
                   aria-label={`Data de instalação de ${eq.tag}`}
                   value={datas[eq.tag] ?? ""}
                   onChange={(iso) => setDatas((d) => ({ ...d, [eq.tag]: iso }))}
-                  style={{ ...winFld, width: 140 }}
+                  style={{ width: 140 }}
                 />
               </span>
             </td>

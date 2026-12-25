@@ -2,20 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { labelStatus } from "@aion/shared";
 import { api, downloadApi } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
+import { StatusPill } from "@/components/ws/StatusPill";
 import { TelaWs } from "@/components/ws/tela";
 import {
-  Badge,
   Btn,
   DataTable,
   Empty,
   Err,
-  FieldLabel,
-  FilterBar,
   Loading,
   PageHeader,
-  fieldStyle,
   td,
   th,
 } from "@/components/ui/aion-ui";
@@ -49,16 +48,18 @@ export default function LaudosPage() {
   const [tipo, setTipo] = useState("");
   const [resultado, setResultado] = useState("");
   const [tag, setTag] = useState("");
+  const [applied, setApplied] = useState({ tipo: "", resultado: "", tag: "" });
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [promoting, setPromoting] = useState<string | null>(null);
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    const t = sp.get("tag");
-    const r = sp.get("resultado");
+    const t = sp.get("tag") ?? "";
+    const r = sp.get("resultado") ?? "";
     if (t) setTag(t);
     if (r) setResultado(r);
+    if (t || r) setApplied({ tipo: "", resultado: r, tag: t });
   }, []);
 
   const load = useCallback(async () => {
@@ -66,9 +67,9 @@ export default function LaudosPage() {
     setErro(null);
     try {
       const params = new URLSearchParams();
-      if (tipo) params.set("tipo", tipo);
-      if (resultado) params.set("resultado", resultado);
-      if (tag.trim()) params.set("equipamentoTag", tag.trim());
+      if (applied.tipo) params.set("tipo", applied.tipo);
+      if (applied.resultado) params.set("resultado", applied.resultado);
+      if (applied.tag.trim()) params.set("equipamentoTag", applied.tag.trim());
       const data = await api<LaudoRow[]>(`/laudos?${params.toString()}`);
       setItems(data);
     } catch (e) {
@@ -76,11 +77,22 @@ export default function LaudosPage() {
     } finally {
       setBusy(false);
     }
-  }, [tipo, tag, resultado]);
+  }, [applied]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  function aplicarFiltros() {
+    setApplied({ tipo, resultado, tag });
+  }
+
+  function limparFiltros() {
+    setTipo("");
+    setResultado("");
+    setTag("");
+    setApplied({ tipo: "", resultado: "", tag: "" });
+  }
 
   async function promover(id: string) {
     setPromoting(id);
@@ -105,28 +117,27 @@ export default function LaudosPage() {
       <PageHeader
         title="Laudos"
         subtitle="Relatórios de serviço (rascunho/final). Calibração aqui não é certificado de calibração."
-        actions={
-          <>
-            <Btn href="/laudos/novo" variant="secondary">
-              Formulário rápido
-            </Btn>
-            <Btn
-              onClick={() =>
-                open({ kind: "laudo", title: "Novo Laudo", payload: { tipo: tipo || "PREVENTIVA" }, mode: "alterar" })
-              }
-            >
-              + Novo laudo
-            </Btn>
-          </>
+        secondary={
+          <Btn href="/laudos/novo" variant="secondary">
+            Formulário rápido
+          </Btn>
+        }
+        primary={
+          <Btn
+            onClick={() =>
+              open({ kind: "laudo", title: "Novo Laudo", payload: { tipo: tipo || "PREVENTIVA" }, mode: "alterar" })
+            }
+          >
+            Novo laudo
+          </Btn>
         }
       />
 
       {erro && <Err>{erro}</Err>}
 
-      <FilterBar>
-        <div>
-          <FieldLabel>Tipo</FieldLabel>
-          <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+      <BbFilterBar aria-label="Filtros de laudos">
+        <BbFilterField label="Tipo" htmlFor="laudo-tipo" span={3}>
+          <select id="laudo-tipo" aria-label="Tipo" className="bb-field" value={tipo} onChange={(e) => setTipo(e.target.value)}>
             <option value="">Todos</option>
             {TIPOS.filter(Boolean).map((t) => (
               <option key={t} value={t}>
@@ -134,31 +145,36 @@ export default function LaudosPage() {
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <FieldLabel>Resultado</FieldLabel>
-          <select aria-label="Resultado" value={resultado} onChange={(e) => setResultado(e.target.value)} style={fieldStyle}>
+        </BbFilterField>
+        <BbFilterField label="Resultado" htmlFor="laudo-res" span={3}>
+          <select id="laudo-res" aria-label="Resultado" className="bb-field" value={resultado} onChange={(e) => setResultado(e.target.value)}>
             <option value="">Todos</option>
             {RESULTADOS.filter(Boolean).map((r) => (
               <option key={r} value={r}>
-                {r.replace(/_/g, " ")}
+                {labelStatus(r)}
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <FieldLabel>TAG</FieldLabel>
+        </BbFilterField>
+        <BbFilterField label="TAG" htmlFor="laudo-tag" span={3}>
           <input
+            id="laudo-tag"
+            className="bb-field"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
-            placeholder="Filtrar por TAG"
-            style={fieldStyle}
+            onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
+            placeholder="Ex.: ZZ-0001"
           />
-        </div>
-        <Btn type="button" variant="secondary" disabled={busy} onClick={() => void load()}>
-          Atualizar
-        </Btn>
-      </FilterBar>
+        </BbFilterField>
+        <BbFilterActions>
+          <button type="button" className="bb-btn" disabled={busy} onClick={aplicarFiltros}>
+            Filtrar
+          </button>
+          <button type="button" className="bb-btn" onClick={limparFiltros}>
+            Limpar
+          </button>
+        </BbFilterActions>
+      </BbFilterBar>
 
       <DataTable>
         <thead>
@@ -190,9 +206,7 @@ export default function LaudosPage() {
             items.map((l) => (
               <tr key={l.id}>
                 <td style={td}>{l.dataExecucao?.slice(0, 10) ?? "—"}</td>
-                <td style={td}>
-                  <Badge tone="info">{l.tipo}</Badge>
-                </td>
+                <td style={td}>{l.tipo}</td>
                 <td style={td}>
                   <Link href={`/equipamentos?q=${encodeURIComponent(l.equipamento.tag)}`}>
                     {l.equipamento.tag}
@@ -201,9 +215,11 @@ export default function LaudosPage() {
                 <td style={td}>{l.equipamento.nome}</td>
                 <td style={td}>{l.procedimento?.nome ?? "—"}</td>
                 <td style={td}>
-                  <Badge tone={l.resultado === "APROVADO" ? "success" : "warning"}>{l.resultado}</Badge>
+                  <StatusPill value={l.resultado} />
                   {l.statusDocumento && (
-                    <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{l.statusDocumento}</div>
+                    <div style={{ marginTop: 4 }}>
+                      <StatusPill value={l.statusDocumento} />
+                    </div>
                   )}
                 </td>
                 <td style={td}>{l.responsavelTecnico?.nome ?? "—"}</td>
@@ -240,6 +256,7 @@ export default function LaudosPage() {
                     {l.resultado === "PENDENTE_ASSINATURA" && (
                       <Btn
                         size="sm"
+                        variant="secondary"
                         disabled={promoting === l.id}
                         onClick={() => void promover(l.id)}
                       >

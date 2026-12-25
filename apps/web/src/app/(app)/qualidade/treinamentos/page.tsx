@@ -171,7 +171,7 @@ export default function TreinamentosPage() {
               </select>
               <FieldLabel htmlFor="tre-instrutor">Instrutor</FieldLabel>
               <input id="tre-instrutor" name="instrutorNome" required aria-label="Instrutor" placeholder="Ex.: Ana Costa" style={fieldStyle} />
-              <BbDate name="data" required style={fieldStyle} />
+              <BbDate name="data" required style={{ width: "100%" }} />
               <input name="publico" placeholder="Público (setor, função…)" style={fieldStyle} />
               <select aria-label="Documento" name="documentoId" style={fieldStyle} defaultValue="">
                 <option value="">Material: documento controlado</option>

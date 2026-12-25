@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { SlaChip } from "@/components/os/SlaChip";
-import { labelStatusOS } from "@/lib/os-ui";
+import { labelStatus } from "@aion/shared";
 import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { chipsFrom, formatDataBr, gridMove, matchShortcut, parseDataBr, withoutChip } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import { EstadoDados, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import {
   Badge,
@@ -16,11 +17,8 @@ import {
   DataTable,
   Empty,
   Err,
-  FieldLabel,
-  FilterBar,
   PageHeader,
   PriorityBar,
-  fieldStyle,
   td,
   th,
 } from "@/components/ui/aion-ui";
@@ -288,87 +286,81 @@ export default function OsListaScreen() {
             </span>
           </span>
         }
-        actions={
+        secondary={
           podeAbrirOs ? (
-            <>
-              <Btn href="/os/rapida" variant="secondary">
-                + OS Rápida
-              </Btn>
-              <Btn variant="primary" onClick={abrirNova}>
-                + Abrir Ordem de Serviço
-              </Btn>
-            </>
+            <Btn href="/os/rapida" variant="secondary">
+              OS Rápida
+            </Btn>
+          ) : undefined
+        }
+        primary={
+          podeAbrirOs ? (
+            <Btn variant="primary" onClick={abrirNova}>
+              Novo
+            </Btn>
           ) : undefined
         }
       />
 
       {dataErro && <Err>{dataErro}</Err>}
 
-      <FilterBar>
-        <div style={{ gridColumn: "span 2" }}>
-          <FieldLabel>Busca (nº OS ou equipamento)</FieldLabel>
+      <BbFilterBar aria-label="Filtros de ordens de serviço">
+        <BbFilterField label="Busca (nº OS ou equipamento)" htmlFor="os-q" span={3}>
           <input
+            id="os-q"
+            className="bb-field"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && aplicarFiltros()}
             placeholder="Ex: ZZTESTE, OS, equipamento…"
-            style={fieldStyle}
           />
-        </div>
-        <div>
-          <FieldLabel>Prioridade</FieldLabel>
-          <select aria-label="Prioridade" value={qPrio} onChange={(e) => setQPrio(e.target.value)} style={fieldStyle}>
+        </BbFilterField>
+        <BbFilterField label="Prioridade" htmlFor="os-prio" span={2}>
+          <select id="os-prio" className="bb-field" aria-label="Prioridade" value={qPrio} onChange={(e) => setQPrio(e.target.value)}>
             <option>Todas</option>
-            <option value="URGENTE">URGENTE</option>
-            <option value="ALTA">ALTA</option>
-            <option value="MEDIA">MEDIA</option>
-            <option value="BAIXA">BAIXA</option>
+            <option value="URGENTE">{labelStatus("URGENTE")}</option>
+            <option value="ALTA">{labelStatus("ALTA")}</option>
+            <option value="MEDIA">{labelStatus("MEDIA")}</option>
+            <option value="BAIXA">{labelStatus("BAIXA")}</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel>Situação</FieldLabel>
-          <select aria-label="Situação" value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
+        </BbFilterField>
+        <BbFilterField label="Situação" htmlFor="os-sit" span={2}>
+          <select id="os-sit" className="bb-field" aria-label="Situação" value={qStatus} onChange={(e) => setQStatus(e.target.value)}>
             <option>Todas</option>
-            <option value="NAO_ATRIBUIDA">ABERTA (sem responsável)</option>
-            <option value="ABERTA">ATRIBUÍDA</option>
-            <option value="EM_ANDAMENTO">EM ATENDIMENTO</option>
-            <option value="AGUARDANDO">AGUARDANDO</option>
-            <option value="ATRASADA">ATRASADA</option>
-            <option value="CONCLUIDA">CONCLUÍDA</option>
+            <option value="NAO_ATRIBUIDA">{labelStatus("NAO_ATRIBUIDA")}</option>
+            <option value="ABERTA">{labelStatus("ABERTA")}</option>
+            <option value="EM_ANDAMENTO">{labelStatus("EM_ANDAMENTO")}</option>
+            <option value="AGUARDANDO">{labelStatus("AGUARDANDO")}</option>
+            <option value="ATRASADA">{labelStatus("ATRASADA")}</option>
+            <option value="CONCLUIDA">{labelStatus("CONCLUIDA")}</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel>&nbsp;</FieldLabel>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, height: "var(--bb-ctl-h)" }}>
+        </BbFilterField>
+        <BbFilterField label="Só atrasadas" htmlFor="os-atrasadas" span={2}>
+          <label htmlFor="os-atrasadas" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, height: "var(--bb-ctl-h)" }}>
             <input
+              id="os-atrasadas"
               type="checkbox"
               checked={apenasAtrasadas}
               onChange={(e) => setApenasAtrasadas(e.target.checked)}
             />
             Só atrasadas
           </label>
-        </div>
-        <div>
-          <FieldLabel>Abertura de</FieldLabel>
-          <BbDate aria-label="Abertura de" value={de} onChange={setDe} />
-        </div>
-        <div>
-          <FieldLabel>até</FieldLabel>
-          <BbDate aria-label="Abertura até" value={ate} onChange={setAte} />
-        </div>
-        <div>
-          <FieldLabel>&nbsp;</FieldLabel>
-          <Btn onClick={aplicarFiltros} style={{ width: "100%" }}>
-            Procurar
-          </Btn>
-        </div>
-        <div>
-          <FieldLabel>&nbsp;</FieldLabel>
-          <Btn variant="secondary" onClick={limparFiltros} style={{ width: "100%" }}>
+        </BbFilterField>
+        <BbFilterField label="Abertura de" htmlFor="os-de" span={2}>
+          <BbDate id="os-de" aria-label="Abertura de" value={de} onChange={setDe} style={{ width: "100%" }} />
+        </BbFilterField>
+        <BbFilterField label="até" htmlFor="os-ate" span={2}>
+          <BbDate id="os-ate" aria-label="Abertura até" value={ate} onChange={setAte} style={{ width: "100%" }} />
+        </BbFilterField>
+        <BbFilterActions>
+          <button type="button" className="bb-btn" onClick={aplicarFiltros}>
+            Filtrar
+          </button>
+          <button type="button" className="bb-btn" onClick={limparFiltros}>
             Limpar
-          </Btn>
-        </div>
-      </FilterBar>
+          </button>
+        </BbFilterActions>
+      </BbFilterBar>
       <div className="bb-chips" role="group" aria-label="Filtros aplicados">
         {chipsFrom(filtrosAtivos).map((chip) => (
           <span key={chip.key} className="bb-chip">
@@ -392,7 +384,7 @@ export default function OsListaScreen() {
           </span>
         ))}
         {chipsFrom(filtrosAtivos).length > 0 && (
-          <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar todos</button>
+          <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar</button>
         )}
       </div>
 
@@ -440,14 +432,14 @@ export default function OsListaScreen() {
                 <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{os.equipamento?.tag ?? "—"}</div>
               </td>
               <td style={td}>
-                <Badge tone={os.prioridade}>{os.prioridade}</Badge>
+                <Badge tone={os.prioridade}>{labelStatus(os.prioridade)}</Badge>
               </td>
               <td style={td}>
                 <SlaChip slaLimite={os.slaLimite} slaEstourado={os.slaEstourado} status={os.status} />
               </td>
               <td style={td}>
                 <Badge tone={os.atrasada ? "ATRASADA" : os.status}>
-                    {os.atrasada ? "Atrasada" : labelStatusOS(os.status)}
+                    {os.atrasada ? labelStatus("ATRASADA") : labelStatus(os.status)}
                 </Badge>
               </td>
               <td style={td}>{os.responsavel?.nome ?? "—"}</td>

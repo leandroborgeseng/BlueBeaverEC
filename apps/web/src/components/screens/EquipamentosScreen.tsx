@@ -643,7 +643,7 @@ export default function EquipamentosScreen() {
                 <BbDate aria-label="Instalação até" value={ate} onChange={setAte} />
               </BbFilterField>
               <BbFilterActions>
-                <button type="button" className="bb-btn is-primary" onClick={aplicarFiltros}>Procurar</button>
+                <button type="button" className="bb-btn" onClick={aplicarFiltros}>Filtrar</button>
                 <button type="button" className="bb-btn" onClick={limparFiltros}>Limpar</button>
               </BbFilterActions>
               <BbFilterField label="Localização" span={3}>
@@ -695,7 +695,7 @@ export default function EquipamentosScreen() {
                   </span>
                 ))}
                 <button type="button" className="bb-btn" onClick={limparFiltros}>
-                  Limpar filtros
+                  Limpar
                 </button>
               </div>
             )}
@@ -806,7 +806,7 @@ export default function EquipamentosScreen() {
                 {temFiltro ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."}
                 {temFiltro && (
                   <button type="button" style={{ ...procurarBtn, marginLeft: 8 }} onClick={limparFiltros}>
-                    Limpar filtros
+                    Limpar
                   </button>
                 )}
               </td>
