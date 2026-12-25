@@ -10,6 +10,7 @@ import { useWindowStore } from "@/store/windows";
 import { PadroesLaudo } from "@/components/laudos/PadroesLaudo";
 import { MedicoesLaudo } from "@/components/laudos/MedicoesLaudo";
 import { BbDate } from "@/components/ws/BbDate";
+import { useRecordMode } from "@/components/ws/RecordModeContext";
 import {
   avaliarPontoCalibracao,
   pontoComHeranca,
@@ -155,6 +156,7 @@ export function LaudoEditor({
   onDone?: () => void;
 }) {
   const updateWindow = useWindowStore((s) => s.update);
+  const { locked } = useRecordMode();
   const podeAprovar = useCan("laudos", PERMISSAO_NIVEL.EDICAO_APROVACAO);
   const viewMode = Boolean(laudoId);
 
@@ -293,7 +295,7 @@ export function LaudoEditor({
   }, [proc, tipo, viewMode]);
 
   const snapshotItens = useMemo(() => laudo?.procedimentoSnapshot?.itens ?? [], [laudo]);
-  const congelado = Boolean(viewMode && laudo && laudo.statusDocumento === "FINAL");
+  const congelado = locked || Boolean(viewMode && laudo && laudo.statusDocumento === "FINAL");
   const prefIds = useMemo(() => new Set(prefs.map((p) => p.instrumentoId)), [prefs]);
   const instsOrdenados = useMemo(
     () => [...insts].sort((a, b) => Number(prefIds.has(b.id)) - Number(prefIds.has(a.id))),
@@ -330,6 +332,7 @@ export function LaudoEditor({
 
   async function salvar(e?: FormEvent) {
     e?.preventDefault();
+    if (locked) return;
     setMsg(null);
     setErro(null);
     try {
@@ -372,6 +375,7 @@ export function LaudoEditor({
   }
 
   async function salvarRascunhoExistente() {
+    if (locked) return;
     const id = laudo?.id ?? laudoIdAtual;
     if (!id) return;
     setMsg(null);
@@ -468,7 +472,7 @@ export function LaudoEditor({
               {viewMode ? (
                 <div style={{ fontSize: 13 }}>{displayTipo}</div>
               ) : (
-                <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+                <select value={tipo} disabled={locked} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
                   <option value="RECEBIMENTO">Recebimento</option>
                   <option value="PREVENTIVA">Preventiva</option>
                   <option value="CALIBRACAO">Calibração</option>
@@ -484,6 +488,7 @@ export function LaudoEditor({
               ) : (
                 <input
                   value={equipamentoTag}
+                  disabled={locked}
                   onChange={(e) => setEquipamentoTag(e.target.value)}
                   placeholder="TAG equipamento"
                   required
@@ -500,6 +505,7 @@ export function LaudoEditor({
             ) : (
               <input
                 value={osNumero}
+                disabled={locked}
                 onChange={(e) => setOsNumero(e.target.value)}
                 placeholder="Ex.: 1234"
                 inputMode="numeric"
@@ -511,7 +517,7 @@ export function LaudoEditor({
           {!viewMode && (
             <div>
               <FieldLabel>Procedimento</FieldLabel>
-              <select value={procId} onChange={(e) => setProcId(e.target.value)} style={fieldStyle}>
+              <select value={procId} disabled={locked} onChange={(e) => setProcId(e.target.value)} style={fieldStyle}>
                 <option value="">Procedimento</option>
                 {procs
                   // E2: procedimento novo só em rascunho não emite laudo (legados seguem)
@@ -551,6 +557,7 @@ export function LaudoEditor({
                 ) : (
                   <select
                     value={responsavelTecnicoId}
+                    disabled={locked}
                     onChange={(e) => setResponsavelTecnicoId(e.target.value)}
                     required
                     style={fieldStyle}
@@ -585,7 +592,7 @@ export function LaudoEditor({
                   </div>
                 ) : (
                   <>
-                  <select value={instrumentoId} onChange={(e) => setInstrumentoId(e.target.value)} style={fieldStyle}>
+                  <select value={instrumentoId} disabled={locked} onChange={(e) => setInstrumentoId(e.target.value)} style={fieldStyle}>
                     <option value="">Instrumento padrão</option>
                     {instsOrdenados.map((i) => (
                       <option key={i.id} value={i.id}>
@@ -625,6 +632,7 @@ export function LaudoEditor({
               ) : (
                 <input
                   value={tecnicoNome}
+                  disabled={locked}
                   onChange={(e) => setTecnicoNome(e.target.value)}
                   placeholder="Nome do técnico"
                   style={fieldStyle}
@@ -635,7 +643,7 @@ export function LaudoEditor({
 
           {!viewMode && !laudoIdAtual && (
             <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
-              <input type="checkbox" checked={usaFluxo} onChange={(e) => setUsaFluxo(e.target.checked)} />
+              <input type="checkbox" checked={usaFluxo} disabled={locked} onChange={(e) => setUsaFluxo(e.target.checked)} />
               Laudo com análise (vários padrões e fila de aprovação)
             </label>
           )}
@@ -644,7 +652,7 @@ export function LaudoEditor({
             <PadroesLaudo
               laudoId={(laudo?.id ?? laudoIdAtual) as string}
               windowId={windowId}
-              somenteLeitura={laudo?.statusDocumento === "FINAL"}
+              somenteLeitura={locked || laudo?.statusDocumento === "FINAL"}
               onSaved={() => {
                 setUsaFluxo(true);
                 if (viewMode) void loadLaudo();
@@ -656,7 +664,7 @@ export function LaudoEditor({
             <MedicoesLaudo
               laudoId={(laudo?.id ?? laudoIdAtual) as string}
               windowId={windowId}
-              somenteLeitura={laudo?.statusDocumento === "FINAL"}
+              somenteLeitura={locked || laudo?.statusDocumento === "FINAL"}
               onSaved={() => {
                 if (viewMode) void loadLaudo();
               }}
@@ -694,7 +702,7 @@ export function LaudoEditor({
           {!viewMode && displayTipo === "TSE" && (
             <div>
               <FieldLabel>Norma</FieldLabel>
-              <select value={norma} onChange={(e) => setNorma(e.target.value)} style={fieldStyle}>
+              <select value={norma} disabled={locked} onChange={(e) => setNorma(e.target.value)} style={fieldStyle}>
                 <option value="FABRICA">Ensaio de Fábrica</option>
                 <option value="EC">NBR IEC 60601-1 / EC</option>
               </select>
@@ -705,6 +713,7 @@ export function LaudoEditor({
             <div>
               <FieldLabel>Próxima preventiva</FieldLabel>
               <BbDate value={proximaPreventiva}
+                disabled={locked}
                 onChange={(iso) => setProximaPreventiva(iso)}
                 style={fieldStyle} />
             </div>
@@ -717,6 +726,7 @@ export function LaudoEditor({
             ) : (
               <input
                 value={justificativaRessalva}
+                disabled={locked}
                 onChange={(e) => setJustificativaRessalva(e.target.value)}
                 placeholder="Justificativa ressalva (se aplicável)"
                 style={fieldStyle}
@@ -724,12 +734,12 @@ export function LaudoEditor({
             )}
           </div>
 
-          {!viewMode && (
+          {!locked && !viewMode && (
             <Btn type="button" onClick={() => void salvar()}>
               Salvar rascunho
             </Btn>
           )}
-          {viewMode && !congelado && (
+          {!locked && viewMode && !congelado && (
             <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
               Salvar rascunho
             </Btn>
@@ -1072,12 +1082,12 @@ export function LaudoEditor({
               A identificação de quem finalizou não constitui assinatura digital certificada.
             </div>
           )}
-          {!viewMode && (
+          {!locked && !viewMode && (
             <Btn type="button" onClick={() => void salvar()}>
               Salvar rascunho
             </Btn>
           )}
-          {viewMode && !congelado && (
+          {!locked && viewMode && !(viewMode && laudo && laudo.statusDocumento === "FINAL") && (
             <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
               Salvar rascunho
             </Btn>

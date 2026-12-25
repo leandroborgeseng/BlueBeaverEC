@@ -16,6 +16,7 @@ import { useWindowStore } from "@/store/windows";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { limparSeloEdicao } from "@/components/ws/limpar-selo";
+import { useRecordMode } from "@/components/ws/RecordModeContext";
 
 interface Colaborador {
   id: string;
@@ -138,6 +139,7 @@ export function OsEditor({
   windowId?: string;
 }) {
   const open = useWindowStore((s) => s.open);
+  const { locked } = useRecordMode();
   const session = useSession();
   const verValores = Boolean(session?.permissoes?.verValoresFinanceiros);
   const [os, setOs] = useState<OsDetail | null>(null);
@@ -237,6 +239,7 @@ export function OsEditor({
   }
 
   async function salvar(fecharJanela = false, forcar = false) {
+    if (locked) return;
     await run(async () => {
       const saved = await api<{ versaoRegistro?: number }>(`/os/${numero}/execucao`, {
         method: "PATCH",
@@ -377,9 +380,11 @@ export function OsEditor({
                 <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>
                   Ver diferenças
                 </button>
-                <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>
-                  Manter as minhas e salvar
-                </button>
+                {!locked && (
+                  <button type="button" className="bb-btn is-primary" onClick={() => void salvar(false, true)}>
+                    Manter as minhas e salvar
+                  </button>
+                )}
               </div>
             </div>
           </DialogoVeil>
@@ -691,6 +696,7 @@ export function OsEditor({
                       osNumero: os.numero,
                       fluxoAnalise: true,
                     },
+                    mode: "alterar",
                   })
                 }
               >
@@ -761,12 +767,16 @@ export function OsEditor({
           <button type="button" style={ghostBtn} onClick={onDone}>
             Cancelar
           </button>
-          <button type="button" style={ghostBtn} disabled={busy} onClick={() => void salvar(true)}>
-            Salvar e Fechar
-          </button>
-          <button type="button" style={solidOrange} disabled={busy} onClick={() => void salvar(false)}>
-            {busy ? "Salvando…" : "Salvar"}
-          </button>
+          {!locked && (
+            <button type="button" style={ghostBtn} disabled={busy} onClick={() => void salvar(true)}>
+              Salvar e Fechar
+            </button>
+          )}
+          {!locked && (
+            <button type="button" style={solidOrange} disabled={busy} onClick={() => void salvar(false)}>
+              {busy ? "Salvando…" : "Salvar"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -920,6 +930,7 @@ export function OsEditor({
               osNumero: os.numero,
               procedimentoId,
             },
+            mode: "alterar",
           });
         }}
         onImprimir={() => setImpressaoAberta(true)}
@@ -1045,24 +1056,33 @@ function Section({
   );
 }
 
-function rotularCampo(node: ReactNode, labelId: string, obrigatorio: boolean): ReactNode {
+function rotularCampo(node: ReactNode, labelId: string, obrigatorio: boolean, locked: boolean): ReactNode {
   return Children.map(node, (child) => {
     if (!isValidElement(child)) return child;
     const tipo = child.type;
     if (tipo === "input" || tipo === "select" || tipo === "textarea") {
-      const props = child.props as { type?: string; "aria-labelledby"?: string };
-      if (tipo === "input" && (props.type === "radio" || props.type === "checkbox" || props.type === "hidden" || props.type === "button")) {
-        return child;
-      }
-      if (props["aria-labelledby"]) return child;
-      return cloneElement(child as ReactElement<{ "aria-labelledby"?: string; "aria-required"?: boolean }>, {
-        "aria-labelledby": labelId,
-        ...(obrigatorio ? { "aria-required": true } : {}),
+      const props = child.props as { type?: string; "aria-labelledby"?: string; readOnly?: boolean; disabled?: boolean };
+      const isChoice =
+        tipo === "input" && (props.type === "radio" || props.type === "checkbox" || props.type === "hidden" || props.type === "button");
+      const lockProps =
+        locked && !isChoice
+          ? tipo === "select"
+            ? { disabled: true }
+            : { readOnly: true }
+          : locked && isChoice && props.type !== "hidden" && props.type !== "button"
+            ? { disabled: true }
+            : {};
+      if (isChoice && !locked) return child;
+      if (props["aria-labelledby"] && !locked) return child;
+      return cloneElement(child as ReactElement<{ "aria-labelledby"?: string; "aria-required"?: boolean; readOnly?: boolean; disabled?: boolean }>, {
+        ...(props["aria-labelledby"] ? {} : { "aria-labelledby": labelId }),
+        ...(obrigatorio && !locked ? { "aria-required": true } : {}),
+        ...lockProps,
       });
     }
     const filhos = (child.props as { children?: ReactNode }).children;
     if (filhos == null) return child;
-    return cloneElement(child as ReactElement<{ children?: ReactNode }>, {}, rotularCampo(filhos, labelId, obrigatorio));
+    return cloneElement(child as ReactElement<{ children?: ReactNode }>, {}, rotularCampo(filhos, labelId, obrigatorio, locked));
   });
 }
 
@@ -1078,6 +1098,7 @@ function FichaField({
   style?: CSSProperties;
 }) {
   const labelId = useId();
+  const { locked } = useRecordMode();
   const texto = label.replace(/\s*\*$/, "");
   const obrigatorio = Boolean(required) || /\*$/.test(label.trim());
   return (
@@ -1085,7 +1106,7 @@ function FichaField({
       <label id={labelId} className={obrigatorio ? "bb-label bb-req-label" : "bb-label"}>
         {texto}
       </label>
-      {rotularCampo(children, labelId, obrigatorio)}
+      {rotularCampo(children, labelId, obrigatorio, locked)}
     </div>
   );
 }

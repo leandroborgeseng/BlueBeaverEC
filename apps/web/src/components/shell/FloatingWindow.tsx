@@ -12,8 +12,15 @@ import { PadraoJanela } from "@/components/laudos/PadraoJanela";
 import { temPermissaoEspecial, PERMISSAO_NIVEL, temPermissao } from "@aion/shared";
 import { useSession } from "@/lib/session";
 import { LogPanel, PropriedadesPanel } from "@/components/ws/RecordPanels";
+import { RecordModeProvider } from "@/components/ws/RecordModeContext";
 import { isRecordKind, snapEdgeAt } from "@/store/workspace-logic.mjs";
 import { useWorkspaceStore, type FloatingWin } from "@/store/windows";
+
+function confirmarVoltarConsultar(dirty: boolean): boolean {
+  if (!dirty) return true;
+  if (typeof window === "undefined") return true;
+  return window.confirm("Há alterações não salvas. Descartar e voltar para Consultar?");
+}
 
 export function FloatingWindowLayer() {
   const windows = useWorkspaceStore((s) => s.windows);
@@ -37,6 +44,7 @@ export function FloatingWindowLayer() {
       const win = useWorkspaceStore.getState().windows.find((w) => w.id === activeWindowId);
       if (!win || !isRecordKind(win.kind)) return;
       e.preventDefault();
+      if (win.mode === "alterar" && !confirmarVoltarConsultar(win.dirty)) return;
       toggleMode(activeWindowId);
     };
     window.addEventListener("keydown", onKey);
@@ -64,7 +72,10 @@ export function FloatingWindowLayer() {
             onMaximize={() => toggleMaximize(w.id)}
             onMove={(x, y) => move(w.id, x, y)}
             onResize={(patch) => resize(w.id, patch)}
-            onToggleMode={() => toggleMode(w.id)}
+            onToggleMode={() => {
+              if (w.mode === "alterar" && !confirmarVoltarConsultar(w.dirty)) return;
+              toggleMode(w.id);
+            }}
             onDiscard={() => {
               const back = w.returnFocusId;
               resolveClose(w.id, "descartar");
@@ -230,9 +241,11 @@ function WindowFrame({
         </div>
       )}
       <div className={`bb-win-body ${win.mode === "consultar" ? "bb-consultar" : "bb-alterar"}`}>
-        <FieldLock mode={win.mode} enabled={record} windowId={win.id} onDirty={onDirty}>
-          <WindowBody win={win} onClose={onClose} />
-        </FieldLock>
+        <RecordModeProvider mode={record ? win.mode : "alterar"}>
+          <DirtyTracker enabled={record} windowId={win.id} onDirty={onDirty}>
+            <WindowBody win={win} onClose={onClose} />
+          </DirtyTracker>
+        </RecordModeProvider>
       </div>
       {snapPreview &&
         typeof document !== "undefined" &&
@@ -260,9 +273,11 @@ function WindowFrame({
             <h2 id={`close-${win.id}`}>Salvar alterações em ‘{win.title}’?</h2>
             <p>Descartar fecha sem gravar. Cancelar volta para a janela.</p>
             <div className="bb-dialog-actions">
-              <button type="button" className="bb-btn is-primary" onClick={onSave}>
-                Salvar
-              </button>
+              {win.mode !== "consultar" && (
+                <button type="button" className="bb-btn is-primary" onClick={onSave}>
+                  Salvar
+                </button>
+              )}
               <button type="button" className="bb-btn is-danger" onClick={onDiscard}>
                 Descartar
               </button>
@@ -333,14 +348,13 @@ function WindowBody({ win, onClose }: { win: FloatingWin; onClose: () => void })
   return <p style={{ color: "var(--bb-text-muted)" }}>Janela {win.kind}.</p>;
 }
 
-function FieldLock({
-  mode,
+/** Marca campos sujos; o bloqueio de edição em Consultar é por React (RecordModeProvider). */
+function DirtyTracker({
   enabled,
   windowId,
   onDirty,
   children,
 }: {
-  mode: "consultar" | "alterar";
   enabled: boolean;
   windowId: string;
   onDirty: (count: number) => void;
@@ -349,29 +363,6 @@ function FieldLock({
   const ref = useRef<HTMLDivElement>(null);
   const onDirtyRef = useRef(onDirty);
   onDirtyRef.current = onDirty;
-
-  useEffect(() => {
-    const root = ref.current;
-    if (!root || !enabled) return;
-    const controls = root.querySelectorAll<HTMLElement>("input, textarea, select");
-    controls.forEach((el) => {
-      if (el.closest("[data-bb-chrome]")) return;
-      const field = el as HTMLInputElement;
-      if (mode === "consultar") {
-        if (!el.dataset.bbLock) el.dataset.bbLock = field.disabled ? "was-disabled" : "locked";
-        if (field.type === "checkbox" || field.type === "radio" || el.tagName === "SELECT") field.disabled = true;
-        else if (field.type !== "button" && field.type !== "hidden") field.readOnly = true;
-      } else if (el.dataset.bbLock === "locked") {
-        delete el.dataset.bbLock;
-        field.disabled = false;
-        field.readOnly = false;
-      }
-    });
-    root.querySelectorAll("button").forEach((btn) => {
-      const label = (btn.textContent ?? "").trim();
-      if (/^Salvar/.test(label)) btn.setAttribute("data-bb-save", "");
-    });
-  });
 
   useEffect(() => {
     const root = ref.current;
@@ -407,9 +398,5 @@ function FieldLock({
     };
   }, [enabled, windowId]);
 
-  return (
-    <div ref={ref} className={mode === "consultar" ? "bb-consultar" : "bb-alterar"}>
-      {children}
-    </div>
-  );
+  return <div ref={ref}>{children}</div>;
 }

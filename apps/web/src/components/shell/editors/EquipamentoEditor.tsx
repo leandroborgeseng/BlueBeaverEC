@@ -10,6 +10,7 @@ import { LABEL_PROPRIEDADE, type PropriedadeEquipamento } from "@aion/shared";
 import { BbDate } from "@/components/ws/BbDate";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { limparSeloEdicao } from "@/components/ws/limpar-selo";
+import { useRecordMode } from "@/components/ws/RecordModeContext";
 
 interface Lookup {
   id: string;
@@ -239,9 +240,11 @@ export function EquipamentoEditor({
       .catch(() => setModelos([]));
   }, [fabricanteId]);
 
-  const readonly = data?.situacao === "ARQUIVADO";
+  const { locked } = useRecordMode();
+  const readonly = locked || data?.situacao === "ARQUIVADO";
 
   async function salvar(forcar = false) {
+    if (locked) return;
     try {
       const tagInformada = tagEdit.trim();
       if (!tagInformada) {
@@ -395,9 +398,11 @@ export function EquipamentoEditor({
               <button type="button" className="bb-btn" onClick={() => setVerDiff(true)}>
                 Ver diferenças
               </button>
-              <button type="button" className="bb-btn is-primary" onClick={() => void salvar(true)}>
-                Manter as minhas e salvar
-              </button>
+              {!locked && (
+                <button type="button" className="bb-btn is-primary" onClick={() => void salvar(true)}>
+                  Manter as minhas e salvar
+                </button>
+              )}
             </div>
           </div>
         </DialogoVeil>
@@ -426,6 +431,7 @@ export function EquipamentoEditor({
                 kind: "laudo",
                 title: `Recebimento · ${tag}`,
                 payload: { tipo: "RECEBIMENTO", equipamentoTag: tag },
+                mode: "alterar",
               })
             }
           >
@@ -713,9 +719,11 @@ export function EquipamentoEditor({
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Btn disabled={readonly} onClick={() => void salvar()}>
-              Salvar
-            </Btn>
+            {!locked && (
+              <Btn disabled={readonly} onClick={() => void salvar()}>
+                Salvar
+              </Btn>
+            )}
             <Btn variant="ghost" href={`/equipamentos/${encodeURIComponent(tag)}/ficha-vida`}>
               Ficha de vida
             </Btn>
@@ -725,9 +733,11 @@ export function EquipamentoEditor({
             <Btn variant="secondary" href={`/os/nova?tag=${encodeURIComponent(tag)}`}>
               Abrir OS
             </Btn>
-            <Btn variant="danger" disabled={readonly} onClick={() => setShowArquivar(true)}>
-              Arquivar
-            </Btn>
+            {!locked && (
+              <Btn variant="danger" disabled={readonly} onClick={() => setShowArquivar(true)}>
+                Arquivar
+              </Btn>
+            )}
           </div>
         </div>
       )}
@@ -849,6 +859,7 @@ export function EquipamentoEditor({
                   kind: "laudo",
                   title: `Recebimento · ${tag}`,
                   payload: { tipo: "RECEBIMENTO", equipamentoTag: tag },
+                  mode: "alterar",
                 })
               }
             >
@@ -895,9 +906,11 @@ export function EquipamentoEditor({
                 style={fieldStyle} />
             </div>
           </div>
-          <Btn disabled={readonly} onClick={() => void salvar()}>
-            Salvar regulatório
-          </Btn>
+          {!locked && (
+            <Btn disabled={readonly} onClick={() => void salvar()}>
+              Salvar regulatório
+            </Btn>
+          )}
         </div>
       )}
 

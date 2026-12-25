@@ -27,6 +27,7 @@ export default function NovoLaudoPage() {
           tipo: t ?? "PREVENTIVA",
           ...(tagQ ? { equipamentoTag: tagQ } : {}),
         },
+        mode: "alterar",
       });
       window.history.replaceState({}, "", "/laudos");
     }
@@ -40,6 +41,7 @@ export default function NovoLaudoPage() {
         tipo,
         ...(tag.trim() ? { equipamentoTag: tag.trim() } : {}),
       },
+      mode: "alterar",
     });
   }
 
