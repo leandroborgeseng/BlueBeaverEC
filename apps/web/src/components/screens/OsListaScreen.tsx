@@ -9,6 +9,7 @@ import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { chipsFrom, formatDataBr, gridMove, matchShortcut, parseDataBr, withoutChip } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
+import { EstadoDados, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -70,6 +71,7 @@ export default function OsListaScreen() {
   const [ate, setAte] = useState("");
   const [dataErro, setDataErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [carregouOk, setCarregouOk] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [origemAlerta, setOrigemAlerta] = useState<string | null>(null);
   const open = useWindowStore((s) => s.open);
@@ -133,13 +135,17 @@ export default function OsListaScreen() {
     params.set("pageSize", String(pageSize));
 
     setCarregando(true);
+    setErro(null);
     try {
       const data = await api<OsListResponse>(`/os?${params.toString()}`);
       setItems(data.items);
       setTotal(data.total);
       setErro(null);
+      setCarregouOk(true);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro");
+      setCarregouOk(false);
+      setItems([]);
     } finally {
       setCarregando(false);
     }
@@ -224,6 +230,7 @@ export default function OsListaScreen() {
   const abertas = items.filter((o) => o.status !== "CONCLUIDA" && o.status !== "CANCELADA").length;
   const atrasadas = items.filter((o) => o.atrasada).length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const estado: EstadoCarga = erro ? "error" : !carregouOk ? "loading" : items.length ? "ready" : "empty";
 
   return (
     <div className="bb-screen" data-bb-region="conteudo" onKeyDown={(e) => {
@@ -274,10 +281,10 @@ export default function OsListaScreen() {
         title="Ordens de Serviço"
         subtitle={
           <span>
-            <strong>{total}</strong> registro(s) · SLA em horas úteis (seg–sex 8h–17h) ·{" "}
-            <strong>{abertas}</strong> abertas nesta página ·{" "}
+            <strong>{contagemOuTraco(estado, total)}</strong> registro(s) · SLA em horas úteis (seg–sex 8h–17h) ·{" "}
+            <strong>{contagemOuTraco(estado, abertas)}</strong> abertas nesta página ·{" "}
             <span style={{ color: atrasadas ? "oklch(0.5 0.17 25)" : undefined, fontWeight: 700 }}>
-              {atrasadas} atrasadas
+              {contagemOuTraco(estado, atrasadas)} atrasadas
             </span>
           </span>
         }
@@ -295,12 +302,6 @@ export default function OsListaScreen() {
         }
       />
 
-      {erro && (
-        <div role="alert">
-          <Err>Não foi possível carregar as OS. {erro}</Err>
-          <button type="button" className="bb-btn" onClick={() => void load()}>Tentar de novo</button>
-        </div>
-      )}
       {dataErro && <Err>{dataErro}</Err>}
 
       <FilterBar>
@@ -396,9 +397,12 @@ export default function OsListaScreen() {
       </div>
 
       <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.5 0.02 250)", margin: "0 0 10px" }}>
-        {total} resultado(s) · página {page} de {totalPages}
+        {contagemOuTraco(estado, total)} resultado(s) · página {page} de {estado === "ready" || estado === "empty" ? totalPages : "—"}
       </div>
 
+      {estado === "loading" || estado === "error" ? (
+        <EstadoDados estado={estado} erro={erro} onRetry={() => void load()} textoErro="Não foi possível carregar as OS." linhas={8} />
+      ) : (
       <DataTable>
         <thead>
           <tr>
@@ -411,12 +415,6 @@ export default function OsListaScreen() {
           </tr>
         </thead>
         <tbody>
-          {carregando && items.length === 0 &&
-            Array.from({ length: 8 }, (_, i) => (
-              <tr key={`sk-${i}`}>
-                <td colSpan={6} style={td}><div className="bb-skel" /></td>
-              </tr>
-            ))}
           {items.map((os) => (
             <tr
               key={os.id}
@@ -455,7 +453,7 @@ export default function OsListaScreen() {
               <td style={td}>{os.responsavel?.nome ?? "—"}</td>
             </tr>
           ))}
-          {items.length === 0 && (
+          {estado === "empty" && (
             <tr>
               <td colSpan={6}>
                 <Empty text={q || qStatus !== "Todas" || qPrio !== "Todas" || apenasAtrasadas ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."} />
@@ -464,8 +462,9 @@ export default function OsListaScreen() {
           )}
         </tbody>
       </DataTable>
+      )}
 
-      {totalPages > 1 && (
+      {totalPages > 1 && carregouOk && (
         <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}>
           <Btn variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
             Anterior

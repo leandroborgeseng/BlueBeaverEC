@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { labelStatusOS } from "@/lib/os-ui";
-import { TelaWs } from "@/components/ws/tela";
+import { EstadoDados, TelaWs, contagemOuTraco, estadoDe } from "@/components/ws/tela";
 import {
   Badge,
   DataTable,
-  Empty,
-  Err,
   FieldLabel,
   PageHeader,
   fieldStyle,
@@ -37,12 +35,18 @@ export default function PortalOsAbertasPage() {
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState("");
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
+    setLoading(true);
+    setErro(null);
     api<OsAberta[]>("/portal/minhas-os")
       .then(setItems)
       .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
 
   const termo = busca.trim().toLowerCase();
   const filtrados = termo
@@ -52,17 +56,16 @@ export default function PortalOsAbertasPage() {
           .some((v) => String(v).toLowerCase().includes(termo)),
       )
     : items;
+  const estado = estadoDe(loading, erro, filtrados.length === 0);
 
   return (
-    <TelaWs titulo="Minhas solicitações">
+    <TelaWs titulo="Minhas solicitações" onAtualizar={carregar}>
 
     <div>
       <PageHeader
         title="Minhas solicitações"
         subtitle="Acompanhe o responsável, o andamento e o resultado dos seus pedidos"
       />
-
-      {erro && <Err>{erro}</Err>}
 
       <div style={{ maxWidth: 360, marginBottom: 14 }}>
         <FieldLabel>Buscar acompanhamento</FieldLabel>
@@ -75,9 +78,16 @@ export default function PortalOsAbertasPage() {
       </div>
 
       <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.5 0.02 250)", margin: "0 0 10px" }}>
-        {loading ? "Carregando…" : `${filtrados.length} pedido(s)`}
+        {contagemOuTraco(estado, filtrados.length)} pedido(s)
       </div>
 
+      <EstadoDados
+        estado={estado}
+        erro={erro}
+        onRetry={carregar}
+        textoErro="Não foi possível carregar suas solicitações."
+        textoVazio={termo ? "Nenhuma solicitação para essa busca." : "Você ainda não abriu nenhum chamado."}
+      >
       <DataTable>
         <thead>
           <tr>
@@ -117,15 +127,9 @@ export default function PortalOsAbertasPage() {
               <td style={td}>{new Date(row.abertura).toLocaleDateString("pt-BR")}</td>
             </tr>
           ))}
-          {!loading && filtrados.length === 0 && (
-            <tr>
-              <td colSpan={6}>
-                <Empty text="Você ainda não abriu nenhum chamado." />
-              </td>
-            </tr>
-          )}
         </tbody>
       </DataTable>
+      </EstadoDados>
     </div>
     </TelaWs>
   );

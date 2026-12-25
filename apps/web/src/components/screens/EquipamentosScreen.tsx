@@ -9,6 +9,7 @@ import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { formatDataBr, gridMove, matchShortcut, parseDataBr } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
+import { ErroCarga, contagemOuTraco, estadoDe } from "@/components/ws/tela";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
 import { EquipEtiquetaDialog } from "@/components/equipamentos/EquipEtiquetaDialog";
@@ -90,6 +91,7 @@ export default function EquipamentosScreen() {
   const [ate, setAte] = useState("");
   const [dataErro, setDataErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [carregouOk, setCarregouOk] = useState(false);
   const [applied, setApplied] = useState({
     q: "",
     tag: "",
@@ -194,14 +196,18 @@ export default function EquipamentosScreen() {
       params.set("pageSize", String(pageSize));
 
       setCarregando(true);
+      setErro(null);
       try {
         const data = await api<EquipListResponse>(`/equipamentos?${params.toString()}`);
         setItems(data.items);
         setTotal(data.total);
         setErro(null);
+        setCarregouOk(true);
         setSelectedId((cur) => (data.items.some((i) => i.id === cur) ? cur : data.items[0]?.id ?? null));
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Não foi possível carregar os equipamentos");
+        setCarregouOk(false);
+        setItems([]);
       } finally {
         setCarregando(false);
       }
@@ -289,6 +295,11 @@ export default function EquipamentosScreen() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const estado = estadoDe(!carregouOk, erro, items.length === 0);
+  const contagem = (n: number) => {
+    const v = contagemOuTraco(estado, n);
+    return v === "—" ? v : padCount(v);
+  };
   const selected = items.find((i) => i.id === selectedId) ?? null;
   const nomeDe = (lista: Lookup[], id: string) => lista.find((x) => x.id === id)?.nome ?? id;
   const chips = [
@@ -711,17 +722,13 @@ export default function EquipamentosScreen() {
               <span style={{ width: 10, height: 10, background: "#4a9e4a", display: "inline-block" }} />
               Em Garantia Estendida
             </span>
-            <span style={{ marginLeft: "auto" }}>Exibindo {padCount(items.length)} de {padCount(total)} registros</span>
+            <span style={{ marginLeft: "auto" }}>Exibindo {contagem(items.length)} de {contagem(total)} registros</span>
           </>
         }
       >
         {erro && (
           <div style={{ padding: 16, color: "#a00" }}>
-            Não foi possível carregar os equipamentos.
-            <div style={{ fontSize: 12, margin: "4px 0 8px" }}>{erro}</div>
-            <button type="button" style={procurarBtn} onClick={() => void load()}>
-              Tentar de novo
-            </button>
+            <ErroCarga texto={`Não foi possível carregar os equipamentos. (${erro})`} onRetry={() => void load()} />
           </div>
         )}
         <ZebraTable
@@ -740,7 +747,7 @@ export default function EquipamentosScreen() {
         >
           {carregando && items.length === 0 &&
             Array.from({ length: 8 }, (_, i) => (
-              <tr key={`sk-${i}`}>
+              <tr key={`sk-${i}`} aria-busy="true">
                 <td colSpan={10} style={td}>
                   <div className="bb-skel" />
                 </td>
@@ -793,7 +800,7 @@ export default function EquipamentosScreen() {
               </tr>
             );
           })}
-          {!carregando && !erro && items.length === 0 && (
+          {!carregando && estado === "empty" && (
             <tr>
               <td colSpan={10} style={{ ...td, textAlign: "center", color: "#777", padding: 24 }}>
                 {temFiltro ? "Nenhum resultado para os filtros aplicados." : "Nenhum registro encontrado."}

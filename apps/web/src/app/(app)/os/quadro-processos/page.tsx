@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
-import { TelaWs } from "@/components/ws/tela";
+import { EstadoDados, TelaWs, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import {
   Badge,
@@ -62,6 +62,8 @@ function acaoParaDestino(from: ColKey, to: ColKey): { acao: string; precisaJusti
 export default function QuadroPage() {
   const open = useWindowStore((s) => s.open);
   const [quadro, setQuadro] = useState<Quadro>({});
+  const [carga, setCarga] = useState<"loading" | "error" | "ok">("loading");
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState<{
@@ -74,11 +76,22 @@ export default function QuadroPage() {
   const load = useCallback(async () => {
     const data = await api<Quadro>("/os/quadro-processos");
     setQuadro(data);
+    setCarga("ok");
+    setErroCarga(null);
   }, []);
 
-  useEffect(() => {
-    void load().catch(() => setQuadro({}));
+  const carregar = useCallback(() => {
+    setCarga("loading");
+    setErroCarga(null);
+    void load().catch((e) => {
+      setErroCarga(e instanceof Error ? e.message : null);
+      setCarga("error");
+    });
   }, [load]);
+
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
 
   async function executarMove(os: OsCard, acao: string, justificativa?: string) {
     setBusy(os.codigo);
@@ -107,27 +120,36 @@ export default function QuadroPage() {
   }
 
   const truncado = COLS.some((c) => quadro.meta?.truncated?.[c]);
+  const vazio = COLS.every((c) => !(quadro[c] ?? []).length);
+  const estado: EstadoCarga = carga === "loading" ? "loading" : carga === "error" ? "error" : vazio ? "empty" : "ready";
 
   return (
-    <TelaWs titulo="Quadro de Processos" onAtualizar={() => void load().catch((e) => setErro(e instanceof Error ? e.message : "Erro"))}>
+    <TelaWs titulo="Quadro de Processos" onAtualizar={carregar}>
       <PageHeader
         title="Quadro de Processos"
         subtitle="Fila · mova a OS entre colunas pelo seletor · clique no código para abrir"
       />
       <OsFilasNav />
       {erro && <Err>{erro}</Err>}
+      {carga === "error" || carga === "loading" ? (
+        <EstadoDados estado={estado} erro={erroCarga} onRetry={carregar} textoErro="Não foi possível carregar o quadro de OS." linhas={6} />
+      ) : null}
+      {carga === "ok" && vazio ? (
+        <EstadoDados estado="empty" onRetry={carregar} textoVazio="Nenhuma OS no quadro." />
+      ) : null}
       {truncado && (
         <Err>
           Exibindo até {quadro.meta?.pageSize ?? 100} OS por coluna — há mais itens (veja totais no cabeçalho).
         </Err>
       )}
+      {carga === "ok" ? (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
         {COLS.map((col) => (
           <Surface key={col} style={{ background: "oklch(0.975 0.005 250)", minHeight: 320 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
               <strong style={{ fontSize: 13 }}>{COL_LABELS[col]}</strong>
               <Badge tone={col}>
-                {(quadro[col] ?? []).length}
+                {contagemOuTraco(carga, (quadro[col] ?? []).length)}
                 {quadro.meta?.totals?.[col] != null && quadro.meta.totals[col] > (quadro[col] ?? []).length
                   ? ` / ${quadro.meta.totals[col]}`
                   : ""}
@@ -183,6 +205,7 @@ export default function QuadroPage() {
           </Surface>
         ))}
       </div>
+      ) : null}
 
       <ConfirmModal
         open={Boolean(pending)}
