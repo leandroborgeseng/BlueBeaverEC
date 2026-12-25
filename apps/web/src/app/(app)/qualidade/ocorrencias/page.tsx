@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   AVISO_NAO_CONFORMIDADE_REGULATORIA,
   LABEL_CONDICAO_USO,
@@ -22,6 +22,7 @@ import {
 import { QualidadeTabs, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { StatusPill } from "@/components/ws/StatusPill";
 
 type Oc = {
@@ -62,6 +63,10 @@ export default function OcorrenciasPage() {
   const [equips, setEquips] = useState<Opt[]>([]);
   const [ncs, setNcs] = useState<Nc[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [criarAberto, setCriarAberto] = useState(false);
+  const [criarBusy, setCriarBusy] = useState(false);
+  const [criarErro, setCriarErro] = useState<string | null>(null);
+  const criarFormRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     const [list, s, e, n] = await Promise.all([
@@ -87,21 +92,30 @@ export default function OcorrenciasPage() {
   async function criar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    await api("/qualidade/ocorrencias", {
-      method: "POST",
-      body: JSON.stringify({
-        tipo: String(fd.get("tipo")),
-        dataOcorrido: String(fd.get("dataOcorrido")),
-        descricao: String(fd.get("descricao")),
-        medidasImediatas: String(fd.get("medidasImediatas") || "") || undefined,
-        equipamentoId: String(fd.get("equipamentoId") || "") || undefined,
-        setorId: String(fd.get("setorId") || "") || undefined,
-        acessoSensivel: fd.get("acessoSensivel") === "on",
-        condicaoUsoSugerida: String(fd.get("condicaoUsoSugerida") || "") || undefined,
-      }),
-    });
-    e.currentTarget.reset();
-    await load();
+    setCriarBusy(true);
+    setCriarErro(null);
+    try {
+      await api("/qualidade/ocorrencias", {
+        method: "POST",
+        body: JSON.stringify({
+          tipo: String(fd.get("tipo")),
+          dataOcorrido: String(fd.get("dataOcorrido")),
+          descricao: String(fd.get("descricao")),
+          medidasImediatas: String(fd.get("medidasImediatas") || "") || undefined,
+          equipamentoId: String(fd.get("equipamentoId") || "") || undefined,
+          setorId: String(fd.get("setorId") || "") || undefined,
+          acessoSensivel: fd.get("acessoSensivel") === "on",
+          condicaoUsoSugerida: String(fd.get("condicaoUsoSugerida") || "") || undefined,
+        }),
+      });
+      e.currentTarget.reset();
+      setCriarAberto(false);
+      await load();
+    } catch (err) {
+      setCriarErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCriarBusy(false);
+    }
   }
 
   return (
@@ -111,49 +125,25 @@ export default function OcorrenciasPage() {
       <PageHeader
         title="Ocorrências de segurança"
         subtitle={`${AVISO_NAO_CONFORMIDADE_REGULATORIA} Sem dados de paciente. Investigação não infere causalidade. Condição de uso só muda por profissional autorizado.`}
+        primary={
+          canEdit ? (
+            <Btn
+              variant="primary"
+              onClick={() => {
+                setCriarErro(null);
+                setCriarAberto(true);
+              }}
+            >
+              Novo
+            </Btn>
+          ) : undefined
+        }
       />
       <QualidadeTabs />
       {erro && <Err>{erro}</Err>}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 14 }}>
         <Panel title="Registro">
-          {canEdit && (
-            <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="FALHA">
-                {Object.entries(LABEL_TIPO_OCORRENCIA).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <input aria-label="Data do ocorrido" name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
-              <FieldLabel htmlFor="oc-desc">Descrição</FieldLabel>
-              <textarea id="oc-desc" name="descricao" required aria-label="Descrição" placeholder="Relato sem dados de paciente" rows={3} style={fieldStyle} />
-              <FieldLabel htmlFor="oc-medidas">Medidas imediatas</FieldLabel>
-              <textarea id="oc-medidas" name="medidasImediatas" aria-label="Medidas imediatas" placeholder="Ex.: equipamento isolado e sinalizado" rows={2} style={fieldStyle} />
-              <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">
-                <option value="">Equipamento</option>
-                {equips.map((eq) => (
-                  <option key={eq.id} value={eq.id}>
-                    {eq.tag} · {eq.nome}
-                  </option>
-                ))}
-              </select>
-              <select aria-label="Setor" name="setorId" style={fieldStyle} defaultValue="">
-                <option value="">Setor</option>
-                {setores.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-              <input name="condicaoUsoSugerida" placeholder="Sugestão de condição de uso (não aplica sozinha)" style={fieldStyle} />
-              <label style={{ fontSize: 12 }}>
-                <input type="checkbox" name="acessoSensivel" /> Acesso sensível
-              </label>
-              <Btn type="submit">Abrir ocorrência</Btn>
-            </form>
-          )}
           {items.length === 0 && <Empty text="Nenhuma ocorrência." />}
           {items.map((o) => (
             <button
@@ -370,6 +360,52 @@ export default function OcorrenciasPage() {
           )}
         </Panel>
       </div>
+
+      <BbDialog
+        open={criarAberto}
+        title="Nova ocorrência"
+        onClose={() => setCriarAberto(false)}
+        confirmLabel="Abrir ocorrência"
+        busy={criarBusy}
+        erro={criarErro}
+        width="min(560px, 100%)"
+        onConfirm={() => criarFormRef.current?.requestSubmit()}
+      >
+        <form ref={criarFormRef} onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8 }}>
+          <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="FALHA">
+            {Object.entries(LABEL_TIPO_OCORRENCIA).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <input aria-label="Data do ocorrido" name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
+          <FieldLabel htmlFor="oc-desc">Descrição</FieldLabel>
+          <textarea id="oc-desc" name="descricao" required aria-label="Descrição" placeholder="Relato sem dados de paciente" rows={3} style={fieldStyle} />
+          <FieldLabel htmlFor="oc-medidas">Medidas imediatas</FieldLabel>
+          <textarea id="oc-medidas" name="medidasImediatas" aria-label="Medidas imediatas" placeholder="Ex.: equipamento isolado e sinalizado" rows={2} style={fieldStyle} />
+          <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">
+            <option value="">Equipamento</option>
+            {equips.map((eq) => (
+              <option key={eq.id} value={eq.id}>
+                {eq.tag} · {eq.nome}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Setor" name="setorId" style={fieldStyle} defaultValue="">
+            <option value="">Setor</option>
+            {setores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nome}
+              </option>
+            ))}
+          </select>
+          <input name="condicaoUsoSugerida" placeholder="Sugestão de condição de uso (não aplica sozinha)" style={fieldStyle} />
+          <label style={{ fontSize: 12 }}>
+            <input type="checkbox" name="acessoSensivel" /> Acesso sensível
+          </label>
+        </form>
+      </BbDialog>
     </div>
     </TelaWs>
   );

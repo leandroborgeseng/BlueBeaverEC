@@ -137,7 +137,7 @@ export default function InstrumentoDetailPage() {
   const [pontos, setPontos] = useState<PontoDraft[]>([emptyPonto()]);
   const [anexoDataUrl, setAnexoDataUrl] = useState<string | undefined>();
   const [anexoNome, setAnexoNome] = useState<string | undefined>();
-  const [modo, setModo] = useState<{ tipo: "novo" | "editar" | "revisao"; cert?: Cert }>({ tipo: "novo" });
+  const [modo, setModo] = useState<{ tipo: "novo" | "editar" | "revisao"; cert?: Cert } | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [obsAberta, setObsAberta] = useState(false);
   const [obsTexto, setObsTexto] = useState("");
@@ -269,7 +269,7 @@ export default function InstrumentoDetailPage() {
 
   async function onAddCert(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!padrao) return;
+    if (!padrao || !modo) return;
     setErro(null);
     setMsg(null);
     const fd = new FormData(e.currentTarget);
@@ -341,7 +341,7 @@ export default function InstrumentoDetailPage() {
             ? `Revisão ${created.revisao ?? ""} do certificado ${created.numero} cadastrada; a anterior deixou de ser vigente`
             : `Certificado ${created.numero} cadastrado com ${pontosPayload.length} ponto(s)`,
       );
-      setModo({ tipo: "novo" });
+      setModo(null);
       setFormKey((k) => k + 1);
       await load();
       setCertId(created.id);
@@ -382,7 +382,7 @@ export default function InstrumentoDetailPage() {
             {padrao ? ` · S/N ${padrao.nSerie}` : null}
           </>
         }
-        actions={
+        secondary={
           padrao ? (
             <Badge
               tone={
@@ -396,6 +396,13 @@ export default function InstrumentoDetailPage() {
               {padrao.statusCertificado.replace("_", " ")}
             </Badge>
           ) : null
+        }
+        primary={
+          padrao ? (
+            <Btn variant="primary" onClick={() => abrirFormulario("novo")}>
+              Novo
+            </Btn>
+          ) : undefined
         }
       />
 
@@ -678,6 +685,7 @@ export default function InstrumentoDetailPage() {
             </Surface>
           </div>
 
+          {modo ? (
           <Surface>
             <div style={{ fontWeight: 700, marginBottom: 12 }}>
               {modo.tipo === "editar"
@@ -686,16 +694,16 @@ export default function InstrumentoDetailPage() {
                   ? `Revisão do certificado ${modo.cert?.numero ?? ""}`
                   : "Novo certificado de calibração do padrão"}
             </div>
-            {modo.tipo !== "novo" && (
-              <div role="status" style={{ fontSize: 13, marginBottom: 10 }}>
-                {modo.tipo === "revisao"
-                  ? "Certificado usado em laudos emitidos; cadastre uma revisão. Os laudos emitidos continuam com o certificado e o PDF originais."
-                  : "Certificado ainda não usado em laudo final: a edição é gravada no próprio cadastro e auditada."}{" "}
-                <Btn variant="ghost" size="sm" type="button" onClick={() => abrirFormulario("novo")}>
-                  Cancelar
-                </Btn>
-              </div>
-            )}
+            <div role="status" style={{ fontSize: 13, marginBottom: 10 }}>
+              {modo.tipo === "revisao"
+                ? "Certificado usado em laudos emitidos; cadastre uma revisão. Os laudos emitidos continuam com o certificado e o PDF originais."
+                : modo.tipo === "editar"
+                  ? "Certificado ainda não usado em laudo final: a edição é gravada no próprio cadastro e auditada."
+                  : "Preencha os dados do novo certificado."}{" "}
+              <Btn variant="ghost" size="sm" type="button" onClick={() => setModo(null)}>
+                Cancelar
+              </Btn>
+            </div>
             <form key={formKey} onSubmit={(e) => void onAddCert(e)} style={{ display: "grid", gap: 14 }}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
                 <div>
@@ -958,6 +966,7 @@ export default function InstrumentoDetailPage() {
               </Btn>
             </form>
           </Surface>
+          ) : null}
         </>
       )}
     </div>

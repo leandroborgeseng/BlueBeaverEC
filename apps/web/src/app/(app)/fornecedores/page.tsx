@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDialog } from "@/components/ws/BbDialog";
 import {
   Btn,
   DataTable,
@@ -12,7 +13,6 @@ import {
   FieldLabel,
   Loading,
   PageHeader,
-  Surface,
   fieldStyle,
   td,
   th,
@@ -35,6 +35,9 @@ export default function FornecedoresPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [show, setShow] = useState(false);
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createErro, setCreateErro] = useState<string | null>(null);
+  const createFormRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     setLoading(true);
@@ -70,6 +73,8 @@ export default function FornecedoresPage() {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    setCreateBusy(true);
+    setCreateErro(null);
     try {
       await api("/fornecedores", {
         method: "POST",
@@ -87,7 +92,9 @@ export default function FornecedoresPage() {
       setShow(false);
       await load();
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Erro");
+      setCreateErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCreateBusy(false);
     }
   }
 
@@ -98,9 +105,16 @@ export default function FornecedoresPage() {
       <PageHeader
         title="Fornecedores"
         subtitle="Quem atende, especialidades, contratos e histórico de serviços"
-        actions={
-          <Btn type="button" onClick={() => setShow((v) => !v)}>
-            {show ? "Fechar" : "Novo fornecedor"}
+        primary={
+          <Btn
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setCreateErro(null);
+              setShow(true);
+            }}
+          >
+            Novo fornecedor
           </Btn>
         }
       />
@@ -138,42 +152,48 @@ export default function FornecedoresPage() {
         </BbFilterActions>
       </BbFilterBar>
 
-      {show && (
-        <Surface style={{ marginBottom: 16 }}>
-          <form onSubmit={(e) => void onCreate(e)} style={{ display: "grid", gap: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 10 }}>
-              <div>
-                <FieldLabel>Nome</FieldLabel>
-                <input name="nome" required style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel>CNPJ</FieldLabel>
-                <input name="cnpj" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel>Telefone</FieldLabel>
-                <input name="telefone" style={fieldStyle} />
-              </div>
+      <BbDialog
+        open={show}
+        title="Novo fornecedor"
+        onClose={() => setShow(false)}
+        confirmLabel="Salvar"
+        busy={createBusy}
+        erro={createErro}
+        width="min(640px, 100%)"
+        onConfirm={() => createFormRef.current?.requestSubmit()}
+      >
+        <form ref={createFormRef} onSubmit={(e) => void onCreate(e)} style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel>Nome</FieldLabel>
+              <input name="nome" required style={fieldStyle} />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-              <div>
-                <FieldLabel>E-mail</FieldLabel>
-                <input name="email" type="email" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel>Endereço</FieldLabel>
-                <input name="endereco" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel>Especialidades</FieldLabel>
-                <input name="especialidades" placeholder="ventilação, infusão" style={fieldStyle} />
-              </div>
+            <div>
+              <FieldLabel>CNPJ</FieldLabel>
+              <input name="cnpj" style={fieldStyle} />
             </div>
-            <input name="observacoes" placeholder="Observações internas" style={fieldStyle} />
-            <Btn type="submit">Salvar</Btn>
-          </form>
-        </Surface>
-      )}
+            <div>
+              <FieldLabel>Telefone</FieldLabel>
+              <input name="telefone" style={fieldStyle} />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel>E-mail</FieldLabel>
+              <input name="email" type="email" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel>Endereço</FieldLabel>
+              <input name="endereco" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel>Especialidades</FieldLabel>
+              <input name="especialidades" placeholder="ventilação, infusão" style={fieldStyle} />
+            </div>
+          </div>
+          <input name="observacoes" placeholder="Observações internas" style={fieldStyle} />
+        </form>
+      </BbDialog>
 
       {loading ? (
         <Loading />

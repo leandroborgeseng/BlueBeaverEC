@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   AVISO_NAO_CONFORMIDADE_REGULATORIA,
   LABEL_STATUS_ALERTA,
@@ -21,6 +21,7 @@ import {
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { BbMultiSelect } from "@/components/ws/BbMultiSelect";
 import { StatusPill } from "@/components/ws/StatusPill";
 
@@ -48,6 +49,10 @@ export default function AlertasPage() {
   const [equips, setEquips] = useState<Opt[]>([]);
   const [equipamentoIds, setEquipamentoIds] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [criarAberto, setCriarAberto] = useState(false);
+  const [criarBusy, setCriarBusy] = useState(false);
+  const [criarErro, setCriarErro] = useState<string | null>(null);
+  const criarFormRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     const [list, e] = await Promise.all([
@@ -69,21 +74,30 @@ export default function AlertasPage() {
   async function criar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    await api("/qualidade/alertas", {
-      method: "POST",
-      body: JSON.stringify({
-        tipo: String(fd.get("tipo")),
-        titulo: String(fd.get("titulo")),
-        origem: String(fd.get("origem")),
-        prazo: String(fd.get("prazo") || "") || undefined,
-        protocoloComunicacaoExterna: String(fd.get("protocolo") || "") || undefined,
-        observacao: String(fd.get("observacao") || "") || undefined,
-        equipamentoIds: equipamentoIds.length ? equipamentoIds : fd.getAll("equipamentoIds").map(String),
-      }),
-    });
-    e.currentTarget.reset();
-    setEquipamentoIds([]);
-    await load();
+    setCriarBusy(true);
+    setCriarErro(null);
+    try {
+      await api("/qualidade/alertas", {
+        method: "POST",
+        body: JSON.stringify({
+          tipo: String(fd.get("tipo")),
+          titulo: String(fd.get("titulo")),
+          origem: String(fd.get("origem")),
+          prazo: String(fd.get("prazo") || "") || undefined,
+          protocoloComunicacaoExterna: String(fd.get("protocolo") || "") || undefined,
+          observacao: String(fd.get("observacao") || "") || undefined,
+          equipamentoIds: equipamentoIds.length ? equipamentoIds : fd.getAll("equipamentoIds").map(String),
+        }),
+      });
+      e.currentTarget.reset();
+      setEquipamentoIds([]);
+      setCriarAberto(false);
+      await load();
+    } catch (err) {
+      setCriarErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCriarBusy(false);
+    }
   }
 
   return (
@@ -93,42 +107,25 @@ export default function AlertasPage() {
       <PageHeader
         title="Alertas de fabricante, recolhimentos e ações de campo"
         subtitle={`${AVISO_NAO_CONFORMIDADE_REGULATORIA} Somente registro manual. O sistema não dispara notificação externa.`}
+        primary={
+          canEdit ? (
+            <Btn
+              variant="primary"
+              onClick={() => {
+                setCriarErro(null);
+                setCriarAberto(true);
+              }}
+            >
+              Novo
+            </Btn>
+          ) : undefined
+        }
       />
       <QualidadeTabs />
       {erro && <Err>{erro}</Err>}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.15fr", gap: 14 }}>
         <Panel title="Registros manuais">
-          {canEdit && (
-            <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="ALERTA_FABRICANTE">
-                {Object.entries(LABEL_TIPO_ALERTA).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <FieldLabel htmlFor="alerta-titulo">Título</FieldLabel>
-              <input id="alerta-titulo" name="titulo" required aria-label="Título" placeholder="Ex.: Alerta de segurança elétrica" style={fieldStyle} />
-              <FieldLabel htmlFor="alerta-origem">Origem</FieldLabel>
-              <input id="alerta-origem" name="origem" required aria-label="Origem" placeholder="Ex.: fabricante, circular Anvisa" style={fieldStyle} />
-              <BbDate name="prazo" />
-              <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
-              <FieldLabel>Equipamentos</FieldLabel>
-              <BbMultiSelect
-                ariaLabel="Equipamentos"
-                name="equipamentoIds"
-                label="equipamentos"
-                value={equipamentoIds}
-                onChange={setEquipamentoIds}
-                options={equips.map((eq) => ({
-                  value: eq.id,
-                  label: `${eq.tag ?? ""} · ${eq.nome}`.trim(),
-                }))}
-              />
-              <Btn type="submit">Registrar alerta</Btn>
-            </form>
-          )}
           {items.length === 0 && <Empty text="Nenhum alerta registrado." />}
           {items.map((a) => (
             <button
@@ -262,6 +259,45 @@ export default function AlertasPage() {
           )}
         </Panel>
       </div>
+
+      <BbDialog
+        open={criarAberto}
+        title="Novo alerta"
+        onClose={() => setCriarAberto(false)}
+        confirmLabel="Registrar alerta"
+        busy={criarBusy}
+        erro={criarErro}
+        width="min(560px, 100%)"
+        onConfirm={() => criarFormRef.current?.requestSubmit()}
+      >
+        <form ref={criarFormRef} onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8 }}>
+          <select aria-label="Tipo" name="tipo" style={fieldStyle} defaultValue="ALERTA_FABRICANTE">
+            {Object.entries(LABEL_TIPO_ALERTA).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <FieldLabel htmlFor="alerta-titulo">Título</FieldLabel>
+          <input id="alerta-titulo" name="titulo" required aria-label="Título" placeholder="Ex.: Alerta de segurança elétrica" style={fieldStyle} />
+          <FieldLabel htmlFor="alerta-origem">Origem</FieldLabel>
+          <input id="alerta-origem" name="origem" required aria-label="Origem" placeholder="Ex.: fabricante, circular Anvisa" style={fieldStyle} />
+          <BbDate name="prazo" />
+          <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
+          <FieldLabel>Equipamentos</FieldLabel>
+          <BbMultiSelect
+            ariaLabel="Equipamentos"
+            name="equipamentoIds"
+            label="equipamentos"
+            value={equipamentoIds}
+            onChange={setEquipamentoIds}
+            options={equips.map((eq) => ({
+              value: eq.id,
+              label: `${eq.tag ?? ""} · ${eq.nome}`.trim(),
+            }))}
+          />
+        </form>
+      </BbDialog>
     </div>
     </TelaWs>
   );

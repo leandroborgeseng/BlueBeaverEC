@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   AVISO_NAO_CONFORMIDADE_REGULATORIA,
   LABEL_CATEGORIA_DOCUMENTO,
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { BbFileUpload } from "@/components/ws/BbFileUpload";
 import { StatusPill } from "@/components/ws/StatusPill";
 
@@ -67,6 +68,10 @@ export default function DocumentosPage() {
   const [equips, setEquips] = useState<Opt[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [criarAberto, setCriarAberto] = useState(false);
+  const [criarBusy, setCriarBusy] = useState(false);
+  const [criarErro, setCriarErro] = useState<string | null>(null);
+  const criarFormRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     const [docs, popList, s, e] = await Promise.all([
@@ -90,22 +95,31 @@ export default function DocumentosPage() {
   async function criar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    await api("/qualidade/documentos", {
-      method: "POST",
-      body: JSON.stringify({
-        titulo: String(fd.get("titulo")),
-        categoria: String(fd.get("categoria")),
-        popId: String(fd.get("popId") || "") || undefined,
-        versao: String(fd.get("versao") || "") || undefined,
-        dataRevisao: String(fd.get("dataRevisao") || "") || undefined,
-        proximaRevisao: String(fd.get("proximaRevisao") || "") || undefined,
-        observacao: String(fd.get("observacao") || "") || undefined,
-        ...(file ? { dataUrl: await fileToDataUrl(file), nomeArquivo: file.name } : {}),
-      }),
-    });
-    e.currentTarget.reset();
-    setFile(null);
-    await load();
+    setCriarBusy(true);
+    setCriarErro(null);
+    try {
+      await api("/qualidade/documentos", {
+        method: "POST",
+        body: JSON.stringify({
+          titulo: String(fd.get("titulo")),
+          categoria: String(fd.get("categoria")),
+          popId: String(fd.get("popId") || "") || undefined,
+          versao: String(fd.get("versao") || "") || undefined,
+          dataRevisao: String(fd.get("dataRevisao") || "") || undefined,
+          proximaRevisao: String(fd.get("proximaRevisao") || "") || undefined,
+          observacao: String(fd.get("observacao") || "") || undefined,
+          ...(file ? { dataUrl: await fileToDataUrl(file), nomeArquivo: file.name } : {}),
+        }),
+      });
+      e.currentTarget.reset();
+      setFile(null);
+      setCriarAberto(false);
+      await load();
+    } catch (err) {
+      setCriarErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCriarBusy(false);
+    }
   }
 
   async function novaVersao(e: FormEvent<HTMLFormElement>) {
@@ -151,44 +165,26 @@ export default function DocumentosPage() {
       <PageHeader
         title="Documentos controlados"
         subtitle={`${AVISO_NAO_CONFORMIDADE_REGULATORIA} Manual do fabricante permanece no equipamento e não vira procedimento institucional.`}
+        primary={
+          canEdit ? (
+            <Btn
+              variant="primary"
+              onClick={() => {
+                setCriarErro(null);
+                setFile(null);
+                setCriarAberto(true);
+              }}
+            >
+              Novo
+            </Btn>
+          ) : undefined
+        }
       />
       <QualidadeTabs />
       {erro && <Err>{erro}</Err>}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 14 }}>
         <Panel title="Lista">
-          {canEdit && (
-            <form onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <FieldLabel htmlFor="doc-titulo">Título</FieldLabel>
-              <input id="doc-titulo" name="titulo" required placeholder="Título do documento" style={fieldStyle} />
-              <select aria-label="Categoria" name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
-                {Object.entries(LABEL_CATEGORIA_DOCUMENTO).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <select aria-label="POP" name="popId" style={fieldStyle} defaultValue="">
-                <option value="">Sem vínculo a POP (arquivo próprio)</option>
-                {pops.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.codigo} · {p.titulo}
-                  </option>
-                ))}
-              </select>
-              <FieldLabel htmlFor="doc-versao-inicial">Versão inicial</FieldLabel>
-              <input id="doc-versao-inicial" name="versao" placeholder="Ex.: 1.0" style={fieldStyle} />
-              <FieldLabel htmlFor="doc-arquivo-novo">Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
-              <BbFileUpload
-                id="doc-arquivo-novo"
-                accept="application/pdf,image/*"
-                file={file}
-                onChange={(list) => setFile(list?.[0] ?? null)}
-                onClear={() => setFile(null)}
-              />
-              <Btn type="submit">Criar rascunho</Btn>
-            </form>
-          )}
           {items.length === 0 && <Empty text="Nenhum documento controlado." />}
           {items.map((d) => {
             const vig = versaoVigente(d.versoes);
@@ -362,6 +358,47 @@ export default function DocumentosPage() {
           )}
         </Panel>
       </div>
+
+      <BbDialog
+        open={criarAberto}
+        title="Novo documento"
+        onClose={() => setCriarAberto(false)}
+        confirmLabel="Criar rascunho"
+        busy={criarBusy}
+        erro={criarErro}
+        width="min(560px, 100%)"
+        onConfirm={() => criarFormRef.current?.requestSubmit()}
+      >
+        <form ref={criarFormRef} onSubmit={(e) => void criar(e)} style={{ display: "grid", gap: 8 }}>
+          <FieldLabel htmlFor="doc-titulo">Título</FieldLabel>
+          <input id="doc-titulo" name="titulo" required placeholder="Título do documento" style={fieldStyle} />
+          <select aria-label="Categoria" name="categoria" style={fieldStyle} defaultValue="PROCEDIMENTO">
+            {Object.entries(LABEL_CATEGORIA_DOCUMENTO).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <select aria-label="POP" name="popId" style={fieldStyle} defaultValue="">
+            <option value="">Sem vínculo a POP (arquivo próprio)</option>
+            {pops.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.codigo} · {p.titulo}
+              </option>
+            ))}
+          </select>
+          <FieldLabel htmlFor="doc-versao-inicial">Versão inicial</FieldLabel>
+          <input id="doc-versao-inicial" name="versao" placeholder="Ex.: 1.0" style={fieldStyle} />
+          <FieldLabel htmlFor="doc-arquivo-novo">Arquivo (opcional — não use o manual do fabricante)</FieldLabel>
+          <BbFileUpload
+            id="doc-arquivo-novo"
+            accept="application/pdf,image/*"
+            file={file}
+            onChange={(list) => setFile(list?.[0] ?? null)}
+            onClear={() => setFile(null)}
+          />
+        </form>
+      </BbDialog>
     </div>
     </TelaWs>
   );

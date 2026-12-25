@@ -1,10 +1,11 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { formatarMoeda } from "@aion/shared";
 import { api, downloadApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { TelaWs } from "@/components/ws/tela";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { BbSegmented } from "@/components/ws/BbSegmented";
 import { StatusPill } from "@/components/ws/StatusPill";
 import {
@@ -105,6 +106,10 @@ export default function EstoquePage() {
   const [filtroCustoTag, setFiltroCustoTag] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [criarAberto, setCriarAberto] = useState(false);
+  const [criarBusy, setCriarBusy] = useState(false);
+  const [criarErro, setCriarErro] = useState<string | null>(null);
+  const criarFormRef = useRef<HTMLFormElement>(null);
 
   const loadItens = useCallback(async (p = 1) => {
     setLoadingItens(true);
@@ -163,6 +168,8 @@ export default function EstoquePage() {
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    setCriarBusy(true);
+    setCriarErro(null);
     try {
       await api("/estoque/itens", {
         method: "POST",
@@ -179,9 +186,12 @@ export default function EstoquePage() {
       e.currentTarget.reset();
       setMsg("Item criado");
       setErro(null);
+      setCriarAberto(false);
       await load();
     } catch (err) {
-      setErro(err instanceof Error ? err.message : "Erro");
+      setCriarErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCriarBusy(false);
     }
   }
 
@@ -339,6 +349,18 @@ export default function EstoquePage() {
       <PageHeader
         title="Estoque"
         subtitle="Saldo, histórico e custos — custo médio ponderado. Saldo só muda por movimento."
+        primary={
+          <Btn
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setCriarErro(null);
+              setCriarAberto(true);
+            }}
+          >
+            Novo
+          </Btn>
+        }
       />
 
       {erro && <Err>{erro}</Err>}
@@ -455,43 +477,6 @@ export default function EstoquePage() {
               Exportar
             </Btn>
           </FilterBar>
-
-          <Surface style={{ marginBottom: 16 }}>
-            <form
-              onSubmit={(e) => void onCreate(e)}
-              style={{ display: "grid", gridTemplateColumns: "1fr 2fr 0.7fr 1fr 0.8fr 0.8fr 1fr auto", gap: 10, alignItems: "end" }}
-            >
-              <div>
-                <FieldLabel htmlFor="est-cod">Código</FieldLabel>
-                <input id="est-cod" name="codigo" placeholder="Ex.: PEC-001" required style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="est-desc">Descrição</FieldLabel>
-                <input id="est-desc" name="descricao" placeholder="Ex.: Fusível 5A" required style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="est-un">Un.</FieldLabel>
-                <input id="est-un" name="unidade" placeholder="Ex.: UN" defaultValue="UN" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="est-al">Local</FieldLabel>
-                <input id="est-al" name="almoxarifado" placeholder="Ex.: Principal" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="est-qtd">Qtd</FieldLabel>
-                <input id="est-qtd" name="qtdAtual" type="number" placeholder="Ex.: 10" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="est-qmin">Mín.</FieldLabel>
-                <input id="est-qmin" name="qtdMinima" type="number" placeholder="Ex.: 2" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="est-vu">Custo un.</FieldLabel>
-                <input id="est-vu" name="valorUnitario" type="number" step="0.01" placeholder="R$" style={fieldStyle} />
-              </div>
-              <Btn type="submit">+ Item</Btn>
-            </form>
-          </Surface>
 
           {loadingItens ? (
             <Loading />
@@ -724,6 +709,52 @@ export default function EstoquePage() {
           </DataTable>
         </>
       )}
+
+      <BbDialog
+        open={criarAberto}
+        title="Novo item"
+        onClose={() => setCriarAberto(false)}
+        confirmLabel="Criar"
+        busy={criarBusy}
+        erro={criarErro}
+        width="min(560px, 100%)"
+        onConfirm={() => criarFormRef.current?.requestSubmit()}
+      >
+        <form ref={criarFormRef} onSubmit={(e) => void onCreate(e)} style={{ display: "grid", gap: 10 }}>
+          <div>
+            <FieldLabel htmlFor="est-cod">Código</FieldLabel>
+            <input id="est-cod" name="codigo" placeholder="Ex.: PEC-001" required style={fieldStyle} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="est-desc">Descrição</FieldLabel>
+            <input id="est-desc" name="descricao" placeholder="Ex.: Fusível 5A" required style={fieldStyle} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel htmlFor="est-un">Un.</FieldLabel>
+              <input id="est-un" name="unidade" placeholder="Ex.: UN" defaultValue="UN" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="est-al">Local</FieldLabel>
+              <input id="est-al" name="almoxarifado" placeholder="Ex.: Principal" style={fieldStyle} />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel htmlFor="est-qtd">Qtd</FieldLabel>
+              <input id="est-qtd" name="qtdAtual" type="number" placeholder="Ex.: 10" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="est-qmin">Mín.</FieldLabel>
+              <input id="est-qmin" name="qtdMinima" type="number" placeholder="Ex.: 2" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="est-vu">Custo un.</FieldLabel>
+              <input id="est-vu" name="valorUnitario" type="number" step="0.01" placeholder="R$" style={fieldStyle} />
+            </div>
+          </div>
+        </form>
+      </BbDialog>
 
       {tab === "acoes" && (
         <div style={{ display: "grid", gap: 16 }}>

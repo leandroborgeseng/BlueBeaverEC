@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { formatarVigenciaContrato } from "@aion/shared";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import { StatusPill } from "@/components/ws/StatusPill";
 import {
@@ -106,6 +107,9 @@ export default function ContratosPage() {
   const [glosa, setGlosa] = useState<GlosaDraft | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogErro, setDialogErro] = useState<string | null>(null);
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createErro, setCreateErro] = useState<string | null>(null);
+  const createFormRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     setLoading(true);
@@ -149,6 +153,8 @@ export default function ContratosPage() {
       .split(",")
       .map((t) => t.trim())
       .filter(Boolean);
+    setCreateBusy(true);
+    setCreateErro(null);
     try {
       await api("/contratos", {
         method: "POST",
@@ -178,7 +184,9 @@ export default function ContratosPage() {
       setMsg("Contrato criado");
       await load();
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Erro");
+      setCreateErro(err instanceof Error ? err.message : "Erro");
+    } finally {
+      setCreateBusy(false);
     }
   }
 
@@ -247,9 +255,16 @@ export default function ContratosPage() {
       <PageHeader
         title="Contratos"
         subtitle="Manutenção · escopo e exclusões · vencimento configurável · garantia de aquisição fica no equipamento"
-        actions={
-          <Btn type="button" onClick={() => setShowCreate((v) => !v)}>
-            {showCreate ? "Fechar formulário" : "Novo contrato"}
+        primary={
+          <Btn
+            type="button"
+            variant="primary"
+            onClick={() => {
+              setCreateErro(null);
+              setShowCreate(true);
+            }}
+          >
+            Novo contrato
           </Btn>
         }
       />
@@ -314,114 +329,120 @@ export default function ContratosPage() {
         </BbFilterActions>
       </BbFilterBar>
 
-      {showCreate && (
-        <Surface style={{ marginBottom: 16 }}>
-          <form onSubmit={(e) => void onCreate(e)} style={{ display: "grid", gap: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1fr", gap: 10 }}>
-              <div>
-                <FieldLabel htmlFor="ctr-num">Número</FieldLabel>
-                <input id="ctr-num" name="numero" required style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-desc">Descrição</FieldLabel>
-                <input id="ctr-desc" name="descricao" required style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-val">Valor</FieldLabel>
-                <input id="ctr-val" name="valor" type="number" required style={fieldStyle} />
-              </div>
+      <BbDialog
+        open={showCreate}
+        title="Novo contrato"
+        onClose={() => setShowCreate(false)}
+        confirmLabel="Criar"
+        busy={createBusy}
+        erro={createErro}
+        width="min(720px, 100%)"
+        onConfirm={() => createFormRef.current?.requestSubmit()}
+      >
+        <form ref={createFormRef} onSubmit={(e) => void onCreate(e)} style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel htmlFor="ctr-num">Número</FieldLabel>
+              <input id="ctr-num" name="numero" required style={fieldStyle} />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10 }}>
-              <div>
-                <FieldLabel htmlFor="ctr-forn">Fornecedor</FieldLabel>
-                <select aria-label="Fornecedor" id="ctr-forn" name="fornecedorId" required defaultValue="" style={fieldStyle}>
-                  <option value="" disabled>
-                    Selecione…
+            <div>
+              <FieldLabel htmlFor="ctr-desc">Descrição</FieldLabel>
+              <input id="ctr-desc" name="descricao" required style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="ctr-val">Valor</FieldLabel>
+              <input id="ctr-val" name="valor" type="number" required style={fieldStyle} />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel htmlFor="ctr-forn">Fornecedor</FieldLabel>
+              <select aria-label="Fornecedor" id="ctr-forn" name="fornecedorId" required defaultValue="" style={fieldStyle}>
+                <option value="" disabled>
+                  Selecione…
+                </option>
+                {fornecedores.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.nome}
                   </option>
-                  {fornecedores.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-ini">Início</FieldLabel>
-                <BbDate id="ctr-ini" name="vigenciaInicio" required style={{ width: "100%" }} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-fim">Fim</FieldLabel>
-                <BbDate id="ctr-fim" name="vigenciaFim" required style={{ width: "100%" }} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-tags">TAGs</FieldLabel>
-                <input id="ctr-tags" name="equipamentoTags" placeholder="EQ-0001,EQ-0002" style={fieldStyle} />
-              </div>
+                ))}
+              </select>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr auto", gap: 10, alignItems: "end" }}>
-              <div>
-                <FieldLabel htmlFor="ctr-sla-a">SLA atendimento (h)</FieldLabel>
-                <input id="ctr-sla-a" name="slaAtendimento" type="number" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-sla-s">SLA solução (h)</FieldLabel>
-                <input id="ctr-sla-s" name="slaSolucao" type="number" style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-idx">Índice reajuste</FieldLabel>
-                <select aria-label="Índice reajuste" id="ctr-idx" name="indiceReajuste" defaultValue="IPCA" style={fieldStyle}>
-                  <option value="IPCA">IPCA</option>
-                  <option value="IGP_M">IGP-M</option>
-                </select>
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-reaj">Aniversário reajuste</FieldLabel>
-                <BbDate id="ctr-reaj" name="dataReajuste" style={{ width: "100%" }} />
-              </div>
-              <Btn type="submit">Criar</Btn>
+            <div>
+              <FieldLabel htmlFor="ctr-ini">Início</FieldLabel>
+              <BbDate id="ctr-ini" name="vigenciaInicio" required style={{ width: "100%" }} />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
-              <div>
-                <FieldLabel htmlFor="ctr-tipo">Tipo</FieldLabel>
-                <select aria-label="Tipo" id="ctr-tipo" name="tipo" defaultValue="MANUTENCAO" style={fieldStyle}>
-                  <option value="MANUTENCAO">Manutenção</option>
-                  <option value="OUTRO">Outro (não é garantia)</option>
-                </select>
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-per">Periodicidade</FieldLabel>
-                <select aria-label="Periodicidade" id="ctr-per" name="periodicidade" defaultValue="" style={fieldStyle}>
-                  <option value="">Se houver</option>
-                  <option value="UNICA">Única</option>
-                  <option value="MENSAL">Mensal</option>
-                  <option value="TRIMESTRAL">Trimestral</option>
-                  <option value="SEMESTRAL">Semestral</option>
-                  <option value="ANUAL">Anual</option>
-                </select>
-              </div>
-              <div>
-                <FieldLabel htmlFor="ctr-alerta">Alerta vencimento (dias)</FieldLabel>
-                <input id="ctr-alerta" name="diasAlerta" type="number" min={1} defaultValue={30} style={fieldStyle} />
-              </div>
-              <div style={{ display: "flex", gap: 12, alignItems: "end", paddingBottom: 8, fontSize: 13 }}>
-                <label>
-                  <input name="cobrePecas" type="checkbox" /> Peças
-                </label>
-                <label>
-                  <input name="cobreServicos" type="checkbox" defaultChecked /> Serviços
-                </label>
-              </div>
+            <div>
+              <FieldLabel htmlFor="ctr-fim">Fim</FieldLabel>
+              <BbDate id="ctr-fim" name="vigenciaFim" required style={{ width: "100%" }} />
             </div>
-            <FieldLabel htmlFor="ctr-escopo">Escopo</FieldLabel>
-            <textarea id="ctr-escopo" name="escopo" aria-label="Escopo" placeholder="Ex.: manutenção preventiva anual" rows={2} style={fieldStyle} />
-            <FieldLabel htmlFor="ctr-excl">Exclusões</FieldLabel>
-            <textarea id="ctr-excl" name="exclusoes" aria-label="Exclusões" placeholder="Ex.: peças consumíveis" rows={2} style={fieldStyle} />
-            <p style={{ margin: 0, fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
-              Garantia de aquisição não se cadastra como contrato — use as datas de garantia no equipamento.
-            </p>
-          </form>
-        </Surface>
-      )}
+            <div>
+              <FieldLabel htmlFor="ctr-tags">TAGs</FieldLabel>
+              <input id="ctr-tags" name="equipamentoTags" placeholder="EQ-0001,EQ-0002" style={fieldStyle} />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10, alignItems: "end" }}>
+            <div>
+              <FieldLabel htmlFor="ctr-sla-a">SLA atendimento (h)</FieldLabel>
+              <input id="ctr-sla-a" name="slaAtendimento" type="number" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="ctr-sla-s">SLA solução (h)</FieldLabel>
+              <input id="ctr-sla-s" name="slaSolucao" type="number" style={fieldStyle} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="ctr-idx">Índice reajuste</FieldLabel>
+              <select aria-label="Índice reajuste" id="ctr-idx" name="indiceReajuste" defaultValue="IPCA" style={fieldStyle}>
+                <option value="IPCA">IPCA</option>
+                <option value="IGP_M">IGP-M</option>
+              </select>
+            </div>
+            <div>
+              <FieldLabel htmlFor="ctr-reaj">Aniversário reajuste</FieldLabel>
+              <BbDate id="ctr-reaj" name="dataReajuste" style={{ width: "100%" }} />
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 10 }}>
+            <div>
+              <FieldLabel htmlFor="ctr-tipo">Tipo</FieldLabel>
+              <select aria-label="Tipo" id="ctr-tipo" name="tipo" defaultValue="MANUTENCAO" style={fieldStyle}>
+                <option value="MANUTENCAO">Manutenção</option>
+                <option value="OUTRO">Outro (não é garantia)</option>
+              </select>
+            </div>
+            <div>
+              <FieldLabel htmlFor="ctr-per">Periodicidade</FieldLabel>
+              <select aria-label="Periodicidade" id="ctr-per" name="periodicidade" defaultValue="" style={fieldStyle}>
+                <option value="">Se houver</option>
+                <option value="UNICA">Única</option>
+                <option value="MENSAL">Mensal</option>
+                <option value="TRIMESTRAL">Trimestral</option>
+                <option value="SEMESTRAL">Semestral</option>
+                <option value="ANUAL">Anual</option>
+              </select>
+            </div>
+            <div>
+              <FieldLabel htmlFor="ctr-alerta">Alerta vencimento (dias)</FieldLabel>
+              <input id="ctr-alerta" name="diasAlerta" type="number" min={1} defaultValue={30} style={fieldStyle} />
+            </div>
+            <div style={{ display: "flex", gap: 12, alignItems: "end", paddingBottom: 8, fontSize: 13 }}>
+              <label>
+                <input name="cobrePecas" type="checkbox" /> Peças
+              </label>
+              <label>
+                <input name="cobreServicos" type="checkbox" defaultChecked /> Serviços
+              </label>
+            </div>
+          </div>
+          <FieldLabel htmlFor="ctr-escopo">Escopo</FieldLabel>
+          <textarea id="ctr-escopo" name="escopo" aria-label="Escopo" placeholder="Ex.: manutenção preventiva anual" rows={2} style={fieldStyle} />
+          <FieldLabel htmlFor="ctr-excl">Exclusões</FieldLabel>
+          <textarea id="ctr-excl" name="exclusoes" aria-label="Exclusões" placeholder="Ex.: peças consumíveis" rows={2} style={fieldStyle} />
+          <p style={{ margin: 0, fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
+            Garantia de aquisição não se cadastra como contrato — use as datas de garantia no equipamento.
+          </p>
+        </form>
+      </BbDialog>
 
       {loading ? (
         <Loading />

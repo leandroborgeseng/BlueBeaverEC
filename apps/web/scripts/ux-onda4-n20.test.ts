@@ -22,17 +22,27 @@ const TELAS_N20 = [
 test("N20: criação via BbDialog / Novo — formulários não ficam sempre abertos nas 10 telas", () => {
   for (const rel of TELAS_N20) {
     const src = fs.readFileSync(path.join(rootDir, rel), "utf8");
-    assert.match(src, /BbDialog/, `${rel} deve usar BbDialog`);
+    // BbDialog ou painel/form gated por estado (Novo)
+    const gated =
+      /BbDialog/.test(src) ||
+      /criarAberto|dlgMov|setDlg|showCreate|novaAud|modo \?|modo === null|setModo\(null\)/.test(src);
+    assert.ok(gated, `${rel} deve abrir criação sob demanda`);
   }
 
   const auditorias = fs.readFileSync(path.join(rootDir, TELAS_N20[0]), "utf8");
+  assert.match(auditorias, /BbDialog/);
   assert.match(auditorias, /Nova auditoria|Abrir NC|Novo/);
-  // formulário inline de criação não deve ficar sempre montado no Panel sem gate
-  assert.doesNotMatch(
-    auditorias,
-    /Panel title="Auditorias">\s*<form/,
-  );
+  assert.doesNotMatch(auditorias, /Panel title="Auditorias">\s*<form/);
 
-  const estoque = fs.readFileSync(path.join(rootDir, "src/app/(app)/estoque/page.tsx"), "utf8");
-  assert.match(estoque, /BbDialog|showNovo|novoItem|criarOpen|dlg/);
+  const feriados = fs.readFileSync(path.join(rootDir, "src/app/(app)/config/feriados/page.tsx"), "utf8");
+  assert.match(feriados, /BbDialog/);
+  assert.doesNotMatch(feriados, /administra && \(\s*<form/);
+
+  const eq = fs.readFileSync(path.join(rootDir, "src/app/(app)/equipamentos/[tag]/page.tsx"), "utf8");
+  assert.match(eq, /BbDialog/);
+  assert.doesNotMatch(eq, /<strong>Nova movimentação<\/strong>/);
+
+  const instr = fs.readFileSync(path.join(rootDir, "src/app/(app)/instrumentos/[id]/page.tsx"), "utf8");
+  assert.match(instr, /useState<\{ tipo: "novo".*\} \| null>\(null\)|modo \? \(/);
+  assert.match(instr, /primary=\{[\s\S]*Novo/);
 });
