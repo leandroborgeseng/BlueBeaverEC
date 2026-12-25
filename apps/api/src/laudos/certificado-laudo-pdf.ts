@@ -53,7 +53,8 @@ export type CertificadoLaudoPdfPayload = {
   numero: string;
   revisaoNumero?: number | null;
   tipo: string;
-  titulo?: string | null;
+  /** Obrigatório: vem de `resolverTituloDocumentoOficial` (@aion/shared). */
+  titulo: string;
   statusDocumento: string;
   statusAnalise?: string | null;
   resultado?: string | null;
@@ -242,7 +243,7 @@ function drawHeader(ctx: Ctx) {
 
   const titleLeft = left + LOGO_RESERVE;
   const titleWidth = Math.max(80, width - LOGO_RESERVE - rightReserve);
-  const titulo = payload.titulo?.trim() || "CERTIFICADO DE CALIBRAÇÃO";
+  const titulo = payload.titulo.trim();
   let fontSize = 11;
   doc.font("Helvetica-Bold").fontSize(fontSize);
   while (fontSize > 7.5 && doc.widthOfString(titulo) > titleWidth) {
@@ -371,6 +372,9 @@ export function buildCertificadoLaudoPdf(
   payload: CertificadoLaudoPdfPayload,
   opts: CertificadoLaudoPdfOpts = {},
 ): Promise<Buffer> {
+  if (!payload.titulo?.trim()) {
+    return Promise.reject(new Error("Título do documento ausente; não é possível emitir o PDF."));
+  }
   const selo = seloLaudo(payload);
   const texto = textoSelo(selo);
   const rev = payload.revisaoNumero && payload.revisaoNumero > 0 ? ` · Rev. ${payload.revisaoNumero}` : "";
@@ -383,7 +387,7 @@ export function buildCertificadoLaudoPdf(
       bufferPages: true,
       autoFirstPage: true,
       info: {
-        Title: `${payload.titulo?.trim() || "Certificado"} ${payload.numero}`,
+        Title: `${payload.titulo.trim()} ${payload.numero}`,
         Author: "BlueBeaver / Aion Engenharia Clínica",
       },
     });

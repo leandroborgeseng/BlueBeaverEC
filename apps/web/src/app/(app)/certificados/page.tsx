@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { resolverTituloDocumentoOficial, type CertificadoCfg } from "@aion/shared";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { TelaWs } from "@/components/ws/tela";
@@ -29,7 +30,22 @@ interface Cert {
   revisaoNumero?: number | null;
   resultado?: string | null;
   temAnexoOriginal?: boolean;
+  tipoDocumento?: string | null;
+  procedimentoSnapshot?: { certificadoCfg?: CertificadoCfg | null } | null;
   equipamento: { tag: string; nome: string; setor: { nome: string } };
+}
+
+function documentoOficial(c: Cert): { titulo: string; filenamePrefix: string } | null {
+  try {
+    return resolverTituloDocumentoOficial(c.tipoDocumento ?? null, c.tipo, c.procedimentoSnapshot?.certificadoCfg ?? null);
+  } catch {
+    return null;
+  }
+}
+
+function nomeArquivoOficial(c: Cert): string {
+  const prefixo = documentoOficial(c)?.filenamePrefix ?? "documento";
+  return `${prefixo}-${c.numero}${c.revisaoNumero ? `-rev${c.revisaoNumero}` : ""}.pdf`;
 }
 
 export default function CertificadosPage() {
@@ -215,7 +231,7 @@ export default function CertificadosPage() {
                       void downloadApi(
                         `/laudos/${c.id}/certificado.pdf?calculos=1`,
                         { method: "GET" },
-                        `certificado-${c.numero}.pdf`,
+                        nomeArquivoOficial(c),
                       ).catch((err) => setErro(err instanceof Error ? err.message : "Erro ao baixar PDF"))
                     }
                   >
@@ -274,7 +290,7 @@ export default function CertificadosPage() {
             >
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>
-                  {preview.cert.numero} · {preview.cert.tipo}
+                  {documentoOficial(preview.cert)?.titulo ?? preview.cert.tipo} · {preview.cert.numero}
                 </div>
                 <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {preview.cert.equipamento.tag} — {preview.cert.equipamento.nome}
@@ -286,10 +302,17 @@ export default function CertificadosPage() {
                   variant="secondary"
                   style={{ padding: "6px 12px", fontSize: 12 }}
                   onClick={() =>
-                    void downloadApi(
-                      `/certificados/${preview.cert.id}/documento.pdf`,
-                      { method: "GET" },
-                      `${preview.cert.equipamento.tag}-${preview.cert.tipo}.pdf`,
+                    void (preview.cert.temAnexoOriginal
+                      ? downloadApi(
+                          `/certificados/${preview.cert.id}/documento.pdf`,
+                          { method: "GET" },
+                          `${preview.cert.equipamento.tag}-${preview.cert.tipo}.pdf`,
+                        )
+                      : downloadApi(
+                          `/laudos/${preview.cert.id}/certificado.pdf?calculos=1`,
+                          { method: "GET" },
+                          nomeArquivoOficial(preview.cert),
+                        )
                     ).catch((err) => setErro(err instanceof Error ? err.message : "Erro"))
                   }
                 >
