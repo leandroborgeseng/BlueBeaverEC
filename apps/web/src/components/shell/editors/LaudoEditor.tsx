@@ -738,7 +738,8 @@ export function LaudoEditor({
             <div data-bb-footer="" className="bb-win-footer">
               <div className="bb-footer-actions">
                 <span data-bb-save="">
-                  <Btn type="button" onClick={() => void salvar()}>
+                  {/* N14: com Finalizar visível, Salvar rascunho é secundário (único primário = Finalizar). */}
+                  <Btn type="button" variant={laudoIdAtual ? "secondary" : "primary"} onClick={() => void salvar()}>
                     Salvar rascunho
                   </Btn>
                 </span>
@@ -749,7 +750,8 @@ export function LaudoEditor({
             <div data-bb-footer="" className="bb-win-footer">
               <div className="bb-footer-actions">
                 <span data-bb-save="">
-                  <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
+                  {/* N14: Finalizar relatório (abaixo) é o único primário neste estado. */}
+                  <Btn type="button" variant="secondary" onClick={() => void salvarRascunhoExistente()}>
                     Salvar rascunho
                   </Btn>
                 </span>
@@ -770,6 +772,7 @@ export function LaudoEditor({
               </Btn>
               {laudo.statusDocumento !== "FINAL" && (
                 <Btn
+                  variant="primary"
                   size="sm"
                   onClick={() =>
                     void api(`/laudos/${laudo.id}/finalizar`, { method: "POST" })
@@ -842,6 +845,7 @@ export function LaudoEditor({
           {!viewMode && laudoIdAtual && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Btn
+                variant="primary"
                 size="sm"
                 onClick={() =>
                   void api(`/laudos/${laudoIdAtual}/finalizar`, { method: "POST" })

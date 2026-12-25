@@ -69,3 +69,24 @@ test("N14: Auditorias, Qualidade e Laudo — largura do texto e no máx. 1 prim�
   const docs = fs.readFileSync(path.join(rootDir, "src/app/(app)/qualidade/documentos/page.tsx"), "utf8");
   assert.match(docs, /Criar rascunho/);
 });
+
+test("N14: Laudo em Alterar — no máx. 1 primário (Salvar rascunho vs Finalizar)", () => {
+  const editor = fs.readFileSync(path.join(rootDir, "src/components/shell/editors/LaudoEditor.tsx"), "utf8");
+  // Rodapé da aba geral (onde Salvar e Finalizar coexistem).
+  const geralMatch = editor.match(/\{tab === "geral" && \(([\s\S]*?)\n      \{tab === "/);
+  assert.ok(geralMatch, "bloco tab===geral não encontrado");
+  const geral = geralMatch![1];
+
+  // Novo (sem id): Salvar rascunho pode ser o único primário.
+  assert.match(geral, /variant=\{laudoIdAtual \? "secondary" : "primary"\}[\s\S]*?Salvar rascunho/);
+  // Existente em alterar (!congelado): Salvar rascunho sempre secundário.
+  assert.match(geral, /viewMode && !congelado[\s\S]*?variant="secondary"[\s\S]*?Salvar rascunho/);
+  // Finalizar relatório / Enviar para análise é o primário nos dois fluxos.
+  assert.match(geral, /variant="primary"[\s\S]*?Finalizar relatório/);
+  // No rodapé geral, todo Salvar rascunho declara variant (nunca primary implícito junto do Finalizar).
+  const salvaRodape = [...geral.matchAll(/data-bb-save=""[\s\S]*?<Btn([^>]*)>[\s\S]*?Salvar rascunho/g)];
+  assert.ok(salvaRodape.length >= 2, "esperava ≥2 Salvar rascunho no rodapé geral");
+  for (const m of salvaRodape) {
+    assert.match(m[1], /variant=/);
+  }
+});
