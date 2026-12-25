@@ -9,6 +9,10 @@ export const CASCADE = 24;
 export const MIN_W = 420;
 export const MIN_H = 280;
 export const TITLE_VISIBLE = 120;
+/** Folga mínima entre a base da janela e a barra inferior (px). */
+export const WINDOW_EDGE_GAP = 8;
+/** Altura máxima = área útil − este valor (garante folga ≥ WINDOW_EDGE_GAP). */
+export const WINDOW_AREA_PAD = 16;
 
 export const SIZE_BY_KIND = {
   os: { width: 1240, height: 720 },
@@ -187,14 +191,53 @@ function focusWindow(state, id) {
 export function clampWindow(win, area) {
   const aw = Math.max(1, area?.width || 1366);
   const ah = Math.max(1, area?.height || 720);
+  const maxHeight = Math.max(Math.min(MIN_H, ah), ah - WINDOW_AREA_PAD);
   const width = Math.min(Math.max(win.width, Math.min(MIN_W, aw)), aw);
-  const height = Math.min(Math.max(win.height, Math.min(MIN_H, ah)), ah);
+  const height = Math.min(Math.max(win.height, Math.min(MIN_H, ah)), maxHeight);
   const minX = TITLE_VISIBLE - width;
   const maxX = Math.max(minX, aw - TITLE_VISIBLE);
-  const maxY = Math.max(0, ah - 34);
+  const maxY = Math.max(0, ah - height - WINDOW_EDGE_GAP);
   const x = Math.min(Math.max(win.x, minX), maxX);
   const y = Math.min(Math.max(win.y, 0), maxY);
   return { ...win, width, height, x, y };
+}
+
+/** True quando o rodapé da janela fica ≥ WINDOW_EDGE_GAP acima do fundo da área útil. */
+export function windowClearsBottomBar(win, area) {
+  if (!win || win.maximized) return true;
+  const ah = Math.max(1, area?.height || 720);
+  return win.y + win.height <= ah - WINDOW_EDGE_GAP;
+}
+
+/** Registro novo (sem id estável) — etiqueta NOVO / modo criação. */
+export function isNewRecord(win) {
+  if (!win || !isRecordKind(win.kind)) return false;
+  const p = win.payload || {};
+  if (win.kind === "os") return p.novo === true || p.novo === "true" || p.numero == null || p.numero === "";
+  if (win.kind === "equipamento") return !p.tag;
+  if (win.kind === "laudo") return p.id == null || p.id === "";
+  if (win.kind === "plano" || win.kind === "procedimento" || win.kind === "padrao") {
+    return p.id == null || p.id === "";
+  }
+  return false;
+}
+
+/** Rótulo do modo exibido na chrome: CONSULTAR | ALTERAR | NOVO. */
+export function modeBadgeLabel(win) {
+  if (!win || !isRecordKind(win.kind)) return null;
+  if (win.mode === "consultar") return "CONSULTAR";
+  if (isNewRecord(win)) return "NOVO";
+  return "ALTERAR";
+}
+
+/** aria-label da janela: "Equipamento EQ-0001 — Consultar". */
+export function windowAriaLabel(win) {
+  if (!win) return "Janela";
+  const badge = modeBadgeLabel(win);
+  if (!badge) return win.title || "Janela";
+  const modo =
+    badge === "CONSULTAR" ? "Consultar" : badge === "NOVO" ? "Novo" : "Alterar";
+  return `${win.title} — ${modo}`;
 }
 
 export function openWindow(state, input) {
@@ -245,6 +288,14 @@ export function openWindow(state, input) {
     }
   }
   const zTop = state.zTop + 1;
+  const draft = {
+    kind: input.kind,
+    payload: input.payload || null,
+    mode: input.mode || "consultar",
+  };
+  const defaultMode =
+    input.mode ||
+    (isRecordKind(input.kind) && isNewRecord(draft) ? "alterar" : "consultar");
   let win = {
     id: nid("win"),
     key,
@@ -257,7 +308,7 @@ export function openWindow(state, input) {
     width: size.width,
     height: size.height,
     z: zTop,
-    mode: input.mode || "consultar",
+    mode: defaultMode,
     dirty: false,
     dirtyCount: 0,
     ownerId: input.ownerId || null,
@@ -654,6 +705,9 @@ export function matchShortcut(e) {
   if (alt && !ctrl && !shift && /^[1-9]$/.test(key)) return `barra-${key}`;
   if (alt && !ctrl && !shift && key === "PageDown") return "proxima";
   if (alt && !ctrl && !shift && key === "PageUp") return "anterior";
+  if (ctrl && !alt && !shift && key === "Tab") return "proxima";
+  if (ctrl && !alt && shift && key === "Tab") return "anterior";
+  if (ctrl && !alt && !shift && key === "/") return "atalhos";
   if (inField) return null;
   if (!ctrl && !alt && (key === "ArrowDown" || key === "Down")) return "grade-baixo";
   if (!ctrl && !alt && (key === "ArrowUp" || key === "Up")) return "grade-cima";
@@ -682,7 +736,8 @@ export function applySnap(state, id, edge) {
   if (edge === "top") return toggleMaximize(state, id);
   if (edge !== "left" && edge !== "right") return state;
   const half = Math.max(MIN_W, Math.floor((state.area?.width || 1366) / 2));
-  const height = state.area?.height || 720;
+  const ah = state.area?.height || 720;
+  const height = Math.max(Math.min(MIN_H, ah), ah - WINDOW_AREA_PAD);
   return {
     ...state,
     activeWindowId: id,

@@ -718,26 +718,32 @@ export function EquipamentoEditor({
             />
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {!locked && (
-              <Btn disabled={readonly} onClick={() => void salvar()}>
-                Salvar
+          <div data-bb-footer="" className="bb-win-footer">
+            <div className="bb-footer-risk">
+              {!locked && (
+                <Btn variant="danger" disabled={readonly} onClick={() => setShowArquivar(true)}>
+                  Arquivar
+                </Btn>
+              )}
+            </div>
+            <div className="bb-footer-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Btn variant="ghost" href={`/equipamentos/${encodeURIComponent(tag)}/ficha-vida`}>
+                Ficha de vida
               </Btn>
-            )}
-            <Btn variant="ghost" href={`/equipamentos/${encodeURIComponent(tag)}/ficha-vida`}>
-              Ficha de vida
-            </Btn>
-            <Btn variant="ghost" href={`/equipamentos/${encodeURIComponent(tag)}/etiqueta`}>
-              Etiqueta / QR
-            </Btn>
-            <Btn variant="secondary" href={`/os/nova?tag=${encodeURIComponent(tag)}`}>
-              Abrir OS
-            </Btn>
-            {!locked && (
-              <Btn variant="danger" disabled={readonly} onClick={() => setShowArquivar(true)}>
-                Arquivar
+              <Btn variant="ghost" href={`/equipamentos/${encodeURIComponent(tag)}/etiqueta`}>
+                Etiqueta / QR
               </Btn>
-            )}
+              <Btn variant="secondary" href={`/os/nova?tag=${encodeURIComponent(tag)}`}>
+                Abrir OS
+              </Btn>
+              {!locked && (
+                <span data-bb-save="">
+                  <Btn disabled={readonly} onClick={() => void salvar()}>
+                    Salvar
+                  </Btn>
+                </span>
+              )}
+            </div>
           </div>
         </div>
       )}

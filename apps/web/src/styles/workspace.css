@@ -689,8 +689,52 @@
 .bb-win-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.bb-win-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Rodapé fixo na base da janela (N05): risco à esquerda; Cancelar/Salvar à direita. */
+.bb-win-footer,
+.bb-win-body [data-bb-footer] {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--bb-surface-alt);
+  border-top: 1px solid var(--bb-border);
+}
+
+.bb-win-footer .bb-footer-risk {
+  margin-right: auto;
+}
+
+.bb-win-footer .bb-footer-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.bb-mode.is-novo {
+  background: var(--bb-success-bg);
+  color: var(--bb-success-text);
+  border: 1px solid var(--bb-success);
 }
 
 .bb-win-resize {
@@ -728,14 +772,44 @@
 .bb-win-resize.ne { right: 0; top: 0; cursor: nesw-resize; }
 .bb-win-resize.nw { left: 0; top: 0; cursor: nwse-resize; }
 
-.bb-consultar input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="hidden"]),
+/* N38: Consultar = leitura limpa (sem caixa amarela / borda de edição). */
+.bb-consultar input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="hidden"]):not([type="submit"]):not([type="file"]),
 .bb-consultar textarea,
-.bb-consultar select {
-  background: var(--bb-surface-sunken);
+.bb-consultar select,
+.bb-consultar .bb-field,
+.bb-mode-consultar input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="hidden"]):not([type="submit"]):not([type="file"]),
+.bb-mode-consultar textarea,
+.bb-mode-consultar select,
+.bb-mode-consultar .bb-field {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  color: var(--bb-text);
+  cursor: default;
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: auto;
+  height: auto;
+  resize: none;
+}
+
+.bb-consultar :is(input, select, textarea)[aria-required="true"],
+.bb-consultar .bb-field[aria-required="true"],
+.bb-mode-consultar :is(input, select, textarea)[aria-required="true"],
+.bb-mode-consultar .bb-field[aria-required="true"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-color: transparent !important;
 }
 
 .bb-alterar .bb-dirty-field,
-.bb-win-body .bb-dirty-field {
+.bb-win-body.bb-alterar .bb-dirty-field {
   box-shadow: inset 3px 0 0 var(--bb-unsaved);
 }
 
@@ -1093,8 +1167,9 @@ select.bb-field {
   padding-right: var(--bb-pad-x);
 }
 
+/* Amarelo obrigatório só em Alterar/Novo — nunca em Consultar (N38). */
 .bb-alterar :is(input, select, textarea)[aria-required="true"],
-.bb-field[aria-required="true"] {
+.bb-alterar .bb-field[aria-required="true"] {
   background-color: var(--bb-required) !important;
   border-color: var(--bb-required-border) !important;
 }
@@ -1180,10 +1255,111 @@ select.bb-field {
 
 .bb-eq-window {
   width: min(1120px, calc(100% - 48px));
+  /* N08: centralizado na área útil; altura fixa para Geral/Observação não mudar tamanho. */
+  max-height: calc(100vh - var(--bb-topbar-h) - var(--bb-winbar-h) - 24px);
+  height: min(720px, calc(100vh - var(--bb-topbar-h) - var(--bb-winbar-h) - 32px));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .bb-eq-body {
   padding: 12px 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bb-multiselect {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.bb-multiselect-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: var(--bb-ctl-h);
+}
+
+.bb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bb-ctl-h);
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--bb-border-control);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface-alt);
+  font-size: 12px;
+}
+
+.bb-chip-x {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--bb-text-muted);
+  padding: 0 2px;
+}
+
+.bb-multiselect-count {
+  font-size: 12px;
+  color: var(--bb-text-muted);
+  font-weight: 600;
+}
+
+.bb-multiselect-trigger {
+  width: auto;
+  cursor: pointer;
+  text-align: left;
+}
+
+.bb-multiselect-panel {
+  border: 1px solid var(--bb-border-control);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  z-index: 5;
+}
+
+.bb-multiselect-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-s);
+}
+
+.bb-multiselect-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--bb-ctl-h);
+  padding: 0 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.bb-multiselect-opt.is-hi,
+.bb-multiselect-opt:hover {
+  background: var(--bb-row-hover);
+}
+
+.bb-multiselect-opt.is-on {
+  font-weight: 600;
+}
+
+.bb-multiselect-empty {
+  padding: 8px;
+  color: var(--bb-text-muted);
+  font-size: 13px;
 }
 
 .bb-eq-tabs {

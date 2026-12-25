@@ -4,6 +4,8 @@ export const CASCADE: number;
 export const MIN_W: number;
 export const MIN_H: number;
 export const TITLE_VISIBLE: number;
+export const WINDOW_EDGE_GAP: number;
+export const WINDOW_AREA_PAD: number;
 
 export type RecordMode = "consultar" | "alterar";
 
@@ -178,6 +180,10 @@ export function matchShortcut(e: {
 }): string | null;
 export function gridMove(index: number | null, count: number, action: string): number;
 export function snapEdgeAt(x: number, y: number, area: { width: number; height?: number }): "top" | "left" | "right" | null;
+export function windowClearsBottomBar(win: FloatingWin, area: { width: number; height: number }): boolean;
+export function isNewRecord(win: FloatingWin): boolean;
+export function modeBadgeLabel(win: FloatingWin): "CONSULTAR" | "ALTERAR" | "NOVO" | null;
+export function windowAriaLabel(win: FloatingWin): string;
 export function applySnap(state: WorkspaceData, id: string, edge: string): WorkspaceData;
 export function cycleRegion(current: string, direction: number): string;
 export function barItems(state: WorkspaceData): Array<{ type: string; id: string; module: string; title: string }>;
