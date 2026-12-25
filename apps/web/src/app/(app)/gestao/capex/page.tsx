@@ -133,7 +133,7 @@ export default function CapexPage() {
     <TelaWs titulo="CAPEX e Plano Diretor" onAtualizar={() => void load().catch(() => undefined)}>
 
     <div>
-      <PageHeader title="CAPEX e Plano Diretor" subtitle="Scoring Anvisa/EoS/EoL · custo OS · geração automática" />
+      <PageHeader title="CAPEX e Plano Diretor" subtitle="Pontuação Anvisa / fim de suporte / fim de vida útil · custo OS · geração automática" />
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
       <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
         <BbSegmented
@@ -165,8 +165,8 @@ export default function CapexPage() {
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {c.flags.anvisaVencida && <StatusPill value="VENCIDO">Anvisa vencida</StatusPill>}
-                {c.flags.eos && <StatusPill value="MEDIA">EoS</StatusPill>}
-                {c.flags.eol && <StatusPill value="ALTA">EoL</StatusPill>}
+                {c.flags.eos && <StatusPill value="MEDIA">Fim de suporte (EoS)</StatusPill>}
+                {c.flags.eol && <StatusPill value="ALTA">Fim de vida útil (EoL)</StatusPill>}
               </div>
             </Panel>
           ))}

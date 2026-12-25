@@ -208,14 +208,17 @@ function WindowFrame({
     window.addEventListener("pointerup", up);
   }
 
+  const autoHeight = !win.maximized && (win.kind === "log" || win.kind === "propriedades");
   const box = win.maximized
     ? { left: 0, top: 0, width: "100%", height: "100%" }
-    : { left: win.x, top: win.y, width: win.width, height: win.height };
+    : autoHeight
+      ? { left: win.x, top: win.y, width: win.width, height: "auto" as const, maxHeight: "min(72vh, 720px)" }
+      : { left: win.x, top: win.y, width: win.width, height: win.height };
 
   return (
     <div
       ref={frameRef}
-      className={`bb-win${active ? " is-active" : ""}${win.maximized ? " is-max" : ""}`}
+      className={`bb-win${active ? " is-active" : ""}${win.maximized ? " is-max" : ""}${autoHeight ? " is-auto-height" : ""}`}
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}

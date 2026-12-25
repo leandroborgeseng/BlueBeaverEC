@@ -79,12 +79,12 @@ export default function MobileAbrirPage() {
 
   if (passo === "menu") {
     return (
-      <MobileFrame title="Nova requisição" online={online} pending={pending} onSync={() => void flush()}>
-        <PageTitle title="Nova requisição" subtitle={`Chamado de ${setorLabel}`} />
+      <MobileFrame title="Abrir chamado" online={online} pending={pending} onSync={() => void flush()}>
+        <PageTitle title="Abrir chamado" subtitle={`Chamado de ${setorLabel}`} />
         <div style={{ display: "grid", gap: 10 }}>
           <PrimaryButton onClick={() => router.push("/mobile/solicitar")}>+ Setor</PrimaryButton>
           <PrimaryButton onClick={() => setPasso("equipamento")}>+ Equipamento</PrimaryButton>
-          <PrimaryButton href="/mobile/qr">QR code</PrimaryButton>
+          <PrimaryButton href="/mobile/qr">Ler QR do equipamento</PrimaryButton>
         </div>
         <div style={{ fontSize: 12.5, color: "oklch(0.5 0.02 250)", marginTop: 14, lineHeight: 1.45 }}>
           Setor abre o chamado sem TAG. Equipamento escolhe na lista. QR lê a etiqueta.

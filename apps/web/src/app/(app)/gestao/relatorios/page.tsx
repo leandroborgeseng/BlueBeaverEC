@@ -146,7 +146,7 @@ export default function RelatoriosPage() {
 
   return (
     <TelaWs titulo="Relatórios Executivos" onAtualizar={() => void load()}>
-      <PageHeader title="Relatórios Executivos" subtitle="Templates pré-definidos · PDF (pdfkit) · Excel (exceljs) · agendamento" />
+      <PageHeader title="Relatórios Executivos" subtitle="Modelos prontos · PDF · planilha Excel · agendamento" />
       {erro && <ErroCarga texto={`Não foi possível carregar Relatórios. ${erro}`} onRetry={() => void load()} />}
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
@@ -165,11 +165,8 @@ export default function RelatoriosPage() {
             <strong>{t.nome}</strong>
             <p style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", margin: "6px 0 10px" }}>{t.descricao}</p>
             <div style={{ display: "flex", gap: 6 }}>
-              <Btn variant="ghost" disabled={!!busy} style={{ fontSize: 12, padding: "6px 10px" }} onClick={() => void gerar(t.codigo, "json")}>
-                JSON
-              </Btn>
               <Btn variant="secondary" disabled={!!busy} style={{ fontSize: 12, padding: "6px 10px" }} onClick={() => void gerar(t.codigo, "xlsx")}>
-                Excel
+                Planilha
               </Btn>
               <Btn disabled={!!busy} style={{ fontSize: 12, padding: "6px 10px" }} onClick={() => void gerar(t.codigo, "pdf")}>
                 PDF

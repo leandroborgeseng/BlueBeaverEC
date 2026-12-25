@@ -655,7 +655,7 @@ export class IndicadoresService {
             detalhe: "executor externo",
           })),
         },
-        origem: "ordem_servico + equipamento.condicaoUso + movimentação ASSISTENCIA/RETORNO",
+        origem: "ordens de serviço, condição de uso do equipamento e movimentações de assistência/retorno",
       },
       programadas: {
         cumprimento: prog.razao,
@@ -667,7 +667,7 @@ export class IndicadoresService {
         registros: Object.fromEntries(
           Object.entries(drillProg).map(([k, v]) => [k, { total: v.length, itens: v.slice(0, DRILL_MAX) }]),
         ),
-        origem: "plano_ocorrencia.dataPrevistaOriginal + atrasoDias",
+        origem: "datas previstas dos planos de manutenção e dias de atraso",
       },
       tempos: {
         atePrimeiroAtendimento: metricaMedia(
@@ -714,7 +714,7 @@ export class IndicadoresService {
         parqueEmOperacao: snapshot,
         horasParadaRegistradas: Number((downtimeMs / 36e5).toFixed(2)),
         equipamentosComParadaRegistrada: eqsComSinal.size,
-        nota: "MTTR/MTBF/disponibilidade só saem com paradas registradas. Snapshot de situação do parque não é uptime.",
+        nota: "Indicadores de tempo de reparo, tempo entre falhas e disponibilidade dependem de paradas registradas. A situação atual do parque retrata o momento e não mede o tempo de disponibilidade histórica.",
       },
       custos: incluirCustos
         ? {
@@ -725,7 +725,7 @@ export class IndicadoresService {
             porSetor: custoPorSetor,
             porTipo: custoPorTipo,
             recorrenciaFalhas: recorrencia,
-            origem: "ordem_servico_item (realizado) separado de capex_item (estimado/aprovado). Rateio de contrato não entra aqui.",
+            origem: "itens de OS (realizado), separados do CAPEX estimado/aprovado. Rateio de contrato não entra aqui.",
           }
         : { oculto: true, motivo: "Sem permissão de leitura financeira nesta instituição." },
       carga: {

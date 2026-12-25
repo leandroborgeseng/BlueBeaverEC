@@ -108,13 +108,17 @@ function MobileSolicitarInner() {
   }
 
   return (
-    <MobileFrame title="Nova solicitação" online={online} pending={pending} onSync={() => void flush()}>
+    <MobileFrame title="Abrir chamado" online={online} pending={pending} onSync={() => void flush()}>
       {!canSolicitar ? (
-        <EmptyState title="Sem permissão para abrir OS" hint="Peça ao engenheiro para liberar o portal do solicitante." />
+        <EmptyState
+          title="Sem permissão para abrir chamado"
+          hint="Seu perfil não libera o portal do solicitante. Peça ao engenheiro clínico ou ao gestor para liberar o acesso."
+          action={<PrimaryButton href="/mobile">Voltar ao início</PrimaryButton>}
+        />
       ) : (
         <>
       <PageTitle
-        title="Nova ordem de serviço"
+        title="Abrir chamado"
         subtitle="A engenharia clínica recebe o chamado e inicia o atendimento."
       />
 
@@ -134,7 +138,7 @@ function MobileSolicitarInner() {
             <IconCheck size={24} color="oklch(0.4 0.13 150)" stroke={2.6} />
           </div>
           <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 6 }}>
-            {protocolo === "FILA-OFFLINE" ? "Pedido na fila" : "OS aberta"}
+            {protocolo === "FILA-OFFLINE" ? "Chamado na fila" : "Chamado aberto"}
           </div>
           <div style={{ fontSize: 13, color: "oklch(0.45 0.02 250)", marginBottom: 16, lineHeight: 1.4 }}>
             {protocolo === "FILA-OFFLINE"
@@ -237,7 +241,7 @@ function MobileSolicitarInner() {
           </div>
           {erro && <Banner tone="danger">{erro}</Banner>}
           <PrimaryButton disabled={!descricao.trim() || !setorNome.trim() || busy} onClick={() => void enviar()}>
-            {busy ? "Enviando…" : "Enviar solicitação"}
+            {busy ? "Enviando…" : "Abrir chamado"}
           </PrimaryButton>
         </div>
       )}

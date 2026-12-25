@@ -1724,6 +1724,45 @@ select.bb-field {
   max-width: 640px;
 }
 
+/* N31 — formulário em grade confortável em telas largas (até ~1280px) */
+.bb-form-grid-page {
+  width: 100%;
+  max-width: 1280px;
+}
+
+.bb-form-config {
+  width: 100%;
+  max-width: 1120px;
+}
+
+@media (max-width: 1024px) {
+  .bb-form-config {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* N39 — Log / Propriedades: altura pelo conteúdo, com teto seguro */
+.bb-win.is-auto-height {
+  height: auto !important;
+  max-height: min(72vh, 720px);
+  display: flex;
+  flex-direction: column;
+}
+
+.bb-win.is-auto-height .bb-win-body {
+  flex: 1 1 auto;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+}
+
+.bb-panel-empty {
+  margin: 0;
+  padding: 8px 2px 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bb-text-muted);
+}
+
 .bb-row-actions {
   position: relative;
   display: inline-flex;

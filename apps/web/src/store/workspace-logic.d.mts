@@ -198,8 +198,22 @@ export function validationItems(
   abas?: Record<string, string>,
 ): { count: number; items: Array<{ field: string; message: string; tab: string; id: string }>; firstId: string | null; text: string };
 export function alertaMeta(tipo: string): { grupo: string; regra: string };
-export function groupAlerts<T extends { tipo?: string; grupo?: string; regra?: string }>(items: T[]): {
-  groups: Array<{ grupo: string; items: Array<T & { grupo: string; regra: string }>; total: number }>;
+export function groupAlerts<T extends { tipo?: string; grupo?: string; regra?: string; titulo?: string; href?: string }>(items: T[]): {
+  groups: Array<{
+    grupo: string;
+    items: Array<
+      T & {
+        grupo: string;
+        regra: string;
+        count?: number;
+        consolidado?: boolean;
+        membros?: T[];
+        titulo?: string;
+        href?: string;
+      }
+    >;
+    total: number;
+  }>;
   total: number;
 };
 export const MENU_COMANDOS: Array<{ group: string; label: string; hint: string; href: string; kind: string }>;

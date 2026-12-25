@@ -192,7 +192,7 @@ export default function OsAreaPage() {
             id="area-busca"
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
-            placeholder="OS-00012, HEF-0044, n° série…"
+            placeholder="OS-00012, EQ-0044, n° série…"
             style={fieldStyle}
           />
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, downloadApi } from "@/lib/api";
@@ -92,11 +93,29 @@ export default function PortalOsDetalhePage() {
     }
   }
 
-  if (erro && !os) return (
-    <TelaWs titulo="Solicitação">
-      <Err>{erro}</Err>
-    </TelaWs>
-  );
+  if (erro && !os) {
+    const semAcesso = /acesso|permiss|403|forbidden|não encontr/i.test(erro);
+    return (
+      <TelaWs titulo="Solicitação">
+        <div style={{ maxWidth: 480 }}>
+          <Err>{semAcesso ? (erro.includes("acesso") || /permiss|403|forbidden/i.test(erro) ? erro : "Sem acesso a esta OS") : erro}</Err>
+          <p style={{ fontSize: 13, color: "oklch(0.5 0.02 250)", marginTop: 10, lineHeight: 1.45 }}>
+            {semAcesso
+              ? "Esta OS não está disponível para o seu perfil ou setor. Volte à lista das suas solicitações."
+              : "Não foi possível carregar o detalhe. Tente novamente ou volte à lista."}
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+            <Link href="/portal/abrir-solicitacao" style={{ fontSize: 13, fontWeight: 700 }}>
+              Voltar ao início
+            </Link>
+            <Link href="/portal/os-abertas" style={{ fontSize: 13, fontWeight: 700 }}>
+              Voltar para minhas OS
+            </Link>
+          </div>
+        </div>
+      </TelaWs>
+    );
+  }
   if (!os) return (
     <TelaWs titulo="Solicitação">
       <div style={{ color: "oklch(0.5 0.02 250)" }}>Carregando…</div>

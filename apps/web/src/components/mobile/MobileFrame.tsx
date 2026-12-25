@@ -85,7 +85,7 @@ export function MobileFrame({
       });
       items.push({
         href: "/mobile/pedidos",
-        label: "OS",
+        label: "Chamados",
         icon: (p) => <IconList {...p} />,
       });
       items.push({
@@ -113,7 +113,8 @@ export function MobileFrame({
         margin: "0 auto",
         background: "var(--aion-bg-mobile)",
         fontFamily: "var(--aion-font-mobile)",
-        padding: "max(12px, env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom))",
+        padding: "max(12px, env(safe-area-inset-top)) 14px calc(118px + env(safe-area-inset-bottom))",
+        boxSizing: "border-box",
         color: "oklch(0.22 0.02 250)",
       }}
     >

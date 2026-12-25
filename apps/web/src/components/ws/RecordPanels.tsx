@@ -108,13 +108,19 @@ export function LogPanel({
 
   if (erro) {
     return (
-      <p>
+      <p className="bb-panel-empty">
         Não foi possível carregar o log. {erro}
       </p>
     );
   }
-  if (!rows) return <p>Carregando…</p>;
-  if (rows.length === 0) return <p>Nenhuma alteração registrada para este item.</p>;
+  if (!rows) return <p className="bb-panel-empty">Carregando…</p>;
+  if (rows.length === 0) {
+    return (
+      <p className="bb-panel-empty" data-bb-empty="true">
+        Nenhuma alteração registrada para este item. O histórico aparece aqui quando houver inclusões ou mudanças.
+      </p>
+    );
+  }
 
   return (
     <table className="bb-grid-log">
@@ -295,8 +301,15 @@ export function PropriedadesPanel({
     };
   }, [ownerKind, ownerId]);
 
-  if (erro) return <p>Não foi possível abrir as propriedades. {erro}</p>;
-  if (!linhas) return <p>Carregando…</p>;
+  if (erro) return <p className="bb-panel-empty">Não foi possível abrir as propriedades. {erro}</p>;
+  if (!linhas) return <p className="bb-panel-empty">Carregando…</p>;
+  if (linhas.length === 0) {
+    return (
+      <p className="bb-panel-empty" data-bb-empty="true">
+        Nenhuma propriedade disponível para este registro.
+      </p>
+    );
+  }
   return (
     <table className="bb-grid-log">
       <tbody>

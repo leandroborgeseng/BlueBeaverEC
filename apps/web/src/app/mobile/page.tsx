@@ -85,7 +85,7 @@ export default function MobileHomePage() {
           <div style={{ display: "grid", gap: 10 }}>
             <HeroAction
               href="/mobile/abrir"
-              title="Abrir ordem de serviço"
+              title="Abrir chamado"
               subtitle="TAG, QR code ou busca nos equipamentos do seu departamento"
               accent="oklch(0.55 0.16 38)"
               accentBg="oklch(0.96 0.04 55)"
@@ -162,7 +162,7 @@ export default function MobileHomePage() {
             />
             <HeroAction
               href="/mobile/qr"
-              title="Identificar equipamento"
+              title="Ler QR"
               subtitle="QR code ou TAG para ver ficha, OS abertas e inventário"
               accent="oklch(0.42 0.1 280)"
               accentBg="oklch(0.95 0.03 280)"

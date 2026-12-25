@@ -161,16 +161,16 @@ export default function MobileQrInner() {
   return (
     <MobileFrame title="Ler QR" online={online} pending={pending} onSync={() => void flush()}>
       <PageTitle
-        title={isTecnico ? "Identificar equipamento" : "Ficha do equipamento"}
+        title="Ler QR do equipamento"
         subtitle={
           isTecnico
-            ? "QR code ou TAG para ver ficha, OS abertas e inventário"
-            : "Leia o QR ou informe a TAG para abrir o chamado."
+            ? "Use a câmera para ler o QR ou digite a TAG para ver ficha e OS abertas."
+            : "Use a câmera para ler o QR ou digite a TAG para abrir o chamado."
         }
       />
 
       <div style={{ marginBottom: 10 }}>
-        <FieldLabel>Código / TAG</FieldLabel>
+        <FieldLabel>Digitar TAG (alternativa)</FieldLabel>
         <input
           value={codigo}
           onChange={(e) => setCodigo(e.target.value)}
@@ -183,10 +183,10 @@ export default function MobileQrInner() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
-        <PrimaryButton onClick={() => void ler()}>Consultar</PrimaryButton>
-        <GhostButton onClick={() => (scanning ? stopCamera() : void startCamera())}>
-          {scanning ? "Parar câmera" : "Ler câmera"}
-        </GhostButton>
+        <PrimaryButton onClick={() => (scanning ? stopCamera() : void startCamera())}>
+          {scanning ? "Parar câmera" : "Ler QR com câmera"}
+        </PrimaryButton>
+        <GhostButton onClick={() => void ler()}>Buscar pela TAG</GhostButton>
       </div>
 
       {scanning && (

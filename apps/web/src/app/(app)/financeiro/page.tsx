@@ -106,7 +106,7 @@ export default function FinanceiroPage() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 14 }}>
-        <Panel title={`Breakdown por ${agrupar}`}>
+        <Panel title={agrupar === "equipamento" ? "Custos por equipamento" : agrupar === "setor" ? "Custos por setor" : "Custos por centro de custo"}>
           {(dash?.breakdown ?? []).slice(0, 15).map((b) => (
             <div
               key={b.chave}
@@ -124,7 +124,7 @@ export default function FinanceiroPage() {
             </div>
           ))}
           {(dash?.breakdown ?? []).length === 0 && (
-            <BbEmptyState title="Sem breakdown para este agrupamento" description="Escolha outro agrupamento ou aguarde lançamentos no período." />
+            <BbEmptyState title="Sem detalhamento para este agrupamento" description="Escolha outro agrupamento ou aguarde lançamentos no período." />
           )}
         </Panel>
 

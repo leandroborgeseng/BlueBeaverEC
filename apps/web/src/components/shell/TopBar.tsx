@@ -8,6 +8,8 @@ import { useWindowStore } from "@/store/windows";
 import { destinoAposSessao, labelPerfil, useSession } from "@/lib/session";
 import { groupAlerts, MENU_COMANDOS, filterPalette } from "@/store/workspace-logic.mjs";
 import { limparRascunhosLocais, restaurarPreferencia } from "@/components/ws/WorkspaceRuntime";
+import { BbDialog } from "@/components/ws/BbDialog";
+import { ajudaParaRota } from "@/lib/ajuda-contextual";
 import { ICONS, Icon } from "./icons";
 
 interface Estab {
@@ -80,7 +82,10 @@ export function TopBar({
   const pathname = usePathname();
   const openWindow = useWindowStore((s) => s.open);
   const [panel, setPanel] = useState<"perfil" | "notif" | "busca" | "recentes" | "favoritos" | "atalhos" | null>(null);
+  const [ajudaAberta, setAjudaAberta] = useState(false);
+  const [notifExpandido, setNotifExpandido] = useState<string | null>(null);
   const [restaurar, setRestaurar] = useState(true);
+  const ajuda = ajudaParaRota(pathname);
   const [paletaIdx, setPaletaIdx] = useState(0);
   const [confortavel, setConfortavel] = useState(false);
   const [q, setQ] = useState("");
@@ -355,7 +360,16 @@ export function TopBar({
         >
           <Icon d={ICONS.clock} size={18} />
         </button>
-        <button type="button" title="Ajuda" style={iconBtn}>
+        <button
+          type="button"
+          title="Ajuda"
+          aria-label="Ajuda"
+          style={iconBtn}
+          onClick={() => {
+            setPanel(null);
+            setAjudaAberta(true);
+          }}
+        >
           <Icon d={ICONS.help} size={18} />
         </button>
         <button
@@ -789,20 +803,57 @@ export function TopBar({
                     <div style={{ padding: "8px 4px 4px", fontSize: 12, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase" }}>
                       {grupo.grupo}
                     </div>
-                    {grupo.items.map((n) => (
-                      <Link
-                        key={String(n.id)}
-                        href={`${String(n.href)}${String(n.href).includes("?") ? "&" : "?"}alerta=${encodeURIComponent(String(n.tipo ?? n.id))}`}
-                        onClick={() => setPanel(null)}
-                        style={{ ...resultLink, display: "grid", gridTemplateColumns: "auto 1fr", gap: 8, alignItems: "start" }}
-                      >
-                        <span className="bb-chip" style={{ fontWeight: 800 }}>{grupo.total}</span>
-                        <span>
-                          <span style={{ fontWeight: 700, fontSize: 13 }}>{String(n.titulo)}</span>
-                          <span style={{ display: "block", fontSize: 12, color: "var(--bb-text-muted)", marginTop: 2 }}>{String(n.regra)}</span>
-                        </span>
-                      </Link>
-                    ))}
+                    {grupo.items.map((n) => {
+                      const count = Number((n as { count?: number }).count ?? 1);
+                      const consolidado = Boolean((n as { consolidado?: boolean }).consolidado);
+                      const membros = ((n as { membros?: Notificacao[] }).membros ?? []) as Notificacao[];
+                      const expandido = notifExpandido === String(n.id);
+                      const hrefBase = String(n.href || "/");
+                      const href = `${hrefBase}${hrefBase.includes("?") ? "&" : "?"}alerta=${encodeURIComponent(String(n.tipo ?? n.id))}`;
+                      return (
+                        <div key={String(n.id)}>
+                          <Link
+                            href={href}
+                            onClick={() => setPanel(null)}
+                            style={{ ...resultLink, display: "grid", gridTemplateColumns: "auto 1fr", gap: 8, alignItems: "start" }}
+                          >
+                            <span className="bb-chip" style={{ fontWeight: 800 }}>{count}</span>
+                            <span>
+                              <span style={{ fontWeight: 700, fontSize: 13 }}>{String(n.titulo)}</span>
+                              <span style={{ display: "block", fontSize: 12, color: "var(--bb-text-muted)", marginTop: 2 }}>{String(n.regra)}</span>
+                            </span>
+                          </Link>
+                          {consolidado && membros.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setNotifExpandido(expandido ? null : String(n.id))}
+                              style={{
+                                border: "none",
+                                background: "transparent",
+                                color: "oklch(0.45 0.14 255)",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                padding: "0 14px 8px",
+                              }}
+                            >
+                              {expandido ? "Ocultar detalhes" : "Ver detalhes"}
+                            </button>
+                          )}
+                          {expandido &&
+                            membros.map((m) => (
+                              <Link
+                                key={String(m.id)}
+                                href={`${String(m.href)}${String(m.href).includes("?") ? "&" : "?"}alerta=${encodeURIComponent(String(m.tipo ?? m.id))}`}
+                                onClick={() => setPanel(null)}
+                                style={{ ...resultLink, paddingLeft: 28, fontSize: 12 }}
+                              >
+                                {String(m.titulo)}
+                              </Link>
+                            ))}
+                        </div>
+                      );
+                    })}
                   </section>
                 ))}
               </>
@@ -810,6 +861,41 @@ export function TopBar({
           </div>
         </>
       )}
+
+      <BbDialog
+        open={ajudaAberta}
+        title={ajuda.titulo}
+        onClose={() => setAjudaAberta(false)}
+        cancelLabel="Fechar"
+        width="min(560px, 96vw)"
+      >
+        <div style={{ display: "grid", gap: 14, fontSize: 13, lineHeight: 1.5 }}>
+          <section>
+            <strong style={{ display: "block", marginBottom: 6 }}>O que fazer nesta tela</strong>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {ajuda.oQueFazer.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <strong style={{ display: "block", marginBottom: 6 }}>Onde encontrar as ações</strong>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {ajuda.ondeAcoes.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <strong style={{ display: "block", marginBottom: 6 }}>Atalhos</strong>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {ajuda.atalhos.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </BbDialog>
     </header>
   );
 }

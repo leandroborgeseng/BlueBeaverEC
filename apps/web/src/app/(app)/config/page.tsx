@@ -387,7 +387,7 @@ export default function ConfigPage() {
 
       {tab === "org" && org && (
         <Panel title="Organização">
-          <form onSubmit={(e) => void saveOrg(e)} style={{ display: "grid", gap: 10, maxWidth: 480 }}>
+          <form onSubmit={(e) => void saveOrg(e)} className="bb-form-config" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(2, minmax(0, 1fr))", maxWidth: 1120 }}>
             <div>
               <FieldLabel htmlFor="org-nome">Nome</FieldLabel>
               <input id="org-nome" name="nome" defaultValue={org.nome} required style={fieldStyle} />
@@ -403,10 +403,10 @@ export default function ConfigPage() {
             <div>
               <FieldLabel htmlFor="org-sla">SLA urgente (horas úteis)</FieldLabel>
               <input id="org-sla" name="sla" type="number" defaultValue={org.slaUrgenteHoras} style={fieldStyle} />
-              <p style={{ margin: "6px 0 0", fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
-                O timer das OS conta só expediente (seg–sex 8h–17h, horário de Brasília). Técnicos não são cobrados 24/7.
-              </p>
             </div>
+            <p style={{ margin: 0, gridColumn: "1 / -1", fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
+              O timer das OS conta só expediente (seg–sex 8h–17h, horário de Brasília). Técnicos não são cobrados 24/7.
+            </p>
             <div>
               <FieldLabel htmlFor="org-alerta">Alerta de vencimento do padrão (dias)</FieldLabel>
               <input
@@ -417,7 +417,7 @@ export default function ConfigPage() {
                 style={fieldStyle}
               />
             </div>
-            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, gridColumn: "1 / -1" }}>
               <input name="bloquearPadrao" type="checkbox" defaultChecked={org.bloquearPadraoVencido !== false} />
               Bloquear padrão vencido na data do serviço em laudo novo
             </label>
@@ -437,7 +437,9 @@ export default function ConfigPage() {
                 Sem valor configurado, o tempo de OS é registrado sem custo. Só quem tem financeiro vê o R$.
               </div>
             </div>
-            <Btn type="submit">Salvar</Btn>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <Btn type="submit">Salvar</Btn>
+            </div>
           </form>
         </Panel>
       )}
