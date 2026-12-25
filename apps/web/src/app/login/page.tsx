@@ -110,7 +110,7 @@ export default function LoginPage() {
           Aion Engenharia Clínica
         </div>
 
-        <div style={label}>USUÁRIO</div>
+        <div style={label}>E-MAIL</div>
         <input
           ref={emailRef}
           id="login-email"
@@ -125,7 +125,7 @@ export default function LoginPage() {
             setErro(null);
           }}
           autoComplete="username"
-          placeholder="E-mail"
+          placeholder="Informe seu e-mail"
           aria-invalid={erroEmail || credenciaisInvalidas ? "true" : undefined}
           aria-describedby={
             erroEmail ? "err-login-email" : credenciaisInvalidas && erro ? LOGIN_ERRO_ID : undefined

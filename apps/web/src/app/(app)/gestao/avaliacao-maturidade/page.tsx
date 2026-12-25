@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { TelaWs } from "@/components/ws/tela";
 import {
@@ -35,6 +35,13 @@ export default function MaturidadePage() {
     void load().catch((e) => setMsg(e.message));
   }, []);
 
+  const progresso = useMemo(() => {
+    const total = dominios.length || 10;
+    const avaliados = dominios.filter((d) => d.avaliacao != null).length;
+    const proximo = dominios.find((d) => d.avaliacao == null) ?? null;
+    return { total, avaliados, pendentes: total - avaliados, proximo };
+  }, [dominios]);
+
   async function salvar() {
     if (!sel || !formRef.current) return;
     if (!formRef.current.reportValidity()) return;
@@ -67,27 +74,74 @@ export default function MaturidadePage() {
     <TelaWs titulo="Avaliação de Maturidade" onAtualizar={() => void load().catch(() => undefined)}>
 
     <div>
-      <PageHeader title="Avaliação de Maturidade" subtitle="Domínios com nível 1–5 · gaps e plano de ação" />
+      <PageHeader
+        title="Avaliação de Maturidade"
+        subtitle="Domínios com nível 1–5 · gaps e plano de ação"
+      />
       {msg && <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
-        {dominios.map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            onClick={() => {
-              setErroDlg(null);
-              setSel(d);
+
+      <Surface style={{ marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
+          <strong style={{ fontSize: 14 }}>
+            {progresso.avaliados} de {progresso.total} domínios avaliados
+          </strong>
+          <span style={{ fontSize: 13, color: "oklch(0.5 0.02 250)" }}>
+            {progresso.pendentes > 0
+              ? progresso.proximo
+                ? `Próximo: ${progresso.proximo.nome}`
+                : `${progresso.pendentes} pendente(s)`
+              : "Avaliação completa — revise níveis periodicamente"}
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={progresso.avaliados}
+          aria-valuemin={0}
+          aria-valuemax={progresso.total}
+          style={{ height: 8, borderRadius: 99, background: "oklch(0.93 0.01 255)", overflow: "hidden" }}
+        >
+          <div
+            style={{
+              width: `${progresso.total ? (progresso.avaliados / progresso.total) * 100 : 0}%`,
+              height: "100%",
+              background: "oklch(0.55 0.16 55)",
             }}
-            style={{ textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer" }}
-          >
-            <Surface>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{d.nome}</div>
-              <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 4 }}>
-                {d.avaliacao ? `Nível ${d.avaliacao.nivel}` : "Não avaliado"} · peso {d.peso}
-              </div>
-            </Surface>
-          </button>
-        ))}
+          />
+        </div>
+      </Surface>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 10 }}>
+        {dominios.map((d) => {
+          const avaliado = Boolean(d.avaliacao);
+          const eProximo = progresso.proximo?.id === d.id;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => {
+                setErroDlg(null);
+                setSel(d);
+              }}
+              style={{ textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+            >
+              <Surface
+                style={
+                  eProximo
+                    ? { outline: "2px solid oklch(0.7 0.12 55)", outlineOffset: 1 }
+                    : undefined
+                }
+              >
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{d.nome}</div>
+                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 4 }}>
+                  {avaliado ? `Nível ${d.avaliacao!.nivel}` : "Não avaliado"} · peso {d.peso}
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 700, marginTop: 8, color: "oklch(0.45 0.14 255)" }}>
+                  {avaliado ? "Revisar nível →" : eProximo ? "Avaliar agora →" : "Definir nível →"}
+                </div>
+              </Surface>
+            </button>
+          );
+        })}
       </div>
 
       <BbDialog

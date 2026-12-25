@@ -152,7 +152,7 @@ export default function DashboardPage() {
             !pronto
               ? ""
               : kpis?.parqueEmOperacaoPct != null
-                ? `${kpis.parqueEmOperacaoPct}% do parque (snapshot, não é uptime)`
+                ? `${kpis.parqueEmOperacaoPct}% do parque · situação atual (retrato do momento)`
                 : "parque vazio — não é 100%"
           }
           tone="info"

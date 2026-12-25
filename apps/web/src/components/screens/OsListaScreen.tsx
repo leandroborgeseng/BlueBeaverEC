@@ -183,8 +183,12 @@ export default function OsListaScreen() {
   }, [load]);
 
   useEffect(() => {
-    const alerta = new URLSearchParams(window.location.search).get("alerta");
+    const sp = new URLSearchParams(window.location.search);
+    const alerta = sp.get("alerta");
     if (alerta) setOrigemAlerta(alerta);
+    if (sp.get("atrasada") === "1" || sp.get("atrasada") === "true" || alerta === "OS_ATRASADA") {
+      setApenasAtrasadas(true);
+    }
     const onRefresh = () => void load();
     window.addEventListener("bb-os-atualizada", onRefresh);
     return () => window.removeEventListener("bb-os-atualizada", onRefresh);

@@ -17,10 +17,10 @@ export const WINDOW_AREA_PAD = 16;
 export const SIZE_BY_KIND = {
   os: { width: 1240, height: 720 },
   equipamento: { width: 920, height: 640 },
-  laudo: { width: 900, height: 660 },
+  laudo: { width: 1120, height: 720 },
   plano: { width: 980, height: 680 },
-  log: { width: 780, height: 550 },
-  propriedades: { width: 520, height: 480 },
+  log: { width: 780, height: 280, autoHeight: true, maxHeightRatio: 0.72 },
+  propriedades: { width: 520, height: 260, autoHeight: true, maxHeightRatio: 0.6 },
   contrato: { width: 880, height: 620 },
   fabricante: { width: 520, height: 420 },
   modelo: { width: 520, height: 420 },
@@ -847,6 +847,70 @@ export function alertaMeta(tipo) {
   return ALERTA_META[tipo] || { grupo: "Operações/Serviços", regra: "Alerta do sistema" };
 }
 
+/** Rótulos consolidados por tipo (N45) — evita dezenas de linhas iguais no sino. */
+const ALERTA_TITULO_GRUPO = {
+  OS_ATRASADA: (n) => (n === 1 ? "1 OS atrasada" : `${n} OS atrasadas`),
+  CONTRATO_VENCENDO: (n) => (n === 1 ? "1 contrato a vencer" : `${n} contratos a vencer`),
+  CONTRATO_REAJUSTE: (n) => (n === 1 ? "1 reajuste de contrato" : `${n} reajustes de contrato`),
+  CERTIFICADO_VENCIDO: (n) => (n === 1 ? "1 certificado vencido" : `${n} certificados vencidos`),
+  CERTIFICADO_A_VENCER: (n) => (n === 1 ? "1 certificado a vencer" : `${n} certificados a vencer`),
+  PADRAO_CERTIFICADO: (n) => (n === 1 ? "1 padrão fora da validade" : `${n} padrões fora da validade`),
+  NC_ESCALONADA: (n) => (n === 1 ? "1 não conformidade escalonada" : `${n} não conformidades escalonadas`),
+  PLANO_A_VENCER: (n) => (n === 1 ? "1 plano a vencer" : `${n} planos a vencer`),
+  PLANO_ATRASADO: (n) => (n === 1 ? "1 plano atrasado" : `${n} planos atrasados`),
+};
+
+const ALERTA_HREF_GRUPO = {
+  OS_ATRASADA: "/os?atrasada=1",
+  CONTRATO_VENCENDO: "/contratos",
+  CONTRATO_REAJUSTE: "/contratos",
+  CERTIFICADO_VENCIDO: "/equipamentos",
+  CERTIFICADO_A_VENCER: "/equipamentos",
+  PADRAO_CERTIFICADO: "/instrumentos-padroes",
+  NC_ESCALONADA: "/dashboard",
+  PLANO_A_VENCER: "/gestao/planos-manutencao/previstas",
+  PLANO_ATRASADO: "/gestao/planos-manutencao/previstas",
+};
+
+function consolidarPorAssunto(list) {
+  const byTipo = new Map();
+  const semTipo = [];
+  for (const item of list || []) {
+    const tipo = item.tipo || "";
+    if (!tipo || !ALERTA_TITULO_GRUPO[tipo]) {
+      semTipo.push({ ...item, count: 1, consolidado: false, membros: [item] });
+      continue;
+    }
+    if (!byTipo.has(tipo)) byTipo.set(tipo, []);
+    byTipo.get(tipo).push(item);
+  }
+  const out = [];
+  for (const [tipo, membros] of byTipo) {
+    const meta = alertaMeta(tipo);
+    const n = membros.length;
+    const tituloFn = ALERTA_TITULO_GRUPO[tipo];
+    out.push({
+      ...membros[0],
+      id: `grupo-${tipo}`,
+      tipo,
+      titulo: tituloFn(n),
+      detalhe: n === 1 ? membros[0].detalhe : `${n} alertas do mesmo assunto`,
+      href: ALERTA_HREF_GRUPO[tipo] || membros[0].href || "/",
+      regra: meta.regra,
+      grupo: meta.grupo,
+      count: n,
+      consolidado: n > 1,
+      membros,
+      severidade: membros.some((m) => m.severidade === "danger")
+        ? "danger"
+        : membros.some((m) => m.severidade === "warning")
+          ? "warning"
+          : membros[0].severidade || "info",
+    });
+  }
+  return [...out, ...semTipo];
+}
+
 export function groupAlerts(items) {
   const order = ["Operações/Serviços", "Contratos", "Equipamentos", "Produtos", "Certificados e qualidade", "Comunicação"];
   const map = new Map();
@@ -858,10 +922,17 @@ export function groupAlerts(items) {
   }
   const groups = [];
   for (const grupo of order) {
-    if (map.has(grupo)) groups.push({ grupo, items: map.get(grupo), total: map.get(grupo).length });
+    if (map.has(grupo)) {
+      const raw = map.get(grupo);
+      const consolidated = consolidarPorAssunto(raw);
+      groups.push({ grupo, items: consolidated, total: raw.length });
+    }
   }
   for (const [grupo, list] of map) {
-    if (!order.includes(grupo)) groups.push({ grupo, items: list, total: list.length });
+    if (!order.includes(grupo)) {
+      const consolidated = consolidarPorAssunto(list);
+      groups.push({ grupo, items: consolidated, total: list.length });
+    }
   }
   return { groups, total: groups.reduce((n, g) => n + g.total, 0) };
 }

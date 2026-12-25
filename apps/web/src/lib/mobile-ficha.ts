@@ -85,11 +85,11 @@ export function alertasFicha(f: FichaCampo, hoje = new Date()): AlertaCampo[] {
   }
   const eol = diasAte(f.dataEndOfLife);
   if (eol != null) {
-    if (eol < 0) out.push({ tom: "danger", texto: "Fim de vida (End of Life) já atingido." });
+    if (eol < 0) out.push({ tom: "danger", texto: "Fim de vida útil já atingido." });
     else {
       out.push({
         tom: eol <= 180 ? "warning" : "warning",
-        texto: `Equipamento encerra o prazo de End of Life em ${eol} dia(s).`,
+        texto: `Equipamento encerra a vida útil em ${eol} dia(s).`,
       });
     }
   }

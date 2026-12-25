@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
@@ -11,6 +11,7 @@ import {
   FieldLabel,
   PageHeader,
   Panel,
+  Surface,
   fieldStyle,
 } from "@/components/ui/aion-ui";
 
@@ -48,6 +49,19 @@ export default function ConformidadePage() {
     void load().catch((e) => setMsg(e.message));
   }, []);
 
+  const progresso = useMemo(() => {
+    const total = itens.length;
+    const comEvidencia = itens.filter((r) => {
+      const st = (r.status ?? "SEM_EVIDENCIA").toUpperCase();
+      return st !== "SEM_EVIDENCIA" && Boolean(r.evidencia || st === "CONFORME" || st === "PARCIAL" || st === "NAO_CONFORME");
+    }).length;
+    const lacunas = itens.filter((r) => {
+      const st = (r.status ?? "SEM_EVIDENCIA").toUpperCase();
+      return st === "SEM_EVIDENCIA" || st === "NAO_CONFORME" || st === "PARCIAL";
+    });
+    return { total, comEvidencia, lacunas };
+  }, [itens]);
+
   async function evidenciar(requisitoId: string) {
     setEvidDraft({ requisitoId, descricao: "", status: "CONFORME" });
   }
@@ -74,6 +88,68 @@ export default function ConformidadePage() {
     <div>
       <PageHeader title="Conformidade e POPs" subtitle="Catálogo de requisitos pré-cadastrado · evidências · biblioteca de POPs" />
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
+
+      {itens.length > 0 && (
+        <Surface style={{ marginBottom: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
+            <strong style={{ fontSize: 14 }}>
+              {progresso.comEvidencia} de {progresso.total} requisitos com evidência
+            </strong>
+            <span style={{ fontSize: 13, color: "oklch(0.5 0.02 250)" }}>
+              {progresso.lacunas.length > 0
+                ? `${progresso.lacunas.length} lacuna(s) / pendência(s)`
+                : "Sem lacunas abertas"}
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuenow={progresso.comEvidencia}
+            aria-valuemin={0}
+            aria-valuemax={progresso.total || 1}
+            style={{ height: 8, borderRadius: 99, background: "oklch(0.93 0.01 255)", overflow: "hidden", marginBottom: 10 }}
+          >
+            <div
+              style={{
+                width: `${progresso.total ? (progresso.comEvidencia / progresso.total) * 100 : 0}%`,
+                height: "100%",
+                background: "oklch(0.55 0.14 150)",
+              }}
+            />
+          </div>
+          {progresso.lacunas.length > 0 && (
+            <div style={{ fontSize: 13 }}>
+              <strong style={{ display: "block", marginBottom: 6 }}>Pendências em destaque</strong>
+              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.45 }}>
+                {progresso.lacunas.slice(0, 5).map((r) => (
+                  <li key={r.id}>
+                    {r.codigo} · {r.norma}
+                    {tab === "conf" && (
+                      <>
+                        {" "}
+                        <button
+                          type="button"
+                          onClick={() => void evidenciar(r.id)}
+                          style={{
+                            border: "none",
+                            background: "none",
+                            color: "oklch(0.45 0.14 255)",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            padding: 0,
+                          }}
+                        >
+                          Evidenciar →
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Surface>
+      )}
+
       <div style={{ marginBottom: 14 }}>
         <BbSegmented
           aria-label="Visão de conformidade"

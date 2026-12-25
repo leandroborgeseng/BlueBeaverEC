@@ -259,6 +259,9 @@ test("sino agrupa alertas e a linha de auditoria mostra o valor anterior", () =>
   assert.equal(grupos.total, 3);
   assert.equal(grupos.groups[0].grupo, "Operações/Serviços");
   assert.equal(grupos.groups[0].total, 2);
+  assert.equal(grupos.groups[0].items.length, 1);
+  assert.match(grupos.groups[0].items[0].titulo, /2 OS atrasadas/);
+  assert.match(grupos.groups[0].items[0].href, /atrasada=1/);
   assert.match(grupos.groups[0].items[0].regra, /prazo de solução/);
   assert.equal(grupos.groups[1].grupo, "Contratos");
   assert.equal(

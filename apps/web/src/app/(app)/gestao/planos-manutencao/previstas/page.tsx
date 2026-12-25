@@ -35,7 +35,7 @@ export default function PrevistasPage() {
   const hoje = new Date();
   const [de, setDe] = useState(iso(hoje));
   const [ate, setAte] = useState(iso(hoje));
-  const [planoId, setPlanoId] = useState("");
+  const [planoNome, setPlanoNome] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [sel, setSel] = useState<string[]>([]);
   const [erro, setErro] = useState("");
@@ -45,8 +45,9 @@ export default function PrevistasPage() {
     setErro("");
     try {
       const q = new URLSearchParams({ de, ate });
-      if (planoId) q.set("planoId", planoId);
-      setLinhas(await api<Linha[]>(`/planos-manutencao/previstas?${q}`));
+      const todas = await api<Linha[]>(`/planos-manutencao/previstas?${q}`);
+      const termo = planoNome.trim().toLowerCase();
+      setLinhas(termo ? todas.filter((l) => l.plano.toLowerCase().includes(termo)) : todas);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro");
     }
@@ -101,7 +102,7 @@ export default function PrevistasPage() {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginBottom: 12 }}>
         <div><FieldLabel>Data inicial</FieldLabel><BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} /></div>
         <div><FieldLabel>Data final</FieldLabel><BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} /></div>
-        <div><FieldLabel htmlFor="prev-plano">Plano (id)</FieldLabel><input id="prev-plano" value={planoId} onChange={(e) => setPlanoId(e.target.value)} style={fieldStyle} /></div>
+        <div><FieldLabel htmlFor="prev-plano">Plano de manutenção</FieldLabel><input id="prev-plano" value={planoNome} onChange={(e) => setPlanoNome(e.target.value)} placeholder="Nome do plano" style={fieldStyle} /></div>
         <Btn variant="ghost" onClick={() => atalho("hoje")}>Hoje</Btn>
         <Btn variant="ghost" onClick={() => atalho("semana")}>Esta semana</Btn>
         <Btn variant="ghost" onClick={() => atalho("mes")}>Este mês</Btn>

@@ -83,7 +83,11 @@ export default function MobileAtribuirPage() {
   if (!podeAtribuir) {
     return (
       <MobileFrame title="Atribuir" online={online} pending={pending}>
-        <EmptyState title="Sem permissão" hint="Somente engenheiro, gestor ou admin atribui OS." />
+        <EmptyState
+          title="Sem permissão para atribuir OS"
+          hint="Somente engenheiro, gestor ou administrador atribui OS. Procure o responsável da engenharia clínica do seu estabelecimento."
+          action={<PrimaryButton href="/mobile">Voltar ao início</PrimaryButton>}
+        />
       </MobileFrame>
     );
   }

@@ -101,13 +101,13 @@ export default function MapeamentoPlanosPage() {
     <div>
       <PageHeader
         title="Mapeamento de Planos"
-        subtitle="Vincule o tipo de plano aos equipamentos sem correspondência — necessário para o ramp-up"
+        subtitle="Vincule o tipo de plano aos equipamentos sem correspondência — necessário para a implantação gradual"
       />
       {erro && <Err>{erro}</Err>}
       <FilterBar>
         <div>
-          <FieldLabel>Match</FieldLabel>
-          <select aria-label="Match" value={match} onChange={(e) => setMatch(e.target.value)} style={fieldStyle}>
+          <FieldLabel>Correspondência</FieldLabel>
+          <select aria-label="Correspondência" value={match} onChange={(e) => setMatch(e.target.value)} style={fieldStyle}>
             <option value="sem_correspondencia">Sem correspondência</option>
             <option value="aproximado">Aproximado</option>
             <option value="exato">Exato</option>
@@ -125,7 +125,7 @@ export default function MapeamentoPlanosPage() {
             <th style={th}>TAG</th>
             <th style={th}>Nome</th>
             <th style={th}>Setor</th>
-            <th style={th}>Match</th>
+            <th style={th}>Correspondência</th>
             <th style={th}>Vincular plano</th>
             <th style={th}>Obs</th>
           </tr>

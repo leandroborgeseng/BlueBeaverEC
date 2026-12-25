@@ -118,10 +118,10 @@ export default function MobilePedidosPage() {
   const setorLabel = me?.setores?.map((s) => s.nome).join(" · ") || "setor não vinculado";
 
   return (
-    <MobileFrame title="OS" online={online} pending={pending} onSync={() => void flush()}>
+    <MobileFrame title="Meus chamados" online={online} pending={pending} onSync={() => void flush()}>
       <PageTitle
-        title="Ordens em andamento"
-        subtitle={isEnfermeiro ? `OS abertas de ${setorLabel}` : "Solicitações recentes"}
+        title="Meus chamados"
+        subtitle={isEnfermeiro ? `Chamados abertos de ${setorLabel}` : "Chamados recentes"}
       />
 
       <div style={{ position: "relative", marginBottom: 12 }}>
@@ -152,7 +152,7 @@ export default function MobilePedidosPage() {
           <EmptyState
             title="Nenhuma OS aberta no setor"
             hint="Quando a engenharia clínica estiver atendendo um equipamento daqui, a OS aparece nesta lista."
-            action={<PrimaryButton href="/mobile/abrir">Abrir ordem de serviço</PrimaryButton>}
+            action={<PrimaryButton href="/mobile/abrir">Abrir chamado</PrimaryButton>}
           />
         ) : (
           <div style={{ display: "grid", gap: 10 }}>
@@ -188,8 +188,8 @@ export default function MobilePedidosPage() {
           {meusFiltrados.length === 0 ? (
             <EmptyState
               title="Nenhum chamado neste filtro"
-              hint="Abra uma ordem de serviço para a engenharia clínica."
-              action={<PrimaryButton href="/mobile/abrir">Nova OS</PrimaryButton>}
+              hint="Abra um chamado para a engenharia clínica."
+              action={<PrimaryButton href="/mobile/abrir">Abrir chamado</PrimaryButton>}
             />
           ) : (
             <div style={{ display: "grid", gap: 10 }}>

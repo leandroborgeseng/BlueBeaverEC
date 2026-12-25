@@ -352,7 +352,7 @@ export default function IndicadoresPage() {
       </FilterBar>
 
       {painel && (
-        <Panel title="Limitações do histórico HEF">
+        <Panel title="Como calculamos">
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5, color: "oklch(0.4 0.02 250)" }}>
             {painel.limitacoes.map((l) => (
               <li key={l}>{l}</li>
@@ -368,7 +368,7 @@ export default function IndicadoresPage() {
             <KpiCard
               label="OS no recorte"
               value={op.totais.osNoRecorte}
-              hint={`origem: ${op.origem}`}
+              hint="ordens de serviço no período selecionado"
               tone="info"
             />
             <KpiCard
@@ -386,7 +386,7 @@ export default function IndicadoresPage() {
             <KpiCard
               label="Parados agora"
               value={op.totais.parados}
-              hint="condição de uso PARADO (snapshot)"
+              hint="equipamentos parados neste momento"
               tone={op.totais.parados > 0 ? "danger" : "neutral"}
             />
           </div>
@@ -503,7 +503,7 @@ export default function IndicadoresPage() {
             <KpiCard
               label="Parque em operação"
               value={fmtRazao(painel.confiabilidade.parqueEmOperacao)}
-              hint="Snapshot de situação — não é uptime"
+              hint="Situação atual do parque (retrato do momento)"
             />
           </div>
           <p style={nota}>
@@ -660,7 +660,7 @@ export default function IndicadoresPage() {
       {sel && hist && (
         <Panel title={`${sel.nome} — histórico 6 meses`}>
           {hist.length === 0 ? (
-            <Empty text="Sem snapshot no período (valor nulo não é gravado como 100%)." />
+            <Empty text="Sem registro no período (valor ausente não é apresentado como 100%)." />
           ) : (
             <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 160, marginBottom: 8 }}>
               {hist.map((h) => {
