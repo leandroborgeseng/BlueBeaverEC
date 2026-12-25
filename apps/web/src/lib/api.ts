@@ -1,3 +1,5 @@
+import { erroDeApi, mensagemAmigavel, logErroTecnico } from "@/lib/erros-http";
+
 /**
  * Vazio = same-origin via proxy Next (`/api/*` → API_INTERNAL_URL).
  * Em dev local pode apontar direto: NEXT_PUBLIC_API_URL=http://localhost:3001
@@ -33,11 +35,8 @@ function apiUrl(path: string) {
 }
 
 function networkError(err: unknown): Error {
-  const msg = err instanceof Error ? err.message : "Erro de rede";
-  const target = API_URL || "(same-origin /api)";
-  return new Error(
-    `Não foi possível alcançar a API em ${target}. ${msg}. Verifique se a API está no ar e se API_INTERNAL_URL (web) ou NEXT_PUBLIC_API_URL estão corretos.`,
-  );
+  logErroTecnico("rede", err);
+  return new Error(mensagemAmigavel(err, 500));
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -61,14 +60,17 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     const raw = body.message;
-    const message = Array.isArray(raw) ? raw.join(" · ") : raw;
-    const err = new Error(typeof message === "string" && message.trim() ? message : `Erro ${res.status}`);
-    Object.assign(err, { body, status: res.status });
+    const friendly = mensagemAmigavel(raw, res.status);
+    logErroTecnico("api", { path, status: res.status, body }, res.status);
+    const err = new Error(friendly);
+    Object.assign(err, { body, status: res.status, raw });
     throw err;
   }
 
   return res.json() as Promise<T>;
 }
+
+export { erroDeApi, mensagemAmigavel };
 
 async function fetchBinary(path: string, init?: RequestInit): Promise<{ blob: Blob; filename?: string }> {
   const token = getToken();
@@ -89,7 +91,9 @@ async function fetchBinary(path: string, init?: RequestInit): Promise<{ blob: Bl
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error((body as { message?: string }).message ?? `Erro ${res.status}`);
+    const raw = (body as { message?: string }).message;
+    logErroTecnico("api-bin", { path, status: res.status, body }, res.status);
+    throw new Error(mensagemAmigavel(raw, res.status));
   }
   const blob = await res.blob();
   const cd = res.headers.get("Content-Disposition") ?? "";

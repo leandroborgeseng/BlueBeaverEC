@@ -1,8 +1,10 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, setToken } from "@/lib/api";
+import { mensagemAmigavel, logErroTecnico } from "@/lib/erros-http";
+import { focarPrimeiroInvalido, validarEmail, validarSenha, type CampoErro } from "@/lib/form-validacao";
 import { destinoAposSessao, type SessionMe } from "@/lib/session";
 
 export default function LoginPage() {
@@ -10,13 +12,29 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
+  const [erroEmail, setErroEmail] = useState<string | null>(null);
+  const [erroSenha, setErroSenha] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const senhaRef = useRef<HTMLInputElement>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     e.stopPropagation();
-    setLoading(true);
     setErro(null);
+    const campos: CampoErro[] = [];
+    const eEmail = validarEmail(email);
+    const eSenha = validarSenha(senha);
+    setErroEmail(eEmail);
+    setErroSenha(eSenha);
+    if (eEmail) campos.push({ id: "login-email", mensagem: eEmail });
+    if (eSenha) campos.push({ id: "login-senha", mensagem: eSenha });
+    if (campos.length) {
+      focarPrimeiroInvalido(campos);
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -29,17 +47,18 @@ export default function LoginPage() {
         throw new Error("Login deve ser POST /api/auth/login (redirecionamento inesperado).");
       }
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.message ?? `Falha no login (${res.status})`);
+      if (!res.ok) {
+        logErroTecnico("login", body, res.status);
+        throw Object.assign(new Error(mensagemAmigavel(body.message, res.status)), { status: res.status });
+      }
       setToken(body.accessToken);
       const me = await api<SessionMe>("/session/me", { method: "GET", cache: "no-store" });
       router.push(destinoAposSessao(me.perfil));
     } catch (err) {
+      const status = err && typeof err === "object" && "status" in err ? Number((err as { status: number }).status) : undefined;
       const msg = err instanceof Error ? err.message : "Erro";
-      setErro(
-        /load failed|failed to fetch|networkerror/i.test(msg)
-          ? "Sem conexão com a API. Confira se a API (@nexo/api) está online e se o web tem API_INTERNAL_URL."
-          : msg,
-      );
+      setErro(mensagemAmigavel(msg, status));
+      emailRef.current?.focus();
     } finally {
       setLoading(false);
     }
@@ -60,6 +79,7 @@ export default function LoginPage() {
       <form
         method="post"
         action="/login"
+        noValidate
         onSubmit={onSubmit}
         style={{
           width: 400,
@@ -82,31 +102,57 @@ export default function LoginPage() {
 
         <div style={label}>USUÁRIO</div>
         <input
+          ref={emailRef}
+          id="login-email"
           style={input}
           type="email"
           name="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErroEmail(null);
+          }}
           autoComplete="username"
           placeholder="E-mail"
+          aria-invalid={erroEmail ? "true" : undefined}
+          aria-describedby={erroEmail ? "err-login-email" : undefined}
         />
+        {erroEmail && (
+          <div id="err-login-email" role="alert" style={fieldErr}>
+            {erroEmail}
+          </div>
+        )}
 
         <div style={{ ...label, marginTop: 14 }}>SENHA</div>
         <input
+          ref={senhaRef}
+          id="login-senha"
           style={input}
           type="password"
           name="senha"
           value={senha}
-          onChange={(e) => setSenha(e.target.value)}
+          onChange={(e) => {
+            setSenha(e.target.value);
+            setErroSenha(null);
+          }}
           autoComplete="current-password"
+          aria-invalid={erroSenha ? "true" : undefined}
+          aria-describedby={erroSenha ? "err-login-senha" : undefined}
         />
+        {erroSenha && (
+          <div id="err-login-senha" role="alert" style={fieldErr}>
+            {erroSenha}
+          </div>
+        )}
 
         <div style={{ textAlign: "right", marginBottom: 8, marginTop: 8 }}>
           <span style={{ fontSize: 13, color: "oklch(0.55 0.16 255)" }}>Esqueci minha senha</span>
         </div>
 
         {erro && (
-          <div style={{ marginTop: 8, color: "oklch(0.45 0.15 25)", fontSize: 13 }}>{erro}</div>
+          <div role="alert" style={{ marginTop: 8, color: "oklch(0.45 0.15 25)", fontSize: 13 }}>
+            {erro}
+          </div>
         )}
 
         <button
@@ -157,4 +203,10 @@ const input: React.CSSProperties = {
   padding: "11px 14px",
   fontSize: 14,
   color: "oklch(0.3 0.02 250)",
+};
+
+const fieldErr: React.CSSProperties = {
+  marginTop: 4,
+  fontSize: 12,
+  color: "oklch(0.45 0.15 25)",
 };

@@ -131,7 +131,7 @@ export default function NovaOsPage() {
         <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--bb-text-muted)" }}>
           Duplicidade não bloqueia · peça reserva estoque até fechar/cancelar
         </p>
-        <form ref={formRef} onSubmit={(e) => void onSubmit(e)} className="bb-form-grid">
+        <form ref={formRef} noValidate onSubmit={(e) => void onSubmit(e)} className="bb-form-grid">
           <div className="bb-field-stack bb-span-6">
             <FieldLabel required>TAG do equipamento</FieldLabel>
             <EquipLookup
