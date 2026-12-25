@@ -7,6 +7,7 @@ import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbOsLink, BbTagLink } from "@/components/ws/BbEntityLink";
 import { PageHeader } from "@/components/ui/aion-ui";
 
 const MSG_D9 = "Quem executou ou finalizou o laudo não pode aprová-lo.";
@@ -228,18 +229,20 @@ export default function FilaAnaliseScreen() {
             )}
             {itens.map((item) => (
               <tr key={item.id} style={{ background: item.id === selId ? "var(--bb-row-hover)" : undefined }}>
-                <td>{item.osNumero ?? "—"}</td>
-                <td>
-                  <button type="button" className="bb-btn" onClick={() => setSelId(item.id)} aria-pressed={item.id === selId}>
-                    {item.numero}
-                  </button>
+                <td style={{ whiteSpace: "nowrap" }}>
+                  {item.osNumero != null ? <BbOsLink codigo={item.osNumero} /> : "—"}
+                </td>
+                <td style={{ whiteSpace: "nowrap" }}>
+                  <BbOsLink codigo={item.numero} onClick={() => setSelId(item.id)} />
                 </td>
                 <td>{item.tipo}</td>
                 <td>{item.procedimentoNome || "—"}</td>
-                <td>{item.equipamentoTag}</td>
+                <td style={{ whiteSpace: "nowrap" }}>
+                  {item.equipamentoTag ? <BbTagLink tag={item.equipamentoTag} /> : "—"}
+                </td>
                 <td>{item.equipamentoNome}</td>
                 <td>{item.tecnicoNome || item.finalizadoPorNome || "—"}</td>
-                <td>{quando(item.enviadoAnaliseEm)}</td>
+                <td style={{ whiteSpace: "nowrap" }}>{quando(item.enviadoAnaliseEm)}</td>
                 <td>
                   <span style={{ color: item.resultado === "REPROVADO" ? "var(--bb-danger-text)" : "var(--bb-success-text)" }}>
                     ● {item.resultado ?? "—"}

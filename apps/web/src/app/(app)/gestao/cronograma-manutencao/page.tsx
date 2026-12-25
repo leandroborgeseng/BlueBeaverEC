@@ -372,8 +372,8 @@ export default function CronogramaManutencaoPage() {
           ) : (
             (agenda?.itens ?? []).slice(0, 300).map((e) => (
               <tr key={e.id}>
-                <td style={td}>{e.dataPrevista}</td>
-                <td style={td}>
+                <td style={{ ...td, whiteSpace: "nowrap" }}>{e.dataPrevista}</td>
+                <td style={{ ...td, whiteSpace: "nowrap" }}>
                   {e.dataPrevistaOriginal}
                   {e.atrasoDias > 0 && (
                     <div>
@@ -387,7 +387,7 @@ export default function CronogramaManutencaoPage() {
                     <div style={{ fontSize: 12 }}>{e.fornecedor ?? "Externo"}</div>
                   )}
                 </td>
-                <td style={td}>
+                <td style={{ ...td, whiteSpace: "nowrap" }}>
                   {e.tag}
                   {e.geridoPeloPlano && (
                     <div>
@@ -411,7 +411,7 @@ export default function CronogramaManutencaoPage() {
                     <div style={{ fontSize: 12 }}>executado ≠ aprovado</div>
                   )}
                 </td>
-                <td style={td}>
+                <td style={{ ...td, whiteSpace: "nowrap" }}>
                   {e.os ? e.os.codigo : e.osGeracaoStatus === "FALHA" ? e.osGeracaoErro : "—"}
                 </td>
                 <td style={td}>

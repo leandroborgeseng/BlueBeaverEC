@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { api, downloadApi } from "@/lib/api";
+import { formatarMesCurto } from "@aion/shared";
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
@@ -76,7 +77,7 @@ function Tela() {
               <tr>
                 <th style={th}>Plano</th>
                 <th style={th}>Periodicidade</th>
-                {(dados?.meses ?? []).map((m) => <th key={m} style={th}>{m}</th>)}
+                {(dados?.meses ?? []).map((m) => <th key={m} style={{ ...th, whiteSpace: "nowrap" }}>{formatarMesCurto(m)}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -84,9 +85,9 @@ function Tela() {
               {(dados?.linhas ?? []).map((l) => (
                 <tr key={l.id}>
                   <td style={td}><a href={`/gestao/planos-manutencao/${l.id}`}>{l.codigo} {l.descricao}</a></td>
-                  <td style={td}>{l.periodicidade}</td>
+                  <td style={{ ...td, whiteSpace: "nowrap" }}>{l.periodicidade}</td>
                   {l.celulas.map((c) => (
-                    <td key={c.mes} style={{ ...td, cursor: "pointer" }} onClick={() => setDrill(c)}>{c.total}</td>
+                    <td key={c.mes} style={{ ...td, cursor: "pointer", whiteSpace: "nowrap" }} onClick={() => setDrill(c)}>{c.total}</td>
                   ))}
                 </tr>
               ))}
@@ -149,9 +150,9 @@ function Tela() {
                 <tr key={c.id}>
                   <td style={td}>{agrupar === "setor" ? c.setor : agrupar === "equipamento" ? c.equipamento : c.data}</td>
                   <td style={td}><a href={c.href}>{c.plano}</a></td>
-                  <td style={td}>{c.tag}</td>
+                  <td style={{ ...td, whiteSpace: "nowrap" }}>{c.tag}</td>
                   <td style={td}><Badge tone={c.situacao === "Atrasada" ? "danger" : c.situacao === "Realizada" ? "ok" : "info"}>{c.situacao}</Badge></td>
-                  <td style={td}>{c.os?.codigo ?? "—"}</td>
+                  <td style={{ ...td, whiteSpace: "nowrap" }}>{c.os?.codigo ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

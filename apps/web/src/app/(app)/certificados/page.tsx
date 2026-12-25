@@ -261,12 +261,12 @@ export default function CertificadosPage() {
                 {c.situacao ? <StatusPill value={c.situacao} /> : "—"}
               </td>
               <td style={td}>{c.tipo}</td>
-              <td style={td}>
+              <td style={{ ...td, whiteSpace: "nowrap" }}>
                 {c.equipamento.tag}
-                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{c.equipamento.nome}</div>
+                <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", whiteSpace: "normal" }}>{c.equipamento.nome}</div>
               </td>
               <td style={td}>{c.equipamento.setor.nome}</td>
-              <td style={td}>{c.validadeAte ? new Date(c.validadeAte).toLocaleDateString("pt-BR") : "—"}</td>
+              <td style={{ ...td, whiteSpace: "nowrap" }}>{c.validadeAte ? new Date(c.validadeAte).toLocaleDateString("pt-BR") : "—"}</td>
               <td style={td}>
                 <StatusPill value={c.statusCertificado} />
               </td>

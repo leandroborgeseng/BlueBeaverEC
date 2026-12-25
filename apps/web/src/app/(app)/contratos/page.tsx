@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { formatarVigenciaContrato } from "@aion/shared";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
@@ -446,13 +447,27 @@ export default function ContratosPage() {
                 <td style={td}>{c.fornecedor.nome}</td>
                 <td style={td}>
                   <StatusPill value={c.situacaoCalculada} />
-                  {c.alertaSeveridade && (
-                    <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: sevColor(c.alertaSeveridade) }}>
-                      alerta {c.alertaSeveridade}d
-                    </div>
-                  )}
+                  {(() => {
+                    const fim = new Date(c.vigenciaFim);
+                    const hoje = new Date();
+                    const dias = Math.ceil((fim.getTime() - hoje.setHours(0, 0, 0, 0)) / 86_400_000);
+                    const texto = formatarVigenciaContrato(dias);
+                    if (!texto) return null;
+                    return (
+                      <div
+                        style={{
+                          marginTop: 4,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: dias < 0 ? "oklch(0.5 0.17 25)" : "oklch(0.45 0.02 250)",
+                        }}
+                      >
+                        {texto}
+                      </div>
+                    );
+                  })()}
                 </td>
-                <td style={td}>{new Date(c.vigenciaFim).toLocaleDateString("pt-BR")}</td>
+                <td style={{ ...td, whiteSpace: "nowrap" }}>{new Date(c.vigenciaFim).toLocaleDateString("pt-BR")}</td>
                 <td style={td}>
                   {Number(c.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>
@@ -660,9 +675,3 @@ export default function ContratosPage() {
   );
 }
 
-function sevColor(s: string | null) {
-  if (s === "VENCIDO" || s === "30") return "oklch(0.5 0.17 25)";
-  if (s === "60") return "oklch(0.55 0.14 85)";
-  if (s === "90") return "oklch(0.55 0.14 255)";
-  return "oklch(0.45 0.13 150)";
-}

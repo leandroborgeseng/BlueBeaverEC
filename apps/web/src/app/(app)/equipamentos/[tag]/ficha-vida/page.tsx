@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { pluralizar } from "@aion/shared";
 import { api } from "@/lib/api";
 import {
   Empty,
@@ -68,7 +69,7 @@ export default function FichaVidaPage() {
         <KpiCard
           label="Custo OS"
           value={ficha.custos.totalOS.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-          hint={`${ficha.custos.nOS} ordens`}
+          hint={pluralizar(ficha.custos.nOS, "ordem", "ordens")}
           tone="success"
         />
       </div>

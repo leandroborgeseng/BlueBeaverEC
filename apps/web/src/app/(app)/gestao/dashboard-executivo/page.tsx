@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { formatarPercentual } from "@aion/shared";
 import { api } from "@/lib/api";
 import { TelaWs } from "@/components/ws/tela";
 import {
@@ -55,18 +56,18 @@ export default function DashboardExecutivoPage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
         <KpiCard
           label="Maturidade"
-          value={d?.indiceMaturidadePct != null ? `${d.indiceMaturidadePct}%` : "—"}
+          value={d?.indiceMaturidadePct != null ? formatarPercentual(d.indiceMaturidadePct) : "—"}
           hint={d?.nivelMaturidade != null ? `Nível ${d.nivelMaturidade}` : undefined}
           tone="info"
         />
         <KpiCard
           label="Conformidade"
-          value={d?.indiceConformidadePct != null ? `${d.indiceConformidadePct}%` : "—"}
+          value={d?.indiceConformidadePct != null ? formatarPercentual(d.indiceConformidadePct) : "—"}
           tone="success"
         />
         <KpiCard
           label="Parque em operação"
-          value={d?.parqueEmOperacaoPct != null ? `${d.parqueEmOperacaoPct}%` : "dados insuficientes"}
+          value={d?.parqueEmOperacaoPct != null ? formatarPercentual(d.parqueEmOperacaoPct) : "dados insuficientes"}
           hint={
             d?.equipamentosParados != null
               ? `${d.equipamentosParados} parado(s) agora · snapshot, não é uptime`

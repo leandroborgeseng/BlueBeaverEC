@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { pluralizar } from "@aion/shared";
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import { useWindowStore } from "@/store/windows";
@@ -19,7 +20,6 @@ import {
   ToolBtn,
   WinScreen,
   ZebraTable,
-  padCount,
   td,
   winFld,
   zebraRow,
@@ -427,7 +427,7 @@ export function CadastrosScreen({
             </>
           )
         }
-        footer={<span style={{ marginLeft: "auto" }}>Exibindo {padCount(lista.length)} registros</span>}
+        footer={<span style={{ marginLeft: "auto" }}>Exibindo {pluralizar(lista.length, "registro")}</span>}
       >
         {msg && !/erro|fail/i.test(msg) && (
           <div style={{ padding: "8px 12px", fontSize: 12, color: "#2a7a2a", fontWeight: 600 }}>{msg}</div>

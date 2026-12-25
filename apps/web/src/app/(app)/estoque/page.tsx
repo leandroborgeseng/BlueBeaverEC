@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { formatarMoeda } from "@aion/shared";
 import { api, downloadApi } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { TelaWs } from "@/components/ws/tela";
@@ -638,7 +639,7 @@ export default function EstoquePage() {
                     <td style={td}>{m.osNumero ?? "—"}</td>
                     <td style={td}>{m.autorNome ?? "—"}</td>
                     <td style={td}>{m.documento ?? "—"}</td>
-                    {verValores && <td style={td}>{m.custoUnitario ?? "—"}</td>}
+                    {verValores && <td style={td}>{m.custoUnitario == null ? "—" : formatarMoeda(m.custoUnitario)}</td>}
                     <td style={td}>{m.motivo ?? "—"}</td>
                   </tr>
                 ))
@@ -679,9 +680,9 @@ export default function EstoquePage() {
           </FilterBar>
           {custos?.verValores && custos.totais.realizado != null && (
             <div style={{ display: "flex", gap: 16, marginBottom: 12, fontSize: 13 }}>
-              <strong>Realizado R$ {custos.totais.realizado}</strong>
-              <span>Estimado R$ {custos.totais.estimado}</span>
-              <span>Aprovado R$ {custos.totais.aprovado}</span>
+              <strong>Realizado {formatarMoeda(custos.totais.realizado)}</strong>
+              <span>Estimado {formatarMoeda(custos.totais.estimado)}</span>
+              <span>Aprovado {formatarMoeda(custos.totais.aprovado)}</span>
             </div>
           )}
           {!custos?.verValores && (

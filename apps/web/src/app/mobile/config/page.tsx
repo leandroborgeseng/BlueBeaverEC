@@ -9,17 +9,28 @@ import { MobileFrame } from "@/components/mobile/MobileFrame";
 import { PageTitle, cardStyle } from "@/components/mobile/ui";
 
 function Toggle({
+  id,
+  labelledBy,
+  label,
   on,
   onChange,
 }: {
+  id: string;
+  labelledBy: string;
+  label: string;
   on: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const estado = on ? "ligado" : "desligado";
   return (
     <button
+      id={id}
       type="button"
       role="switch"
       aria-checked={on}
+      aria-labelledby={labelledBy}
+      aria-label={`${label}, ${estado}`}
+      title={`${label}, ${estado}`}
       onClick={() => onChange(!on)}
       style={{
         width: 48,
@@ -47,10 +58,12 @@ function Toggle({
 }
 
 function Row({
+  labelId,
   label,
   hint,
   trailing,
 }: {
+  labelId: string;
   label: string;
   hint?: string;
   trailing: ReactNode;
@@ -66,7 +79,9 @@ function Row({
       }}
     >
       <div>
-        <div style={{ fontWeight: 750 }}>{label}</div>
+        <div id={labelId} style={{ fontWeight: 750 }}>
+          {label}
+        </div>
         {hint && <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 3 }}>{hint}</div>}
       </div>
       {trailing}
@@ -94,21 +109,41 @@ export default function MobileConfigPage() {
 
       <div style={{ display: "grid", gap: 8 }}>
         <Row
+          labelId="cfg-offline-label"
           label="Modo offline"
           hint="Usa o que já está no aparelho e não envia a fila"
-          trailing={<Toggle on={offlineMode} onChange={setOfflineMode} />}
+          trailing={
+            <Toggle
+              id="cfg-offline"
+              labelledBy="cfg-offline-label"
+              label="Modo offline"
+              on={offlineMode}
+              onChange={setOfflineMode}
+            />
+          }
         />
         <Row
+          labelId="cfg-autosync-label"
           label="Sincronização automática"
           hint="Envia a fila quando a rede voltar"
-          trailing={<Toggle on={autoSync} onChange={setAutoSync} />}
+          trailing={
+            <Toggle
+              id="cfg-autosync"
+              labelledBy="cfg-autosync-label"
+              label="Sincronização automática"
+              on={autoSync}
+              onChange={setAutoSync}
+            />
+          }
         />
         <Row
+          labelId="cfg-tipo-label"
           label="Tipo de código"
           hint="QR e código de barras"
           trailing={<span style={{ fontWeight: 700, fontSize: 13 }}>Ambos</span>}
         />
         <Row
+          labelId="cfg-pull-label"
           label="Último download"
           trailing={
             <span style={{ fontSize: 12, fontWeight: 650, color: "oklch(0.45 0.02 250)", textAlign: "right" }}>
