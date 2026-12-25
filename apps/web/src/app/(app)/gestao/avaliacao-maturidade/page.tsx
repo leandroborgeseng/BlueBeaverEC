@@ -1,15 +1,15 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { TelaWs } from "@/components/ws/tela";
 import {
-  Btn,
   FieldLabel,
   PageHeader,
   Surface,
   fieldStyle,
 } from "@/components/ui/aion-ui";
+import { BbDialog } from "@/components/ws/BbDialog";
 
 interface Dom {
   id: string;
@@ -23,6 +23,9 @@ export default function MaturidadePage() {
   const [dominios, setDominios] = useState<Dom[]>([]);
   const [sel, setSel] = useState<Dom | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [erroDlg, setErroDlg] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   async function load() {
     setDominios(await api<Dom[]>("/estrategico/maturidade/dominios"));
@@ -32,24 +35,32 @@ export default function MaturidadePage() {
     void load().catch((e) => setMsg(e.message));
   }, []);
 
-  async function salvar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!sel) return;
-    const fd = new FormData(e.currentTarget);
-    await api(`/estrategico/maturidade/dominios/${sel.id}`, {
-      method: "PUT",
-      body: JSON.stringify({
-        nivel: Number(fd.get("nivel")),
-        planoAcao: String(fd.get("planoAcao") || "") || undefined,
-        gaps: String(fd.get("gaps") || "")
-          .split("\n")
-          .filter(Boolean)
-          .map((g) => ({ label: g, atendido: false })),
-      }),
-    });
-    setMsg("Avaliação salva — índice recalculado automaticamente");
-    setSel(null);
-    await load();
+  async function salvar() {
+    if (!sel || !formRef.current) return;
+    if (!formRef.current.reportValidity()) return;
+    const fd = new FormData(formRef.current);
+    setBusy(true);
+    setErroDlg(null);
+    try {
+      await api(`/estrategico/maturidade/dominios/${sel.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          nivel: Number(fd.get("nivel")),
+          planoAcao: String(fd.get("planoAcao") || "") || undefined,
+          gaps: String(fd.get("gaps") || "")
+            .split("\n")
+            .filter(Boolean)
+            .map((g) => ({ label: g, atendido: false })),
+        }),
+      });
+      setMsg("Avaliação salva — índice recalculado automaticamente");
+      setSel(null);
+      await load();
+    } catch (e) {
+      setErroDlg(e instanceof Error ? e.message : "Erro ao salvar");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -63,7 +74,10 @@ export default function MaturidadePage() {
           <button
             key={d.id}
             type="button"
-            onClick={() => setSel(d)}
+            onClick={() => {
+              setErroDlg(null);
+              setSel(d);
+            }}
             style={{ textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer" }}
           >
             <Surface>
@@ -76,43 +90,45 @@ export default function MaturidadePage() {
         ))}
       </div>
 
-      {sel && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,.35)",
-            display: "grid",
-            placeItems: "center",
-            zIndex: 50,
-          }}
-          onClick={() => setSel(null)}
-        >
-          <div onClick={(e) => e.stopPropagation()}>
-          <Surface style={{ width: 420 }}>
-            <form onSubmit={(e) => void salvar(e)} style={{ display: "grid", gap: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 16 }}>{sel.nome}</h2>
-              <div>
-                <FieldLabel>Nível (1–5)</FieldLabel>
-                <input name="nivel" type="number" min={1} max={5} defaultValue={sel.avaliacao?.nivel ?? 3} required style={fieldStyle} />
-              </div>
-              <div>
-                <FieldLabel>Gaps (um por linha)</FieldLabel>
-                <textarea name="gaps" rows={3} style={fieldStyle} placeholder="Lacuna 1&#10;Lacuna 2" />
-              </div>
-              <div>
-                <FieldLabel>Plano de ação</FieldLabel>
-                <textarea name="planoAcao" rows={2} defaultValue={sel.avaliacao?.planoAcao ?? ""} style={fieldStyle} />
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <Btn type="submit">Salvar</Btn>
-                <Btn variant="ghost" onClick={() => setSel(null)}>Cancelar</Btn>
-              </div>
-            </form>
-          </Surface>
-          </div>
-        </div>
-      )}
+      <BbDialog
+        open={Boolean(sel)}
+        title={sel?.nome ?? "Avaliação"}
+        onClose={() => setSel(null)}
+        confirmLabel="Salvar"
+        onConfirm={() => void salvar()}
+        busy={busy}
+        erro={erroDlg}
+      >
+        {sel && (
+          <form ref={formRef} onSubmit={(e) => e.preventDefault()} style={{ display: "grid", gap: 10 }}>
+            <div>
+              <FieldLabel>Nível (1–5)</FieldLabel>
+              <input
+                name="nivel"
+                type="number"
+                min={1}
+                max={5}
+                defaultValue={sel.avaliacao?.nivel ?? 3}
+                required
+                style={fieldStyle}
+              />
+            </div>
+            <div>
+              <FieldLabel>Gaps (um por linha)</FieldLabel>
+              <textarea name="gaps" rows={3} style={fieldStyle} placeholder={"Lacuna 1\nLacuna 2"} />
+            </div>
+            <div>
+              <FieldLabel>Plano de ação</FieldLabel>
+              <textarea
+                name="planoAcao"
+                rows={2}
+                defaultValue={sel.avaliacao?.planoAcao ?? ""}
+                style={fieldStyle}
+              />
+            </div>
+          </form>
+        )}
+      </BbDialog>
     </div>
     </TelaWs>
   );

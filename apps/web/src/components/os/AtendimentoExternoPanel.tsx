@@ -311,7 +311,7 @@ export function AtendimentoExternoPanel({ numero }: { numero: number }) {
                       />
                       <BbDate value={dataExt}
                         onChange={(iso) => setDataExt(iso)}
-                        style={fieldStyle} />
+                        style={{ width: "100%" }} />
                     </>
                   )}
                   <div style={{ display: "flex", gap: 8 }}>
@@ -375,7 +375,7 @@ export function AtendimentoExternoPanel({ numero }: { numero: number }) {
                     placeholder="Acessórios"
                     style={fieldStyle}
                   />
-                  <BbDate value={previsao} onChange={(iso) => setPrevisao(iso)} style={fieldStyle} />
+                  <BbDate value={previsao} onChange={(iso) => setPrevisao(iso)} style={{ width: "100%" }} />
                   <Btn
                     size="sm"
                     disabled={busy}
@@ -401,7 +401,7 @@ export function AtendimentoExternoPanel({ numero }: { numero: number }) {
               {(a.status === "ENVIADO" || a.status === "AGUARDANDO_RETORNO") && (
                 <div style={{ display: "grid", gap: 6 }}>
                   <FieldLabel>Previsão / retorno</FieldLabel>
-                  <BbDate value={previsao} onChange={(iso) => setPrevisao(iso)} style={fieldStyle} />
+                  <BbDate value={previsao} onChange={(iso) => setPrevisao(iso)} style={{ width: "100%" }} />
                   <Btn
                     size="sm"
                     variant="secondary"

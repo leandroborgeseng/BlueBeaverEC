@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useWorkspaceStore } from "@/store/windows";
 import { tabKey } from "@/components/ws/route-meta";
@@ -21,6 +21,7 @@ export function TabBar() {
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [canScroll, setCanScroll] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tabBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const wide = area.width >= 1280;
 
   const pathname = usePathname() || "";
@@ -61,7 +62,7 @@ export function TabBar() {
       });
       setHiddenIds(fora);
       setCanScroll(el.scrollWidth > el.clientWidth + 1);
-      const ativa = el.querySelector<HTMLElement>(".bb-tab.is-on");
+      const ativa = el.querySelector<HTMLElement>(".bb-tab-item.is-on .bb-tab");
       if (ativa) {
         const r = ativa.getBoundingClientRect();
         if (r.left < box.left || r.right > box.right) {
@@ -95,6 +96,72 @@ export function TabBar() {
     visible.slice(idx + 1).forEach((t) => closeTab(t.id));
   }
 
+  function focarAba(id: string) {
+    const btn = tabBtnRefs.current.get(id);
+    btn?.focus();
+  }
+
+  /** Fecha aba; se era a ativa, navega (router.push) para a vizinha e preserva o foco. */
+  function fecharAbaComNavegacao(fechandoId: string) {
+    const idx = shown.findIndex((t) => t.id === fechandoId);
+    if (idx < 0) return;
+    const fechando = shown[idx];
+    const vizinho = shown[idx + 1] ?? shown[idx - 1] ?? null;
+    const eraAtiva = chosen ? fechando.key === chosen.key : fechando.id === activeTabId;
+    requestCloseTab(fechando.id);
+    window.setTimeout(() => {
+      const st = useWorkspaceStore.getState();
+      const ainda = st.tabs.find((t) => t.id === fechando.id);
+      if (ainda?.askClose) return; // aguarda confirmação de dirty
+      if (ainda) return;
+      if (vizinho && eraAtiva) {
+        activate(vizinho.id, vizinho.href);
+        focarAba(vizinho.id);
+      } else if (vizinho) {
+        focarAba(vizinho.id);
+      } else {
+        const fallback =
+          scrollRef.current?.closest(".bb-tabs")?.querySelector<HTMLElement>(
+            'button.bb-icon-btn, button.bb-tabs-nav, [tabindex]:not([tabindex="-1"])',
+          ) ?? null;
+        fallback?.focus();
+      }
+    }, 0);
+  }
+
+  function onTabListKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (!shown.length) return;
+    const ids = shown.map((t) => t.id);
+    const ativoId = chosen?.id ?? activeTabId ?? ids[0];
+    const idx = Math.max(0, ids.indexOf(ativoId));
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      const next = shown[(idx + 1) % shown.length];
+      activate(next.id, next.href);
+      focarAba(next.id);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      const next = shown[(idx - 1 + shown.length) % shown.length];
+      activate(next.id, next.href);
+      focarAba(next.id);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      const next = shown[0];
+      activate(next.id, next.href);
+      focarAba(next.id);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const next = shown[shown.length - 1];
+      activate(next.id, next.href);
+      focarAba(next.id);
+    } else if (e.key === "Delete") {
+      e.preventDefault();
+      const fechando = shown[idx];
+      if (!fechando) return;
+      fecharAbaComNavegacao(fechando.id);
+    }
+  }
+
   return (
     <div className="bb-tabs" data-bb-region="abas" tabIndex={-1}>
       {canScroll && (
@@ -103,46 +170,57 @@ export function TabBar() {
         </button>
       )}
       <div className="bb-tabs-track">
-        <div ref={scrollRef} className="bb-tabs-scroll" role="tablist" aria-label="Abas abertas">
+        <div
+          ref={scrollRef}
+          className="bb-tabs-scroll"
+          role="tablist"
+          aria-label="Abas abertas"
+          onKeyDown={onTabListKeyDown}
+        >
           {shown.map((tab) => {
             const on = chosen ? tab.key === chosen.key : tab.id === activeTabId;
             return (
+              /* N21: role="tab" e botão fechar são irmãos — nunca aninhados. */
               <div
                 key={tab.key}
                 data-tab-id={tab.id}
-                className={`bb-tab${on ? " is-on" : ""}`}
-                role="tab"
-                tabIndex={on ? 0 : -1}
-                aria-selected={on}
-                id={`ws-tab-${tab.id}`}
-                title={tab.title}
-                onClick={() => activate(tab.id, tab.href)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    activate(tab.id, tab.href);
-                  }
-                }}
-                onAuxClick={(e) => {
-                  if (e.button === 1) {
-                    e.preventDefault();
-                    requestCloseTab(tab.id);
-                  }
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setMenu({ id: tab.id, x: e.clientX, y: e.clientY });
-                }}
+                className={`bb-tab-item${on ? " is-on" : ""}`}
               >
-                <span className="bb-tab-title">{tab.title}</span>
-                {tab.dirty && <span className="bb-dirty" title="não salvo" aria-label="não salvo" />}
+                <button
+                  type="button"
+                  className="bb-tab"
+                  role="tab"
+                  tabIndex={on ? 0 : -1}
+                  aria-selected={on}
+                  id={`ws-tab-${tab.id}`}
+                  title={tab.title}
+                  ref={(el) => {
+                    if (el) tabBtnRefs.current.set(tab.id, el);
+                    else tabBtnRefs.current.delete(tab.id);
+                  }}
+                  onClick={() => activate(tab.id, tab.href)}
+                  onAuxClick={(e) => {
+                    if (e.button === 1) {
+                      e.preventDefault();
+                      requestCloseTab(tab.id);
+                    }
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setMenu({ id: tab.id, x: e.clientX, y: e.clientY });
+                  }}
+                >
+                  <span className="bb-tab-title">{tab.title}</span>
+                  {tab.dirty && <span className="bb-dirty" title="não salvo" aria-label="não salvo" />}
+                </button>
                 <button
                   type="button"
                   className="bb-tab-x"
                   aria-label={`Fechar ${tab.title}`}
+                  tabIndex={-1}
                   onClick={(e) => {
                     e.stopPropagation();
-                    requestCloseTab(tab.id);
+                    fecharAbaComNavegacao(tab.id);
                   }}
                 >
                   ×

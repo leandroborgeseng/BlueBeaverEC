@@ -14,20 +14,18 @@ import { api, downloadApi } from "@/lib/api";
 import { PERMISSAO_NIVEL } from "@aion/shared";
 import { useCan } from "@/lib/session";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
-  FieldLabel,
-  FilterBar,
   KpiCard,
   PageHeader,
   Panel,
-  fieldStyle,
 } from "@/components/ui/aion-ui";
 import { QualidadeTabs, fmtData } from "./tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
+import { StatusPill } from "@/components/ws/StatusPill";
 
 type Resumo = {
   vigentes: number;
@@ -108,6 +106,17 @@ export default function QualidadePage() {
     setBusca(await api<Busca>(`/qualidade/busca?${params.toString()}`));
   }
 
+  async function limpar() {
+    setQ("");
+    setTipo("");
+    setSetorId("");
+    setEquipamentoId("");
+    setDe("");
+    setAte("");
+    setErro(null);
+    setBusca(await api<Busca>("/qualidade/busca"));
+  }
+
   async function exportar() {
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
@@ -170,14 +179,18 @@ export default function QualidadePage() {
 
       <Panel title="Busca por equipamento, período, setor ou tipo">
         <form onSubmit={(e) => void pesquisar(e)}>
-          <FilterBar>
-            <div style={{ flex: 1, minWidth: 180 }}>
-              <FieldLabel>Texto</FieldLabel>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Código, título, tema…" style={fieldStyle} />
-            </div>
-            <div>
-              <FieldLabel>Tipo</FieldLabel>
-              <select aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} style={fieldStyle}>
+          <BbFilterBar aria-label="Filtros de qualidade">
+            <BbFilterField label="Texto" htmlFor="ql-q" span={3}>
+              <input
+                id="ql-q"
+                className="bb-field"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Código, título, tema…"
+              />
+            </BbFilterField>
+            <BbFilterField label="Tipo" htmlFor="ql-tipo" span={2}>
+              <select id="ql-tipo" aria-label="Tipo" className="bb-field" value={tipo} onChange={(e) => setTipo(e.target.value)}>
                 <option value="">Todos</option>
                 <option value="DOCUMENTO">Documento</option>
                 <option value="TREINAMENTO">Treinamento</option>
@@ -190,10 +203,15 @@ export default function QualidadePage() {
                 <option value="RECOLHIMENTO">Recolhimento</option>
                 <option value="ACAO_DE_CAMPO">Ação de campo</option>
               </select>
-            </div>
-            <div>
-              <FieldLabel>Setor</FieldLabel>
-              <select aria-label="Setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} style={fieldStyle}>
+            </BbFilterField>
+            <BbFilterField label="Setor" htmlFor="ql-setor" span={2}>
+              <select
+                id="ql-setor"
+                aria-label="Setor"
+                className="bb-field"
+                value={setorId}
+                onChange={(e) => setSetorId(e.target.value)}
+              >
                 <option value="">Todos</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -201,10 +219,15 @@ export default function QualidadePage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <FieldLabel>Equipamento</FieldLabel>
-              <select aria-label="Equipamento" value={equipamentoId} onChange={(e) => setEquipamentoId(e.target.value)} style={fieldStyle}>
+            </BbFilterField>
+            <BbFilterField label="Equipamento" htmlFor="ql-eq" span={2}>
+              <select
+                id="ql-eq"
+                aria-label="Equipamento"
+                className="bb-field"
+                value={equipamentoId}
+                onChange={(e) => setEquipamentoId(e.target.value)}
+              >
                 <option value="">Todos</option>
                 {equips.map((eq) => (
                   <option key={eq.id} value={eq.id}>
@@ -212,17 +235,26 @@ export default function QualidadePage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <FieldLabel>De</FieldLabel>
-              <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
-            </div>
-            <div>
-              <FieldLabel>Até</FieldLabel>
-              <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
-            </div>
-            <Btn type="submit">Buscar</Btn>
-          </FilterBar>
+            </BbFilterField>
+            <BbFilterField label="De" htmlFor="ql-de" span={2}>
+              <BbDate id="ql-de" value={de} onChange={(iso) => setDe(iso)} />
+            </BbFilterField>
+            <BbFilterField label="Até" htmlFor="ql-ate" span={2}>
+              <BbDate id="ql-ate" value={ate} onChange={(iso) => setAte(iso)} />
+            </BbFilterField>
+            <BbFilterActions>
+              <button type="submit" className="bb-btn is-primary">
+                Filtrar
+              </button>
+              <button
+                type="button"
+                className="bb-btn"
+                onClick={() => void limpar().catch((err: Error) => setErro(err.message))}
+              >
+                Limpar
+              </button>
+            </BbFilterActions>
+          </BbFilterBar>
         </form>
       </Panel>
 
@@ -238,12 +270,12 @@ export default function QualidadePage() {
                 <div key={d.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "10px 0" }}>
                   <Link href="/qualidade/documentos">{d.codigo}</Link> · {d.titulo}
                   <div style={{ fontSize: 12, marginTop: 4 }}>
-                    <Badge tone={vig?.status ?? "RASCUNHO"}>
+                    <StatusPill value={vig?.status ?? d.versoes[0]?.status ?? "RASCUNHO"}>
                       {vig
                         ? `Vigente ${vig.versao}`
                         : LABEL_STATUS_DOCUMENTO[(d.versoes[0]?.status as keyof typeof LABEL_STATUS_DOCUMENTO) ?? "RASCUNHO"] ??
                           "Sem vigente"}
-                    </Badge>
+                    </StatusPill>
                   </div>
                 </div>
               );
@@ -267,10 +299,12 @@ export default function QualidadePage() {
               <div key={o.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "10px 0" }}>
                 <Link href="/qualidade/ocorrencias">{o.codigo}</Link> · {o.equipamento?.tag ?? "sem tag"}
                 <div style={{ fontSize: 12, marginTop: 4, display: "flex", gap: 6 }}>
-                  <Badge tone={o.tipo}>{LABEL_TIPO_OCORRENCIA[o.tipo as keyof typeof LABEL_TIPO_OCORRENCIA] ?? o.tipo}</Badge>
-                  <Badge tone={o.status}>
-                    {LABEL_STATUS_OCORRENCIA[o.status as keyof typeof LABEL_STATUS_OCORRENCIA] ?? o.status}
-                  </Badge>
+                  <StatusPill value={o.tipo}>
+                    {LABEL_TIPO_OCORRENCIA[o.tipo as keyof typeof LABEL_TIPO_OCORRENCIA] ?? o.tipo}
+                  </StatusPill>
+                  <StatusPill value={o.status}>
+                    {LABEL_STATUS_OCORRENCIA[o.status as keyof typeof LABEL_STATUS_OCORRENCIA] ?? undefined}
+                  </StatusPill>
                 </div>
               </div>
             ))}
@@ -281,7 +315,10 @@ export default function QualidadePage() {
               <div key={a.id} style={{ borderTop: "1px solid oklch(0.93 0.005 255)", padding: "10px 0" }}>
                 <Link href="/qualidade/alertas">{a.codigo}</Link> · {a.titulo}
                 <div style={{ fontSize: 12, marginTop: 4 }}>
-                  <Badge>{LABEL_TIPO_ALERTA[a.tipo as keyof typeof LABEL_TIPO_ALERTA] ?? a.tipo}</Badge> · {a.status}
+                  <StatusPill value={a.tipo}>
+                    {LABEL_TIPO_ALERTA[a.tipo as keyof typeof LABEL_TIPO_ALERTA] ?? a.tipo}
+                  </StatusPill>{" "}
+                  · <StatusPill value={a.status} />
                 </div>
               </div>
             ))}

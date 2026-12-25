@@ -4,28 +4,32 @@ import type { ReactNode } from "react";
 import { chipsFrom } from "@/store/workspace-logic.mjs";
 import { EstadoVazio } from "@/components/ui/aion-ui";
 
-/** Moldura de tela de menu: toolbar do workspace e o conteúdo que já existia. */
+import { BbPageHeader } from "@/components/ws/BbPageHeader";
+
+/** Moldura de tela de menu: cabeçalho único (N13) e conteúdo. */
 export function TelaWs({
   titulo,
   onAtualizar,
   acoes,
+  primary,
   children,
 }: {
   titulo: string;
   onAtualizar?: () => void;
+  /** Ações secundárias (legado: tudo à direita do título). */
   acoes?: ReactNode;
+  /** Única ação principal de criação. */
+  primary?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="bb-screen">
-      <div className="bb-toolbar" role="toolbar" aria-label={titulo}>
-        {acoes}
-        {onAtualizar ? (
-          <button type="button" className="bb-tbtn" title="Atualizar" onClick={onAtualizar}>
-            Atualizar
-          </button>
-        ) : null}
-      </div>
+      <BbPageHeader
+        title={titulo}
+        onRefresh={onAtualizar}
+        secondary={acoes}
+        primary={primary}
+      />
       {children}
     </div>
   );

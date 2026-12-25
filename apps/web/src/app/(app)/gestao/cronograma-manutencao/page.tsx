@@ -244,11 +244,11 @@ export default function CronogramaManutencaoPage() {
       <FilterBar>
         <div>
           <FieldLabel>De</FieldLabel>
-          <BbDate aria-label="Data inicial" value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
+          <BbDate aria-label="Data inicial" value={de} onChange={(iso) => setDe(iso)} style={{ width: "100%" }} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <BbDate aria-label="Data final" value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
+          <BbDate aria-label="Data final" value={ate} onChange={(iso) => setAte(iso)} style={{ width: "100%" }} />
         </div>
         <div>
           <FieldLabel>Tipo</FieldLabel>
@@ -316,7 +316,7 @@ export default function CronogramaManutencaoPage() {
         <Surface style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <strong>Calendário</strong>
-            <BbDate mode="month" aria-label="Mês do calendário" value={mesCal} onChange={(iso) => setMesCal(iso)} style={{ ...fieldStyle, width: 180 }} />
+            <BbDate mode="month" aria-label="Mês do calendário" value={mesCal} onChange={(iso) => setMesCal(iso)} style={{ width: 180 }} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, fontSize: 12 }}>
             {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
@@ -675,7 +675,7 @@ function PlanoForm({
         )}
         <div>
           <FieldLabel>Próxima data</FieldLabel>
-          <BbDate value={proximaData} onChange={(iso) => setProximaData(iso)} style={fieldStyle} />
+          <BbDate value={proximaData} onChange={(iso) => setProximaData(iso)} style={{ width: "100%" }} />
         </div>
         <div>
           <FieldLabel>Antecedência (dias)</FieldLabel>
@@ -772,7 +772,7 @@ function ReprogramarForm({
       <div style={{ display: "grid", gridTemplateColumns: "180px 1fr auto", gap: 10, alignItems: "end" }}>
         <div>
           <FieldLabel>Nova data</FieldLabel>
-          <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={fieldStyle} />
+          <BbDate value={novaData} onChange={(iso) => setNovaData(iso)} style={{ width: "100%" }} />
         </div>
         <div>
           <FieldLabel>Motivo</FieldLabel>

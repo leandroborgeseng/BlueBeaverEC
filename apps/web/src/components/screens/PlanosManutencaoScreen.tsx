@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PERMISSAO_NIVEL } from "@aion/shared";
+import { labelStatus, PERMISSAO_NIVEL } from "@aion/shared";
 import { api } from "@/lib/api";
 import { useCan, useSession } from "@/lib/session";
 import { podeProgramar } from "@/components/planos/programa";
@@ -11,8 +11,8 @@ import { chipsFrom, gridMove, matchShortcut } from "@/store/workspace-logic.mjs"
 import { BbDate } from "@/components/ws/BbDate";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import { EstadoDados, estadoDe } from "@/components/ws/tela";
+import { StatusPill } from "@/components/ws/StatusPill";
 import {
-  Badge,
   Btn,
   DataTable,
   Empty,
@@ -273,28 +273,30 @@ export default function PlanosManutencaoScreen() {
       <PageHeader
         title="Planos de Manutenção"
         subtitle="Preventivas, calibração e ronda. Os planos por equipamento do cronograma continuam onde estão."
-        actions={
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {programa && (
-              <Btn
-                onClick={() =>
-                  open({
-                    kind: "plano",
-                    title: "Novo plano",
-                    key: "plano:novo",
-                    payload: { id: "novo" },
-                    mode: "alterar",
-                  })
-                }
-              >
-                Novo plano
-              </Btn>
-            )}
+        secondary={
+          <>
             <Btn href="/gestao/planos-manutencao/planejamento" variant="secondary">Planejamento</Btn>
             <Btn href="/gestao/planos-manutencao/planejamento?aba=cronograma" variant="secondary">Cronograma</Btn>
             <Btn href="/gestao/planos-manutencao/previsto-realizado" variant="secondary">Previsto × realizado</Btn>
             <Btn href="/gestao/planos-manutencao/previstas" variant="ghost">Previstas</Btn>
-          </div>
+          </>
+        }
+        primary={
+          programa ? (
+            <Btn
+              onClick={() =>
+                open({
+                  kind: "plano",
+                  title: "Novo plano",
+                  key: "plano:novo",
+                  payload: { id: "novo" },
+                  mode: "alterar",
+                })
+              }
+            >
+              Novo plano
+            </Btn>
+          ) : undefined
         }
       />
       {erro && <Err>{erro}</Err>}
@@ -354,6 +356,9 @@ export default function PlanosManutencaoScreen() {
           Sem responsável
         </label>
         <BbFilterActions>
+          <button type="button" className="bb-btn" onClick={() => setReload((n) => n + 1)}>
+            Filtrar
+          </button>
           <button
             type="button"
             className="bb-btn"
@@ -463,7 +468,7 @@ export default function PlanosManutencaoScreen() {
                       <td style={td}>{p.descricao}</td>
                       <td style={td}>{p.periodicidade}</td>
                       <td style={td}>{p.itens}</td>
-                      <td style={td}><Badge tone={p.status === "ATIVO" ? "ok" : p.status === "PAUSADO" ? "warning" : "muted"}>{p.status}</Badge></td>
+                      <td style={td}><StatusPill value={p.status} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -477,7 +482,7 @@ export default function PlanosManutencaoScreen() {
           {detalhe && (
             <div>
               <p style={{ marginTop: 0 }}>
-                {detalhe.periodicidade} · {detalhe.parametroProxima} · {nomeDe(detalhe.responsavel)} · {detalhe.status}
+                {detalhe.periodicidade} · {detalhe.parametroProxima} · {nomeDe(detalhe.responsavel)} · {labelStatus(detalhe.status)}
               </p>
               {programa && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
@@ -495,7 +500,7 @@ export default function PlanosManutencaoScreen() {
               )}
               <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
                 {(["cobertura", "modelo", "ocorrencias", "log"] as const).map((k) => (
-                  <Btn key={k} size="sm" variant={aba === k ? "primary" : "ghost"} onClick={() => setAba(k)}>
+                  <Btn key={k} size="sm" variant={aba === k ? "secondary" : "ghost"} onClick={() => setAba(k)}>
                     {k === "cobertura" ? "Cobertura" : k === "modelo" ? "Cobertura por modelo" : k === "ocorrencias" ? "Ocorrências" : "Log"}
                   </Btn>
                 ))}
@@ -531,7 +536,6 @@ export default function PlanosManutencaoScreen() {
                             <BbDate
                               aria-label={`Próxima data de ${i.codigo}`}
                               value={(i.proximaData ?? "").slice(0, 10)}
-                              style={fieldStyle}
                               onChange={(iso) => {
                                 const atual = (i.proximaData ?? "").slice(0, 10);
                                 if (iso && iso !== atual) {
@@ -547,7 +551,7 @@ export default function PlanosManutencaoScreen() {
                           )}
                         </td>
                         <td style={td}>{i.osAberta ? <a href={`/os?abrir=${i.osAberta.numero}`}>{i.osAberta.codigo ?? i.osAberta.numero}</a> : "—"}</td>
-                        <td style={td}><Badge>{i.situacao}</Badge></td>
+                        <td style={td}><StatusPill value={i.situacao} /></td>
                         {programa && (
                           <td style={td}>
                             <Btn size="sm" variant="ghost" onClick={() => void api(`/planos-manutencao/${detalhe.id}/itens/${i.id}/antecipar`, { method: "POST" }).then(() => setSel(detalhe.id)).catch((e: Error) => setErro(e.message))}>Antecipar</Btn>

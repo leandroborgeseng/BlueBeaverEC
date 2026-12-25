@@ -11,6 +11,7 @@ import { gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
 import { ChipsBar } from "@/components/ws/tela";
 import { tabKey } from "@/components/ws/route-meta";
 import { Overlay, WinForm, fld } from "@/components/os/os-win-ui";
+import { BbDialog } from "@/components/ws/BbDialog";
 import { ConsolidarCadastroDialog } from "@/components/equipamentos/ConsolidarCadastroDialog";
 import {
   FItem,
@@ -267,9 +268,7 @@ export function CadastrosScreen({
   }, [podeAlterar, selectedId, abrirDialogo]);
   useListF2(abaKey, onF2);
 
-  async function createNamed(path: string, body: Record<string, unknown>, e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
+  async function createNamedFromForm(path: string, body: Record<string, unknown>, form: HTMLFormElement) {
     const fd = new FormData(form);
     const payload: Record<string, unknown> = { ...body };
     fd.forEach((v, k) => {
@@ -278,12 +277,17 @@ export function CadastrosScreen({
         payload[k] = v === "" || Number.isNaN(n) || n <= 0 ? undefined : n;
       } else payload[k] = String(v);
     });
+    await api(path, { method: "POST", body: JSON.stringify(payload) });
+    form.reset();
+    setMsg("Salvo com sucesso");
+    setDialog(null);
+    await reload();
+  }
+
+  async function createNamed(path: string, body: Record<string, unknown>, e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     try {
-      await api(path, { method: "POST", body: JSON.stringify(payload) });
-      form.reset();
-      setMsg("Salvo com sucesso");
-      setDialog(null);
-      await reload();
+      await createNamedFromForm(path, body, e.currentTarget);
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Erro");
     }
@@ -566,7 +570,30 @@ export function CadastrosScreen({
         )}
       </WinScreen>
 
-      {dialog === "novo" && (
+      {dialog === "novo" && tab === "fabricantes" && (
+        <BbDialog
+          open
+          title={`Novo — ${TITULO[tab]}`}
+          onClose={() => setDialog(null)}
+          confirmLabel="Adicionar fabricante"
+          onConfirm={async () => {
+            const form = document.getElementById("cad-novo-fab-form") as HTMLFormElement | null;
+            if (!form) return;
+            if (!form.reportValidity()) return;
+            try {
+              await createNamedFromForm("/fabricantes", {}, form);
+            } catch (err) {
+              setMsg(err instanceof Error ? err.message : "Erro");
+            }
+          }}
+        >
+          <form id="cad-novo-fab-form" onSubmit={(e) => e.preventDefault()}>
+            <Campo nome="Nome" name="nome" placeholder="Fabricante" />
+          </form>
+        </BbDialog>
+      )}
+
+      {dialog === "novo" && tab !== "fabricantes" && (
         <Overlay onClose={() => setDialog(null)} fixed>
           <WinForm
             title={`Novo — ${TITULO[tab]}`}
@@ -575,12 +602,6 @@ export function CadastrosScreen({
             showContinuar={false}
             hideSubmit
           >
-            {tab === "fabricantes" && (
-              <form onSubmit={(e) => void createNamed("/fabricantes", {}, e)}>
-                <Campo nome="Nome" name="nome" placeholder="Fabricante" />
-                <button type="submit" style={saveBtn}>Adicionar fabricante</button>
-              </form>
-            )}
             {tab === "modelos" && (
               <form onSubmit={(e) => void createNamed("/modelos", {}, e)}>
                 <label style={lab}>Fabricante</label>
@@ -878,7 +899,7 @@ function PlanosTree({
         </select>
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" style={saveBtn} onClick={() => undefined}>
-            Procurar
+            Filtrar
           </button>
           <button type="button" style={saveBtn} onClick={() => setQ("")}>
             Limpar

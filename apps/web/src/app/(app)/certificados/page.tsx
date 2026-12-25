@@ -1,20 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { resolverTituloDocumentoOficial, type CertificadoCfg } from "@aion/shared";
+import { labelStatus, resolverTituloDocumentoOficial, type CertificadoCfg } from "@aion/shared";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
+import { BbRowActions } from "@/components/ws/BbRowActions";
+import { StatusPill } from "@/components/ws/StatusPill";
 import { EstadoDados, TelaWs, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import {
-  Badge,
   Btn,
   DataTable,
   Err,
-  FieldLabel,
-  FilterBar,
   PageHeader,
   ResultCount,
-  fieldStyle,
   td,
   th,
 } from "@/components/ui/aion-ui";
@@ -83,6 +82,26 @@ export default function CertificadosPage() {
       setErroCarga(e instanceof Error ? e.message : null);
       setCarga("error");
     });
+  }
+
+  function limparFiltros() {
+    setQStatus("Todos");
+    setQTipo("Todos");
+    setQSituacao("Todos");
+    setQNumero("");
+    setQTag("");
+    setCarga("loading");
+    setErroCarga(null);
+    void api<Cert[]>("/certificados")
+      .then((rows) => {
+        setItems(rows);
+        setCarga("ok");
+        setErroCarga(null);
+      })
+      .catch((e) => {
+        setErroCarga(e instanceof Error ? e.message : null);
+        setCarga("error");
+      });
   }
 
   useEffect(() => {
@@ -154,46 +173,46 @@ export default function CertificadosPage() {
         <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 600, color: "oklch(0.45 0.13 150)" }}>{msg}</div>
       )}
 
-      <FilterBar>
-        <div>
-          <FieldLabel>Número</FieldLabel>
-          <input aria-label="Número do certificado" className="bb-field" value={qNumero} onChange={(e) => setQNumero(e.target.value)} style={fieldStyle} />
-        </div>
-        <div>
-          <FieldLabel>Situação</FieldLabel>
-          <select aria-label="Situação" className="bb-field" value={qSituacao} onChange={(e) => setQSituacao(e.target.value)} style={fieldStyle}>
+      <BbFilterBar aria-label="Filtros de certificados">
+        <BbFilterField label="Número" htmlFor="cert-num" span={2}>
+          <input id="cert-num" aria-label="Número do certificado" className="bb-field" value={qNumero} onChange={(e) => setQNumero(e.target.value)} />
+        </BbFilterField>
+        <BbFilterField label="Situação" htmlFor="cert-sit" span={2}>
+          <select id="cert-sit" aria-label="Situação" className="bb-field" value={qSituacao} onChange={(e) => setQSituacao(e.target.value)}>
             <option>Todos</option>
-            <option value="RASCUNHO">Rascunho</option>
-            <option value="AGUARDANDO ANÁLISE">Aguardando análise</option>
-            <option value="APROVADO">Aprovado</option>
-            <option value="REPROVADO">Reprovado</option>
+            <option value="RASCUNHO">{labelStatus("RASCUNHO")}</option>
+            <option value="AGUARDANDO ANÁLISE">{labelStatus("AGUARDANDO_ANALISE")}</option>
+            <option value="APROVADO">{labelStatus("APROVADO")}</option>
+            <option value="REPROVADO">{labelStatus("REPROVADO")}</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel>TAG</FieldLabel>
-          <input aria-label="TAG" className="bb-field" value={qTag} onChange={(e) => setQTag(e.target.value)} style={fieldStyle} />
-        </div>
-        <div>
-          <FieldLabel>Validade</FieldLabel>
-          <select aria-label="Status de validade" className="bb-field" value={qStatus} onChange={(e) => setQStatus(e.target.value)} style={fieldStyle}>
+        </BbFilterField>
+        <BbFilterField label="TAG" htmlFor="cert-tag" span={2}>
+          <input id="cert-tag" aria-label="TAG" className="bb-field" value={qTag} onChange={(e) => setQTag(e.target.value)} />
+        </BbFilterField>
+        <BbFilterField label="Validade" htmlFor="cert-val" span={2}>
+          <select id="cert-val" aria-label="Status de validade" className="bb-field" value={qStatus} onChange={(e) => setQStatus(e.target.value)}>
             <option>Todos</option>
-            <option value="VALIDO">Válido</option>
-            <option value="A_VENCER">A vencer</option>
-            <option value="VENCIDO">Vencido</option>
+            <option value="VALIDO">{labelStatus("VALIDO")}</option>
+            <option value="A_VENCER">{labelStatus("A_VENCER")}</option>
+            <option value="VENCIDO">{labelStatus("VENCIDO")}</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel>Tipo</FieldLabel>
-          <select aria-label="Tipo" className="bb-field" value={qTipo} onChange={(e) => setQTipo(e.target.value)} style={fieldStyle}>
+        </BbFilterField>
+        <BbFilterField label="Tipo" htmlFor="cert-tipo" span={2}>
+          <select id="cert-tipo" aria-label="Tipo" className="bb-field" value={qTipo} onChange={(e) => setQTipo(e.target.value)}>
             <option>Todos</option>
             <option value="CALIBRACAO">Calibração</option>
             <option value="TSE">TSE</option>
           </select>
-        </div>
-        <div style={{ alignSelf: "end" }}>
-          <Btn variant="primary" onClick={carregar}>Procurar</Btn>
-        </div>
-      </FilterBar>
+        </BbFilterField>
+        <BbFilterActions>
+          <button type="button" className="bb-btn is-primary" onClick={carregar}>
+            Filtrar
+          </button>
+          <button type="button" className="bb-btn" onClick={limparFiltros}>
+            Limpar
+          </button>
+        </BbFilterActions>
+      </BbFilterBar>
 
       {carga === "ok" ? <ResultCount n={filtered.length} /> : null}
 
@@ -221,10 +240,26 @@ export default function CertificadosPage() {
           {filtered.map((c) => (
             <tr key={c.id}>
               <td style={td}>
-                <strong>{c.numero}</strong>
+                <button
+                  type="button"
+                  onClick={() => void visualizar(c)}
+                  style={{
+                    background: "none",
+                    border: 0,
+                    padding: 0,
+                    color: "var(--bb-primary)",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    textDecoration: "underline",
+                  }}
+                >
+                  {c.numero}
+                </button>
                 {c.revisaoNumero ? ` · Rev. ${c.revisaoNumero}` : ""}
               </td>
-              <td style={td}>{c.situacao ?? "—"}</td>
+              <td style={td}>
+                {c.situacao ? <StatusPill value={c.situacao} /> : "—"}
+              </td>
               <td style={td}>{c.tipo}</td>
               <td style={td}>
                 {c.equipamento.tag}
@@ -233,34 +268,26 @@ export default function CertificadosPage() {
               <td style={td}>{c.equipamento.setor.nome}</td>
               <td style={td}>{c.validadeAte ? new Date(c.validadeAte).toLocaleDateString("pt-BR") : "—"}</td>
               <td style={td}>
-                <Badge tone={c.statusCertificado}>{c.statusCertificado.replace("_", " ")}</Badge>
+                <StatusPill value={c.statusCertificado} />
               </td>
               <td style={td}>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  <Btn
-                    variant="primary"
-                    style={{ padding: "6px 10px", fontSize: 12 }}
-                    onClick={() => void visualizar(c)}
-                  >
-                    Visualizar
-                  </Btn>
-                  <Btn
-                    variant="ghost"
-                    style={{ padding: "6px 10px", fontSize: 12 }}
-                    onClick={() =>
-                      void downloadApi(
-                        `/laudos/${c.id}/certificado.pdf?calculos=1`,
-                        { method: "GET" },
-                        nomeArquivoOficial(c),
-                      ).catch((err) => setErro(err instanceof Error ? err.message : "Erro ao baixar PDF"))
-                    }
-                  >
-                    Baixar
-                  </Btn>
-                  <Btn variant="secondary" style={{ padding: "6px 10px", fontSize: 12 }} onClick={() => void reabrir(c.id)}>
-                    Reabrir
-                  </Btn>
-                </div>
+                <BbRowActions
+                  label={`Ações do certificado ${c.numero}`}
+                  actions={[
+                    { id: "visualizar", label: "Visualizar", onClick: () => void visualizar(c) },
+                    {
+                      id: "baixar",
+                      label: "Baixar",
+                      onClick: () =>
+                        void downloadApi(
+                          `/laudos/${c.id}/certificado.pdf?calculos=1`,
+                          { method: "GET" },
+                          nomeArquivoOficial(c),
+                        ).catch((err) => setErro(err instanceof Error ? err.message : "Erro ao baixar PDF")),
+                    },
+                    { id: "reabrir", label: "Reabrir", onClick: () => void reabrir(c.id) },
+                  ]}
+                />
               </td>
             </tr>
           ))}

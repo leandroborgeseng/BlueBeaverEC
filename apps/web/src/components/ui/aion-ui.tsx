@@ -2,47 +2,34 @@
 
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { BbPageHeader } from "@/components/ws/BbPageHeader";
+import { StatusPill } from "@/components/ws/StatusPill";
 
+/** Cabeçalho único (N13) — delega a BbPageHeader. */
 export function PageHeader({
   title,
   subtitle,
   actions,
+  onRefresh,
+  secondary,
+  primary,
 }: {
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  onRefresh?: () => void;
+  secondary?: ReactNode;
+  primary?: ReactNode;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "flex-end",
-        justifyContent: "space-between",
-        gap: 16,
-        marginBottom: 22,
-        flexWrap: "wrap",
-      }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <h1
-          style={{
-            margin: "0 0 2px",
-            fontSize: 16,
-            fontWeight: 700,
-            letterSpacing: "-0.015em",
-            color: "oklch(0.18 0.015 255)",
-          }}
-        >
-          {title}
-        </h1>
-        {subtitle != null && (
-          <div style={{ margin: 0, color: "var(--bb-text-muted)", fontSize: 13, lineHeight: 1.35 }}>
-            {subtitle}
-          </div>
-        )}
-      </div>
-      {actions && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>{actions}</div>}
-    </div>
+    <BbPageHeader
+      title={title}
+      subtitle={subtitle}
+      actions={actions}
+      onRefresh={onRefresh}
+      secondary={secondary}
+      primary={primary}
+    />
   );
 }
 
@@ -191,78 +178,18 @@ export function KpiCard({
   );
 }
 
-const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
-  ABERTA: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  NAO_ATRIBUIDA: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-  EM_ANDAMENTO: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  AGUARDANDO: { bg: "oklch(0.94 0.05 300)", color: "oklch(0.42 0.12 300)" },
-  AGUARDANDO_PECA: { bg: "oklch(0.94 0.05 300)", color: "oklch(0.42 0.12 300)" },
-  PARADO: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  RESTRITO: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  APTO: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  ATRASADA: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  CONCLUIDA: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  CANCELADA: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-  ATIVO: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  EM_GARANTIA: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  EM_GARANTIA_ESTENDIDA: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  INATIVO: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-  ARQUIVADO: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-  PROPRIO: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  LOCADO: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  COMODATO: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  ALTA: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  MEDIA: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  BAIXA: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-  URGENTE: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  VENCIDO: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  A_VENCER: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  VALIDO: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  VIGENTE: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  PENDENTE: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  APROVADA: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  RECUSADA: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  FECHADA: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-  PLANEJADA: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  EM_EXECUCAO: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  CONFORME: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  PARCIAL: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  NAO_CONFORME: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  SOBRECARGA: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  PREVISTA: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  VENCIDA: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  OS_GERADA: { bg: "oklch(0.93 0.04 250)", color: "oklch(0.4 0.14 255)" },
-  EXECUTADA: { bg: "oklch(0.94 0.05 150)", color: "oklch(0.4 0.12 150)" },
-  FALHA: { bg: "oklch(0.94 0.05 25)", color: "oklch(0.45 0.16 25)" },
-  SUSPENSO: { bg: "oklch(0.95 0.05 85)", color: "oklch(0.45 0.12 75)" },
-  DESATIVADO: { bg: "oklch(0.94 0.01 250)", color: "oklch(0.45 0.02 250)" },
-};
-
+/**
+ * Badge de status (N11): usa StatusPill + dicionário único.
+ * Prefira `tone` com o código enum; o texto visível sai do dicionário (ou de `children`).
+ */
 export function Badge({ children, tone }: { children: ReactNode; tone?: string }) {
-  const key = String(tone ?? children)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .replace(/\s+/g, "_");
-  const s = STATUS_STYLES[key] ?? { bg: "oklch(0.95 0.01 250)", color: "oklch(0.35 0.02 250)" };
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        padding: "3px 9px",
-        borderRadius: 5,
-        fontSize: 12,
-        fontWeight: 600,
-        background: s.bg,
-        color: s.color,
-        letterSpacing: "0.01em",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {children}
-    </span>
-  );
+  if (tone) {
+    return <StatusPill value={tone}>{children}</StatusPill>;
+  }
+  if (typeof children === "string") {
+    return <StatusPill value={children} />;
+  }
+  return <StatusPill>{children}</StatusPill>;
 }
 
 export function PriorityBar({ prioridade }: { prioridade: string }) {
@@ -328,6 +255,10 @@ export function Btn({
     opacity: disabled ? 0.6 : 1,
     textDecoration: "none",
     border: "1px solid transparent",
+    width: "fit-content",
+    minWidth: "var(--bb-btn-min-w)",
+    justifySelf: "start",
+    alignSelf: "start",
     ...style,
   };
   const variants: Record<string, CSSProperties> = {
@@ -345,15 +276,23 @@ export function Btn({
     danger: { background: "oklch(0.45 0.15 25)", color: "white", borderColor: "oklch(0.45 0.15 25)" },
   };
   const s = { ...base, ...variants[variant] };
+  const cls =
+    variant === "primary"
+      ? "bb-btn is-primary"
+      : variant === "danger"
+        ? "bb-btn is-danger"
+        : variant === "ghost"
+          ? "bb-btn is-ghost"
+          : "bb-btn";
   if (href) {
     return (
-      <Link href={href} id={id} style={s}>
+      <Link href={href} id={id} className={cls} style={s}>
         {children}
       </Link>
     );
   }
   return (
-    <button id={id} type={type} onClick={onClick} disabled={disabled} title={title} style={s}>
+    <button id={id} type={type} className={cls} onClick={onClick} disabled={disabled} title={title} style={s}>
       {children}
     </button>
   );

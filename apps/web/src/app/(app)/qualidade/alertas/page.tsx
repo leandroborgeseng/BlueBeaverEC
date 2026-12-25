@@ -10,7 +10,6 @@ import {
 import { api, fetchBlob } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -23,6 +22,7 @@ import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
 import { BbMultiSelect } from "@/components/ws/BbMultiSelect";
+import { StatusPill } from "@/components/ws/StatusPill";
 
 type Alerta = {
   id: string;
@@ -112,7 +112,7 @@ export default function AlertasPage() {
               <input id="alerta-titulo" name="titulo" required aria-label="Título" placeholder="Ex.: Alerta de segurança elétrica" style={fieldStyle} />
               <FieldLabel htmlFor="alerta-origem">Origem</FieldLabel>
               <input id="alerta-origem" name="origem" required aria-label="Origem" placeholder="Ex.: fabricante, circular Anvisa" style={fieldStyle} />
-              <BbDate name="prazo" style={fieldStyle} />
+              <BbDate name="prazo" />
               <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
               <FieldLabel>Equipamentos</FieldLabel>
               <BbMultiSelect
@@ -148,8 +148,8 @@ export default function AlertasPage() {
             >
               <strong>{a.codigo}</strong> · {a.titulo}
               <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                <Badge>{LABEL_TIPO_ALERTA[a.tipo]}</Badge>
-                <Badge tone={a.status}>{LABEL_STATUS_ALERTA[a.status]}</Badge>
+                <StatusPill value={a.tipo}>{LABEL_TIPO_ALERTA[a.tipo]}</StatusPill>
+                <StatusPill value={a.status}>{LABEL_STATUS_ALERTA[a.status]}</StatusPill>
               </div>
             </button>
           ))}
@@ -164,7 +164,7 @@ export default function AlertasPage() {
                 {sel.prazo && ` · prazo ${fmtData(sel.prazo)}`}
                 {sel.createdBy && ` · registrado por ${sel.createdBy.nome} (${sel.createdBy.email})`}
               </div>
-              <Badge tone="warning">Notificação automática: desligada</Badge>
+              <StatusPill tom="atencao">Notificação automática: desligada</StatusPill>
               {sel.protocoloComunicacaoExterna && (
                 <div style={{ fontSize: 13 }}>
                   <strong>Protocolo de comunicação externa:</strong> {sel.protocoloComunicacaoExterna}

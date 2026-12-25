@@ -6,8 +6,8 @@ import { api } from "@/lib/api";
 import { useWindowStore } from "@/store/windows";
 import { OsFilasNav } from "@/components/os/OsFilasNav";
 import { TelaWs } from "@/components/ws/tela";
+import { StatusPill } from "@/components/ws/StatusPill";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -227,8 +227,8 @@ export default function TriagemPage() {
               <div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <strong style={{ fontSize: 16 }}>{s.protocolo}</strong>
-                  <Badge tone={s.urgencia}>{s.urgencia}</Badge>
-                  <Badge tone={s.status}>{s.status}</Badge>
+                  <StatusPill value={s.urgencia} />
+                  <StatusPill value={s.status} />
                 </div>
                 <div style={{ fontSize: 13, color: "oklch(0.5 0.02 250)", marginTop: 6 }}>
                   {s.solicitanteNome} · {s.setorNome}
@@ -271,11 +271,15 @@ export default function TriagemPage() {
                     </Btn>
                   </>
                 )}
+                <button
+                  type="button"
+                  className="bb-btn is-danger-outline"
+                  onClick={() => setRecusarId(s.id)}
+                >
+                  Recusar
+                </button>
                 <Btn variant="primary" onClick={() => void aprovar(s.id)}>
                   Aprovar → OS
-                </Btn>
-                <Btn variant="danger" onClick={() => setRecusarId(s.id)}>
-                  Recusar
                 </Btn>
               </div>
             )}

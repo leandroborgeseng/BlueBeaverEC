@@ -1,49 +1,31 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { BbTabs } from "@/components/ws/BbTabs";
 
 const TABS = [
-  { href: "/qualidade", label: "Busca" },
-  { href: "/qualidade/documentos", label: "Documentos" },
-  { href: "/qualidade/treinamentos", label: "Treinamentos" },
-  { href: "/qualidade/ocorrencias", label: "Ocorrências" },
-  { href: "/qualidade/alertas", label: "Alertas de campo" },
+  { id: "/qualidade", label: "Busca" },
+  { id: "/qualidade/documentos", label: "Documentos" },
+  { id: "/qualidade/treinamentos", label: "Treinamentos" },
+  { id: "/qualidade/ocorrencias", label: "Ocorrências" },
+  { id: "/qualidade/alertas", label: "Alertas de campo" },
 ];
 
 export function QualidadeTabs() {
   const pathname = usePathname();
+  const router = useRouter();
+  const value =
+    TABS.find((t) => (t.id === "/qualidade" ? pathname === t.id : pathname.startsWith(t.id)))?.id ??
+    "/qualidade";
   return (
-    <nav
-      style={{
-        display: "flex",
-        gap: 6,
-        flexWrap: "wrap",
-        marginBottom: 16,
-      }}
-    >
-      {TABS.map((t) => {
-        const active = t.href === "/qualidade" ? pathname === t.href : pathname.startsWith(t.href);
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            style={{
-              padding: "7px 12px",
-              borderRadius: 7,
-              fontSize: 13,
-              fontWeight: 600,
-              textDecoration: "none",
-              color: active ? "oklch(0.35 0.14 255)" : "oklch(0.4 0.02 250)",
-              background: active ? "oklch(0.95 0.03 255)" : "white",
-              border: `1px solid ${active ? "oklch(0.82 0.06 255)" : "oklch(0.91 0.006 255)"}`,
-            }}
-          >
-            {t.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div style={{ marginBottom: 16 }}>
+      <BbTabs
+        aria-label="Qualidade"
+        items={TABS}
+        value={value}
+        onChange={(id) => router.push(id)}
+      />
+    </div>
   );
 }
 

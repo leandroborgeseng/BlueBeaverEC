@@ -38,9 +38,9 @@ type ColKey = "NAO_ATRIBUIDA" | "ABERTA" | "EM_ANDAMENTO" | "AGUARDANDO" | "CONC
 const COLS: ColKey[] = ["NAO_ATRIBUIDA", "ABERTA", "EM_ANDAMENTO", "AGUARDANDO", "CONCLUIDA", "CANCELADA"];
 
 const COL_LABELS: Record<ColKey, string> = {
-  NAO_ATRIBUIDA: "Aberta",
-  ABERTA: "Atribuída",
-  EM_ANDAMENTO: "Em atendimento",
+  NAO_ATRIBUIDA: "Não atribuída",
+  ABERTA: "Aberta",
+  EM_ANDAMENTO: "Em andamento",
   AGUARDANDO: "Aguardando",
   CONCLUIDA: "Concluída",
   CANCELADA: "Cancelada",

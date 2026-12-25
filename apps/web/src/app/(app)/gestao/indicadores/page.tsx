@@ -311,11 +311,11 @@ export default function IndicadoresPage() {
       <FilterBar>
         <div>
           <FieldLabel>De</FieldLabel>
-          <BbDate value={de} onChange={(iso) => setDe(iso)} style={fieldStyle} />
+          <BbDate value={de} onChange={(iso) => setDe(iso)} style={{ width: "100%" }} />
         </div>
         <div>
           <FieldLabel>Até</FieldLabel>
-          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={fieldStyle} />
+          <BbDate value={ate} onChange={(iso) => setAte(iso)} style={{ width: "100%" }} />
         </div>
         <div>
           <FieldLabel>Setor</FieldLabel>

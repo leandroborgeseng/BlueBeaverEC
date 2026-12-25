@@ -4,8 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
+import { BbSegmented } from "@/components/ws/BbSegmented";
+import { StatusPill } from "@/components/ws/StatusPill";
+import { labelStatus } from "@aion/shared";
 import {
-  Badge,
   Btn,
   DataTable,
   Empty,
@@ -133,16 +135,17 @@ export default function CapexPage() {
     <div>
       <PageHeader title="CAPEX e Plano Diretor" subtitle="Scoring Anvisa/EoS/EoL · custo OS · geração automática" />
       {msg && <div style={{ marginBottom: 10, fontSize: 13, fontWeight: 600 }}>{msg}</div>}
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-        {([
-          ["sub", "Substituição"],
-          ["capex", "CAPEX"],
-          ["plano", "Plano Diretor"],
-        ] as const).map(([k, l]) => (
-          <Btn key={k} variant={tab === k ? "primary" : "ghost"} onClick={() => setTab(k)}>
-            {l}
-          </Btn>
-        ))}
+      <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", alignItems: "center" }}>
+        <BbSegmented
+          aria-label="Visão de CAPEX"
+          items={[
+            { id: "sub", label: "Substituição" },
+            { id: "capex", label: "CAPEX" },
+            { id: "plano", label: "Plano Diretor" },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id as "sub" | "capex" | "plano")}
+        />
         <Btn variant="secondary" onClick={() => void gerarAutomatico()}>
           Gerar CAPEX automático
         </Btn>
@@ -161,9 +164,9 @@ export default function CapexPage() {
                 Prioridade {c.prioridade} · idade {c.idadeAnos}a · custo R$ {c.custoAcumulado} · {c.criterio.join(", ")}
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {c.flags.anvisaVencida && <Badge tone="VENCIDO">Anvisa vencida</Badge>}
-                {c.flags.eos && <Badge tone="MEDIA">EoS</Badge>}
-                {c.flags.eol && <Badge tone="ALTA">EoL</Badge>}
+                {c.flags.anvisaVencida && <StatusPill value="VENCIDO">Anvisa vencida</StatusPill>}
+                {c.flags.eos && <StatusPill value="MEDIA">EoS</StatusPill>}
+                {c.flags.eol && <StatusPill value="ALTA">EoL</StatusPill>}
               </div>
             </Panel>
           ))}
@@ -211,14 +214,14 @@ export default function CapexPage() {
                       <strong>{c.descricao}</strong>
                       <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)" }}>{c.justificativa}</div>
                     </td>
-                    <td style={td}><Badge tone={c.status}>{c.status}</Badge></td>
+                    <td style={td}><StatusPill value={c.status} /></td>
                     <td style={td}>{c.origem}</td>
                     <td style={td}>R$ {Number(c.valorEstimado).toLocaleString("pt-BR")}</td>
                     <td style={td}>
                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                         {["PROPOSTO", "APROVADO", "EXECUTADO"].map((s) => (
                           <Btn key={s} variant={c.status === s ? "primary" : "ghost"} style={{ fontSize: 12, padding: "4px 8px" }} onClick={() => void status(c.id, s)}>
-                            {s}
+                            {labelStatus(s)}
                           </Btn>
                         ))}
                       </div>
@@ -253,7 +256,7 @@ export default function CapexPage() {
           <div style={{ display: "grid", gap: 10 }}>
             {plano.map((p) => (
               <Panel key={p.id} title={p.iniciativa}>
-                <Badge tone={p.status}>{p.status}</Badge>
+                <StatusPill value={p.status} />
                 <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", marginTop: 6 }}>
                   {p.horizonteTexto || "Documento vivo — sem horizonte fixo"}
                 </div>

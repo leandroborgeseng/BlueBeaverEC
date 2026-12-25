@@ -10,7 +10,6 @@ import {
   Empty,
   Err,
   FieldLabel,
-  FilterBar,
   Loading,
   PageHeader,
   Surface,
@@ -18,6 +17,7 @@ import {
   td,
   th,
 } from "@/components/ui/aion-ui";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 
 interface Fornecedor {
   id: string;
@@ -105,21 +105,38 @@ export default function FornecedoresPage() {
         }
       />
       {msg && <Err>{msg}</Err>}
-      <FilterBar>
-        <div>
-          <FieldLabel htmlFor="forn-q">Busca</FieldLabel>
+      <BbFilterBar aria-label="Filtros de fornecedores">
+        <BbFilterField label="Busca" htmlFor="forn-q" span={4}>
           <input
             id="forn-q"
+            className="bb-field"
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && void load()}
             placeholder="Nome, CNPJ, especialidade"
-            style={fieldStyle}
           />
-        </div>
-        <Btn type="button" variant="secondary" onClick={() => void load()}>
-          Atualizar
-        </Btn>
-      </FilterBar>
+        </BbFilterField>
+        <BbFilterActions>
+          <button type="button" className="bb-btn is-primary" onClick={() => void load()}>
+            Filtrar
+          </button>
+          <button
+            type="button"
+            className="bb-btn"
+            onClick={() => {
+              setQ("");
+              void api<Fornecedor[]>("/fornecedores")
+                .then((rows) => {
+                  setItems(rows);
+                  setMsg(null);
+                })
+                .catch((e) => setMsg(e instanceof Error ? e.message : "Erro"));
+            }}
+          >
+            Limpar
+          </button>
+        </BbFilterActions>
+      </BbFilterBar>
 
       {show && (
         <Surface style={{ marginBottom: 16 }}>

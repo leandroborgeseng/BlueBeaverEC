@@ -4,7 +4,8 @@ import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, 
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Err, FieldLabel, fieldStyle } from "@/components/ui/aion-ui";
 import { api, openBlobAutenticado } from "@/lib/api";
-import { labelAcaoOS, labelStatusOS } from "@/lib/os-ui";
+import { labelStatusOS, labelTipoOS } from "@aion/shared";
+import { labelAcaoOS } from "@/lib/os-ui";
 import { OsItemDialogs, type OsItemMeta } from "@/components/os/OsItemDialogs";
 import { OsActionDialogs } from "@/components/os/OsActionDialogs";
 import { OsImpressaoDialog } from "@/components/os/OsImpressaoDialog";
@@ -14,6 +15,7 @@ import { labelResponsavel, useSession } from "@/lib/session";
 import { LABEL_DESTINO_FISICO, SLA_HORAS } from "@aion/shared";
 import { useWindowStore } from "@/store/windows";
 import { carregarOsDominios, nomesDominio, type OsDominiosMap } from "@/lib/os-dominios";
+import { BbTabs } from "@/components/ws/BbTabs";
 import { DialogoVeil } from "@/components/ws/DialogoVeil";
 import { limparSeloEdicao } from "@/components/ws/limpar-selo";
 import { useRecordMode } from "@/components/ws/RecordModeContext";
@@ -426,7 +428,7 @@ export function OsEditor({
                     ▶
                   </button>
                 )}
-                <input readOnly value={labelStatusOS(os.status).toUpperCase()} className="bb-field" style={{ ...inp, flex: 1 }} />
+                <input readOnly value={labelStatusOS(os.status)} className="bb-field" style={{ ...inp, flex: 1 }} />
               </div>
             </FichaField>
             <FichaField label="OS Pai">
@@ -497,7 +499,7 @@ export function OsEditor({
               </select>
             </FichaField>
             <FichaField label="Tipo *" required>
-              <input readOnly value={os.tipo?.replace(/_/g, " ") ?? "—"} className="bb-field" style={inp} />
+              <input readOnly value={labelTipoOS(os.tipo)} className="bb-field" style={inp} />
             </FichaField>
             <FichaField label="Prioridade *" required>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -578,17 +580,13 @@ export function OsEditor({
         )}
 
         <Section title="Itens da OS" open={itensAberto} onToggle={() => setItensAberto((v) => !v)}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center", marginBottom: 10 }}>
-            {ORANGE_BTNS.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => setItemAba((cur) => (cur === b.id ? null : b.id))}
-                style={orangeBtn(itemAba === b.id)}
-              >
-                {b.label}
-              </button>
-            ))}
+          <div style={{ marginBottom: 10 }}>
+            <BbTabs
+              aria-label="Itens da OS"
+              items={ORANGE_BTNS}
+              value={itemAba && itemAba !== "auditoria" ? itemAba : ""}
+              onChange={(id) => setItemAba(id as Exclude<ItemAba, null>)}
+            />
           </div>
 
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -734,7 +732,7 @@ export function OsEditor({
         </button>
         <div className="bb-footer-risk" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {!encerrada && (
-            <button type="button" style={ghostBtn} onClick={() => setStatusModal("cancelar")}>
+            <button type="button" className="bb-btn is-danger-outline" onClick={() => setStatusModal("cancelar")}>
               Cancelar OS
             </button>
           )}

@@ -179,7 +179,7 @@ export default function CustoSubstituicaoPage() {
               onClick={() => setApplied({ q, fabricanteId, apenasAtivos })}
               style={btn}
             >
-              Procurar
+              Filtrar
             </button>
           </FRow>
         </>

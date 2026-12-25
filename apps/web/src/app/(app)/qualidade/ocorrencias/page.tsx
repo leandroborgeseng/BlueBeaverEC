@@ -11,7 +11,6 @@ import {
 import { api } from "@/lib/api";
 import { useCan } from "@/lib/session";
 import {
-  Badge,
   Btn,
   Empty,
   Err,
@@ -23,6 +22,7 @@ import {
 import { QualidadeTabs, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { StatusPill } from "@/components/ws/StatusPill";
 
 type Oc = {
   id: string;
@@ -173,8 +173,8 @@ export default function OcorrenciasPage() {
             >
               <strong>{o.codigo}</strong> · {o.equipamento?.tag ?? "—"}
               <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                <Badge tone={o.tipo}>{LABEL_TIPO_OCORRENCIA[o.tipo]}</Badge>
-                <Badge tone={o.status}>{LABEL_STATUS_OCORRENCIA[o.status]}</Badge>
+                <StatusPill value={o.tipo}>{LABEL_TIPO_OCORRENCIA[o.tipo]}</StatusPill>
+                <StatusPill value={o.status}>{LABEL_STATUS_OCORRENCIA[o.status]}</StatusPill>
               </div>
             </button>
           ))}
@@ -242,7 +242,7 @@ export default function OcorrenciasPage() {
                       {a.descricao} {a.responsavelNome && `· ${a.responsavelNome}`} {a.prazo && `· prazo ${fmtData(a.prazo)}`}
                     </span>
                     {a.concluidoEm ? (
-                      <Badge tone="CONCLUIDA">Concluída {fmtData(a.concluidoEm)}</Badge>
+                      <StatusPill value="CONCLUIDA">Concluída {fmtData(a.concluidoEm)}</StatusPill>
                     ) : (
                       canEdit && (
                         <Btn
@@ -280,7 +280,7 @@ export default function OcorrenciasPage() {
                     <input id="acao-desc" name="descricao" required aria-label="Ação" placeholder="Ex.: treinar equipe do setor" style={fieldStyle} />
                     <FieldLabel htmlFor="acao-resp">Responsável</FieldLabel>
                     <input id="acao-resp" name="responsavelNome" aria-label="Responsável" placeholder="Ex.: João Silva" style={fieldStyle} />
-                    <BbDate name="prazo" style={fieldStyle} />
+                    <BbDate name="prazo" />
                     <Btn type="submit" variant="secondary">
                       Incluir ação
                     </Btn>

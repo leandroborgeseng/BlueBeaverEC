@@ -7,6 +7,7 @@ import { useCan, useSession } from "@/lib/session";
 import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { BbDate } from "@/components/ws/BbDate";
+import { PageHeader } from "@/components/ui/aion-ui";
 
 const MSG_D9 = "Quem executou ou finalizou o laudo não pode aprová-lo.";
 
@@ -124,32 +125,19 @@ export default function FilaAnaliseScreen() {
 
   return (
     <div className="bb-screen">
-      <div className="bb-toolbar" role="toolbar" aria-label="Certificados aguardando análise">
-        <button type="button" className="bb-tbtn" onClick={() => void carregar().catch((e: Error) => setErro(e.message))}>
-          Atualizar
-        </button>
+      <PageHeader
+        title="Certificados aguardando análise"
+        subtitle={<span aria-live="polite">{total} aguardando análise</span>}
+        onRefresh={() => void carregar().catch((e: Error) => setErro(e.message))}
+      />
+      <div className="bb-toolbar" role="toolbar" aria-label="Ações do registro">
         <button type="button" className="bb-tbtn" disabled={!sel} onClick={() => sel && abrir(sel, "consultar")}>
           Consultar
         </button>
         <button type="button" className="bb-tbtn is-alterar" disabled={!sel} title="Alterar Registro (F2)" onClick={() => sel && abrir(sel, "alterar")}>
           Alterar
         </button>
-        <span
-          style={{
-            marginLeft: "auto",
-            padding: "4px 10px",
-            borderRadius: 3,
-            background: "var(--bb-warn-bg, #fef7c3)",
-            color: "var(--bb-warn-text, #854d0e)",
-            fontSize: 12,
-            fontWeight: 600,
-          }}
-          aria-live="polite"
-        >
-          {total} aguardando análise
-        </span>
       </div>
-      <h1 className="bb-screen-title">Certificados aguardando análise</h1>
 
       <form
         className="bb-filter-bar"
@@ -198,7 +186,7 @@ export default function FilaAnaliseScreen() {
           <label className="bb-label" htmlFor="fila-ate">até</label>
           <BbDate id="fila-ate" className="bb-field" value={ate} onChange={setAte} />
         </div>
-        <button type="submit" className="bb-btn is-primary">Procurar</button>
+        <button type="submit" className="bb-btn is-primary">Filtrar</button>
       </form>
 
       {alerta && (

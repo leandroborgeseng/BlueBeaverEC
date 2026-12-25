@@ -476,7 +476,7 @@ function DialogExterno({
       </Linha>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }}>
         <Linha label="Recebido em:">
-          <BbDate value={recebidoEm} onChange={(iso) => setRecebidoEm(iso)} style={{ ...fld, width: 130 }} />
+          <BbDate value={recebidoEm} onChange={(iso) => setRecebidoEm(iso)} style={{ width: 130 }} />
         </Linha>
         <span style={{ fontSize: 12 }}>Valor:</span>
         <input value={valor} onChange={(e) => setValor(e.target.value)} style={{ ...fld, width: 90, background: YELLOW }} />
@@ -490,7 +490,7 @@ function DialogExterno({
           <input type="radio" checked={orcStatus === "APROVADO"} onChange={() => setOrcStatus("APROVADO")} /> Aprovado
         </label>
         <span style={{ fontSize: 12 }}>Data:</span>
-        <BbDate value={orcData} onChange={(iso) => setOrcData(iso)} style={{ ...fld, width: 130 }} />
+        <BbDate value={orcData} onChange={(iso) => setOrcData(iso)} style={{ width: 130 }} />
       </div>
       <Linha label="Método de Apropriação de Custos:">
         <select value={metodo} onChange={(e) => setMetodo(e.target.value)} style={{ ...fld, width: 260 }}>
@@ -509,13 +509,13 @@ function DialogExterno({
           <DateHora date={concData} time={concHora} onDate={setConcData} onTime={setConcHora} />
         </Linha>
         <span style={{ fontSize: 12 }}>Garantia até:</span>
-        <BbDate value={garantia} onChange={(iso) => setGarantia(iso)} style={{ ...fld, width: 130 }} />
+        <BbDate value={garantia} onChange={(iso) => setGarantia(iso)} style={{ width: 130 }} />
         <span style={{ fontSize: 12 }}>Nota Fiscal:</span>
         <input value={nf} onChange={(e) => setNf(e.target.value)} style={{ ...fld, width: 110 }} />
         <span style={{ fontSize: 12 }}>Emissão:</span>
-        <BbDate value={emissao} onChange={(iso) => setEmissao(iso)} style={{ ...fld, width: 130 }} />
+        <BbDate value={emissao} onChange={(iso) => setEmissao(iso)} style={{ width: 130 }} />
         <span style={{ fontSize: 12 }}>Vencimento:</span>
-        <BbDate value={vencimento} onChange={(iso) => setVencimento(iso)} style={{ ...fld, width: 130 }} />
+        <BbDate value={vencimento} onChange={(iso) => setVencimento(iso)} style={{ width: 130 }} />
       </div>
       <Linha label="Ocorrência:">
         <Combo value={ocorrencia} onChange={setOcorrencia} options={opcoesOcorrencia} />
@@ -978,7 +978,7 @@ function DialogFoto({
         </div>
         <div>
           <Linha label="Data:" labelWidth={90}>
-            <BbDate value={data} onChange={(iso) => setData(iso)} style={{ ...fld, width: 140, background: YELLOW }} aria-required={true} />
+            <BbDate value={data} onChange={(iso) => setData(iso)} style={{ width: 140 }} aria-required={true} />
           </Linha>
           <div style={{ fontSize: 12, margin: "8px 0 4px" }}>Observação:</div>
           <textarea value={obs} onChange={(e) => setObs(e.target.value)} style={{ ...fld, width: "100%", height: 220, resize: "vertical" }} />

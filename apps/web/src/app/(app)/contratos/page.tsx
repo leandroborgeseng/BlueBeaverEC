@@ -5,14 +5,14 @@ import { api } from "@/lib/api";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
+import { StatusPill } from "@/components/ws/StatusPill";
 import {
-  Badge,
   Btn,
   DataTable,
   Empty,
   Err,
   FieldLabel,
-  FilterBar,
   Loading,
   PageHeader,
   Panel,
@@ -272,30 +272,46 @@ export default function ContratosPage() {
         </div>
       )}
 
-      <FilterBar>
-        <div>
-          <FieldLabel htmlFor="ctr-q">Busca</FieldLabel>
+      <BbFilterBar>
+        <BbFilterField label="Busca" htmlFor="ctr-q" span={4}>
           <input
             id="ctr-q"
+            className="bb-field"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Número, fornecedor…"
-            style={fieldStyle}
           />
-        </div>
-        <div>
-          <FieldLabel htmlFor="ctr-sit">Situação</FieldLabel>
-          <select aria-label="Situação" id="ctr-sit" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={fieldStyle}>
+        </BbFilterField>
+        <BbFilterField label="Situação" htmlFor="ctr-sit" span={3}>
+          <select
+            aria-label="Situação"
+            id="ctr-sit"
+            className="bb-field"
+            value={situacao}
+            onChange={(e) => setSituacao(e.target.value)}
+          >
             <option value="">Todas</option>
             <option value="VIGENTE">Vigente</option>
             <option value="A_VENCER">A vencer</option>
             <option value="VENCIDO">Vencido</option>
           </select>
-        </div>
-        <Btn type="button" variant="secondary" onClick={() => void load()}>
-          Atualizar
-        </Btn>
-      </FilterBar>
+        </BbFilterField>
+        <BbFilterActions>
+          <Btn type="button" onClick={() => void load()}>
+            Filtrar
+          </Btn>
+          <Btn
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setQ("");
+              setSituacao("");
+            }}
+          >
+            Limpar
+          </Btn>
+        </BbFilterActions>
+      </BbFilterBar>
 
       {showCreate && (
         <Surface style={{ marginBottom: 16 }}>
@@ -330,11 +346,11 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-ini">Início</FieldLabel>
-                <BbDate id="ctr-ini" name="vigenciaInicio" required style={fieldStyle} />
+                <BbDate id="ctr-ini" name="vigenciaInicio" required style={{ width: "100%" }} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-fim">Fim</FieldLabel>
-                <BbDate id="ctr-fim" name="vigenciaFim" required style={fieldStyle} />
+                <BbDate id="ctr-fim" name="vigenciaFim" required style={{ width: "100%" }} />
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-tags">TAGs</FieldLabel>
@@ -359,7 +375,7 @@ export default function ContratosPage() {
               </div>
               <div>
                 <FieldLabel htmlFor="ctr-reaj">Aniversário reajuste</FieldLabel>
-                <BbDate id="ctr-reaj" name="dataReajuste" style={fieldStyle} />
+                <BbDate id="ctr-reaj" name="dataReajuste" style={{ width: "100%" }} />
               </div>
               <Btn type="submit">Criar</Btn>
             </div>
@@ -429,7 +445,7 @@ export default function ContratosPage() {
                 </td>
                 <td style={td}>{c.fornecedor.nome}</td>
                 <td style={td}>
-                  <Badge tone={c.situacaoCalculada}>{c.situacaoCalculada}</Badge>
+                  <StatusPill value={c.situacaoCalculada} />
                   {c.alertaSeveridade && (
                     <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: sevColor(c.alertaSeveridade) }}>
                       alerta {c.alertaSeveridade}d
@@ -510,10 +526,12 @@ export default function ContratosPage() {
             </div>
             <div>
               <FieldLabel htmlFor="edit-fim">Vigência fim</FieldLabel>
-              <BbDate id="edit-fim"
+              <BbDate
+                id="edit-fim"
                 value={edit.vigenciaFim}
                 onChange={(iso) => setEdit({ ...edit, vigenciaFim: iso })}
-                style={fieldStyle} />
+                style={{ width: "100%" }}
+              />
             </div>
             <div>
               <FieldLabel htmlFor="edit-tags">TAGs cobertas</FieldLabel>

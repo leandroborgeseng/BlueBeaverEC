@@ -4,6 +4,7 @@ import {
   minutosUteisEntre,
   type CalendarioExpediente,
 } from "./expediente";
+import { labelStatus } from "./status-dict";
 
 export type PerfilAcesso =
   | "ENGENHEIRO"
@@ -44,9 +45,9 @@ export const STATUS_OS_ATIVAS: StatusOS[] = [
 ];
 
 export const LABEL_STATUS_OS: Record<StatusOS, string> = {
-  NAO_ATRIBUIDA: "Aberta",
-  ABERTA: "Atribuída",
-  EM_ANDAMENTO: "Em atendimento",
+  NAO_ATRIBUIDA: "Não atribuída",
+  ABERTA: "Aberta",
+  EM_ANDAMENTO: "Em andamento",
   AGUARDANDO: "Aguardando",
   CONCLUIDA: "Concluída",
   CANCELADA: "Cancelada",
@@ -90,10 +91,23 @@ export const LABEL_MOVIMENTACAO: Record<TipoMovimentacaoEquipamento, string> = {
 
 export function labelStatusOS(status?: string | null): string {
   if (status && status in LABEL_STATUS_OS) return LABEL_STATUS_OS[status as StatusOS];
-  return status?.replace(/_/g, " ") ?? "—";
+  return labelStatus(status);
 }
 
 export type TipoOS = "CORRETIVA" | "PREVENTIVA" | "CALIBRACAO" | "TSE" | "QUALIFICACAO";
+
+export const LABEL_TIPO_OS: Record<TipoOS, string> = {
+  CORRETIVA: "Corretiva",
+  PREVENTIVA: "Preventiva",
+  CALIBRACAO: "Calibração",
+  TSE: "TSE",
+  QUALIFICACAO: "Qualificação",
+};
+
+export function labelTipoOS(tipo?: string | null): string {
+  if (tipo && tipo in LABEL_TIPO_OS) return LABEL_TIPO_OS[tipo as TipoOS];
+  return labelStatus(tipo);
+}
 
 export type TipoAtividadePlano = "PREVENTIVA" | "CALIBRACAO" | "TSE" | "QUALIFICACAO" | "OUTRO";
 
@@ -689,3 +703,11 @@ export * from "./procedimento-arvore";
 export * from "./procedimento-arvore-ops";
 export * from "./gum";
 export { FUSO_SP, dataCivilSP, dataCivilDeData, dataCivilDeInstante, formatarDataCivil, diasCivisEntre } from "./data-civil";
+export {
+  STATUS_DICT,
+  STATUS_ENUM_VALUES,
+  labelStatus,
+  tomStatus,
+  statusEntrada,
+} from "./status-dict";
+export type { StatusTom, StatusEntrada, StatusEnumValue } from "./status-dict";
