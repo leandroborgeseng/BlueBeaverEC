@@ -413,6 +413,41 @@ export function tituloDocumentoEmitido(tipoDocumento: TipoDocumentoEmitido | nul
   return `${tipoDocumento === "CERTIFICADO" ? "CERTIFICADO" : "LAUDO"} DE ${alvo[tipoLaudo] ?? tipoLaudo}`;
 }
 
+export const ERRO_TIPO_LAUDO_DESCONHECIDO = "Tipo de laudo desconhecido ou ausente; não é possível emitir o documento.";
+
+const DOCUMENTO_OFICIAL: Record<"LAUDO" | "CERTIFICADO", Record<string, { titulo: string; filenamePrefix: string }>> = {
+  LAUDO: {
+    PREVENTIVA: { titulo: "RELATÓRIO DE MANUTENÇÃO PREVENTIVA", filenamePrefix: "relatorio-manutencao-preventiva" },
+    TSE: { titulo: "RELATÓRIO DE SEGURANÇA ELÉTRICA", filenamePrefix: "relatorio-seguranca-eletrica" },
+    CALIBRACAO: { titulo: "RELATÓRIO DE CALIBRAÇÃO", filenamePrefix: "relatorio-calibracao" },
+    QUALIFICACAO: { titulo: "RELATÓRIO DE QUALIFICAÇÃO", filenamePrefix: "relatorio-qualificacao" },
+    RECEBIMENTO: { titulo: "RELATÓRIO DE RECEBIMENTO", filenamePrefix: "relatorio-recebimento" },
+  },
+  CERTIFICADO: {
+    CALIBRACAO: { titulo: "CERTIFICADO DE CALIBRAÇÃO", filenamePrefix: "certificado-calibracao" },
+    TSE: { titulo: "TESTE DE SEGURANÇA ELÉTRICA - IEC 62353", filenamePrefix: "certificado-seguranca-eletrica" },
+    PREVENTIVA: { titulo: "CERTIFICADO DE MANUTENÇÃO PREVENTIVA", filenamePrefix: "certificado-manutencao-preventiva" },
+    QUALIFICACAO: { titulo: "CERTIFICADO DE QUALIFICAÇÃO", filenamePrefix: "certificado-qualificacao" },
+    RECEBIMENTO: { titulo: "CERTIFICADO DE RECEBIMENTO", filenamePrefix: "certificado-recebimento" },
+  },
+};
+
+/**
+ * Título e prefixo de arquivo do documento oficial (PDF). Sem tipoDocumento vale como relatório;
+ * "CERTIFICADO DE CALIBRAÇÃO" só para CERTIFICADO + CALIBRACAO. Tipo de laudo desconhecido lança erro.
+ */
+export function resolverTituloDocumentoOficial(
+  tipoDocumento: TipoDocumentoEmitido | string | null | undefined,
+  tipoLaudo: string | null | undefined,
+  cfg?: CertificadoCfg | null,
+): { titulo: string; filenamePrefix: string } {
+  const grupo = tipoDocumento === "CERTIFICADO" ? "CERTIFICADO" : tipoDocumento == null || tipoDocumento === "" || tipoDocumento === "LAUDO" ? "LAUDO" : null;
+  const base = grupo && tipoLaudo ? DOCUMENTO_OFICIAL[grupo][tipoLaudo.trim().toUpperCase()] : undefined;
+  if (!base) throw new Error(ERRO_TIPO_LAUDO_DESCONHECIDO);
+  const impresso = cfg?.tituloImpresso?.trim();
+  return { titulo: impresso ? impresso.toUpperCase() : base.titulo, filenamePrefix: base.filenamePrefix };
+}
+
 /** Aviso de coerência título × tipo (7a). */
 export function avisoTituloIncoerente(tipoDocumento: string | null | undefined, titulo: string | null | undefined): string | null {
   const t = (titulo ?? "").toUpperCase();

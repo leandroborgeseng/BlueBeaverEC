@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrioridadeOS, ResultadoLaudo, StatusDocumentoLaudo, TipoLaudo, TipoOS } from "@prisma/client";
-import { PERMISSAO_NIVEL, dataCivilDeInstante, temPermissao, tituloDocumentoEmitido, type CertificadoCfg } from "@aion/shared";
+import { PERMISSAO_NIVEL, dataCivilDeInstante, temPermissao, resolverTituloDocumentoOficial, tituloDocumentoEmitido, type CertificadoCfg } from "@aion/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { OsService } from "../os/os.service";
 import { ContratosService } from "../contratos/contratos.service";
@@ -1285,7 +1285,13 @@ export class LaudosService {
       tituloLaudo?: string;
       itens?: ItemSnapshotMedicao[];
     };
-    const titulo = tituloDocumentoEmitido(l.tipoDocumento ?? null, l.tipo, snap.certificadoCfg ?? null);
+    let oficial: { titulo: string; filenamePrefix: string };
+    try {
+      oficial = resolverTituloDocumentoOficial(l.tipoDocumento ?? null, l.tipo, snap.certificadoCfg ?? null);
+    } catch (e) {
+      throw new BadRequestException(e instanceof Error ? e.message : String(e));
+    }
+    const titulo = oficial.titulo;
     const respostas = (l.respostas as RespostaItem[]) ?? [];
     const { buildCertificadoLaudoPdf } = await import("./certificado-laudo-pdf");
     const pdf = await buildCertificadoLaudoPdf(
@@ -1353,7 +1359,7 @@ export class LaudosService {
       },
       opts,
     );
-    const nome = `certificado-${l.numero}${l.revisaoNumero ? `-rev${l.revisaoNumero}` : ""}.pdf`;
+    const nome = `${oficial.filenamePrefix}-${l.numero}${l.revisaoNumero ? `-rev${l.revisaoNumero}` : ""}.pdf`;
     return { pdf, nome };
   }
 
