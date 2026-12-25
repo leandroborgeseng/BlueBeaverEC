@@ -910,6 +910,12 @@
   padding: 4px 0 8px;
 }
 
+.bb-filter-bar {
+  padding: 8px 0 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--bb-border);
+}
+
 .bb-screen h1 {
   font-size: var(--bb-fs-lg);
   font-weight: 600;
@@ -1224,16 +1230,17 @@ select.bb-field {
 
 .bb-date-input {
   width: 100%;
-  padding-right: 26px;
+  padding-right: var(--bb-ctl-h);
 }
 
 .bb-date-btn {
   position: absolute;
-  top: 1px;
-  right: 1px;
-  width: 24px;
-  height: calc(var(--bb-ctl-h) - 2px);
+  top: 0;
+  right: 0;
+  width: var(--bb-ctl-h);
+  height: var(--bb-ctl-h);
   border: 0;
+  border-radius: 0 var(--bb-radius-s) var(--bb-radius-s) 0;
   background: transparent;
   color: var(--bb-text-muted);
   display: grid;

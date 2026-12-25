@@ -379,6 +379,7 @@ const dialogWs: CSSProperties = {
 };
 
 export const lab: CSSProperties = { width: 168, textAlign: "right", fontSize: 12, flexShrink: 0 };
+/** Espelho inline de `.bb-field` (U-POL-1/2). Preferir `className="bb-field"`. */
 export const fld: CSSProperties = {
   height: "var(--bb-ctl-h)",
   border: "1px solid var(--bb-border-control)",

@@ -64,10 +64,12 @@
   --bb-fs-md: 14px;
   --bb-fs-lg: 16px;
   --bb-lh: 1.35;
+  /* Controles: 26px compacta / 32px confortável (DESIGN §2.3). */
   --bb-ctl-h: 26px;
   --bb-row-h: 26px;
   --bb-pad-x: 8px;
   --bb-topbar-h: 44px;
+  /* Menu e abas (U-POL-8 / U-POL-9). */
   --bb-rail-w: 92px;
   --bb-tab-min: 120px;
   --bb-tabs-h: 34px;

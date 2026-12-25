@@ -120,6 +120,7 @@ export function FItem({
   );
 }
 
+/** Espelho inline de `.bb-field` para listas (U-POL-1/2). Preferir `className="bb-field"`. */
 export const winFld: CSSProperties = {
   height: "var(--bb-ctl-h)",
   border: "1px solid var(--bb-border-control)",
