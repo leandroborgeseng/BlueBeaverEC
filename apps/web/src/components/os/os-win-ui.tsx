@@ -126,15 +126,16 @@ export function WinForm({
   );
 
   const caixa = workspace ? { ...dialog, ...dialogWs, width: width ?? dialog.width } : { ...dialog, width: width ?? dialog.width };
+  const cls = workspace ? "bb-screen bb-eq-window" : undefined;
   if (onSubmit) {
     return (
-      <form className={workspace ? "bb-screen" : undefined} onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
+      <form className={cls} onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
         {inner}
       </form>
     );
   }
   return (
-    <div className={workspace ? "bb-screen" : undefined} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
+    <div className={cls} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
       {inner}
     </div>
   );
