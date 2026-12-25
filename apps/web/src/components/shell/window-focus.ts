@@ -49,3 +49,17 @@ export function restoreFocus(returnFocusId: string | null | undefined) {
     if (el && document.contains(el)) el.focus();
   });
 }
+
+/**
+ * Fecha a janela (× / Alt+W) capturando `returnFocusId` antes do close.
+ * Restaura o foco só quando não há dirty (mesmo comportamento do botão ×).
+ */
+export function closeRestoringFocus(
+  win: { returnFocusId?: string | null; dirty?: boolean } | null | undefined,
+  closeFn: () => void,
+) {
+  const back = win?.returnFocusId ?? null;
+  const dirty = Boolean(win?.dirty);
+  closeFn();
+  if (!dirty) restoreFocus(back);
+}

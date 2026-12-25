@@ -100,9 +100,50 @@ test("N16 QA: returnFocusId no abrir laudo restaura o botão Abrir", () => {
     payload: { id: "laudo-zz-1", tipo: "PREVENTIVA" },
     returnFocusId: "laudo-abrir-laudo-zz-1",
   });
+  assert.ok(opened.window);
   assert.equal(opened.window.returnFocusId, "laudo-abrir-laudo-zz-1");
   s = closeWindow(opened.state, opened.window.id);
   assert.equal(s.windows.length, 0);
+});
+
+test("N16 QA: Alt+W restaura foco no botão Abrir via returnFocusId", async () => {
+  const { useWorkspaceStore } = await import("../src/store/windows");
+  const { WorkspaceRuntime } = await import("../src/components/ws/WorkspaceRuntime");
+  const { matchShortcut } = await import("../src/store/workspace-logic.mjs");
+
+  assert.equal(matchShortcut({ key: "w", alt: true, ctrl: false, shift: false, inField: false }), "fechar");
+
+  document.body.innerHTML = `<button type="button" id="laudo-abrir-zz" tabindex="0">Abrir</button>`;
+  const outro = document.createElement("input");
+  document.body.appendChild(outro);
+  outro.focus();
+  assert.equal(document.activeElement, outro);
+
+  resetIds();
+  useWorkspaceStore.setState(createState());
+  useWorkspaceStore.getState().open({
+    kind: "laudo",
+    title: "Laudo · ZZTESTE",
+    payload: { id: "laudo-zz-altw", tipo: "PREVENTIVA" },
+    returnFocusId: "laudo-abrir-zz",
+  });
+  assert.equal(useWorkspaceStore.getState().windows[0]?.returnFocusId, "laudo-abrir-zz");
+
+  const el = mount(<WorkspaceRuntime />);
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", altKey: true, bubbles: true }));
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 50));
+  });
+
+  assert.equal(useWorkspaceStore.getState().windows.length, 0);
+  assert.equal(document.activeElement?.id, "laudo-abrir-zz");
+  assert.ok(el);
+
+  useWorkspaceStore.setState(createState());
 });
 
 test("N17 QA: concordância singular", () => {
