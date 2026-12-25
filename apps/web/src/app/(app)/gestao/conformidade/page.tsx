@@ -104,7 +104,7 @@ export default function ConformidadePage() {
             </div>
             <div>
               <FieldLabel>Título</FieldLabel>
-              <input name="titulo" placeholder="Título" required style={fieldStyle} />
+              <input name="titulo" aria-label="Título" placeholder="Ex.: Controle de padrões" required style={fieldStyle} />
             </div>
             <div>
               <FieldLabel>Procedimento</FieldLabel>

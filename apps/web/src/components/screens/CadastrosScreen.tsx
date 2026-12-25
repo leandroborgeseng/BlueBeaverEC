@@ -594,7 +594,7 @@ export function CadastrosScreen({
                     </option>
                   ))}
                 </select>
-                <Campo nome="Modelo" name="nome" placeholder="Modelo" />
+                <Campo nome="Modelo" name="nome" placeholder="Ex.: Infusomat Space" />
                 <button type="submit" style={saveBtn}>Adicionar modelo</button>
               </form>
             )}

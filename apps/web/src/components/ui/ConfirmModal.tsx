@@ -106,7 +106,7 @@ export function ConfirmModal({
           {title}
         </h2>
         {message && (
-          <p style={{ margin: "0 0 14px", fontSize: 13.5, color: "oklch(0.45 0.02 250)", lineHeight: 1.45 }}>
+          <p style={{ margin: "0 0 14px", fontSize: 13, color: "oklch(0.45 0.02 250)", lineHeight: 1.45 }}>
             {message}
           </p>
         )}

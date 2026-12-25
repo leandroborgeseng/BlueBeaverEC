@@ -9,14 +9,13 @@ import { useWindowStore, useWorkspaceStore } from "@/store/windows";
 import { useListF2 } from "@/components/ws/useListF2";
 import { chipsFrom, gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
 import {
   Badge,
   Btn,
   DataTable,
   Empty,
   Err,
-  FieldLabel,
-  FilterBar,
   PageHeader,
   Panel,
   fieldStyle,
@@ -57,7 +56,7 @@ type PlanoDetalhe = PlanoLinha & {
   itens: ItemCob[];
 };
 
-const input = { ...fieldStyle, minWidth: 140 };
+const input = { ...fieldStyle, minWidth: 0, width: "100%" };
 
 function nomeDe(v: unknown) {
   if (v && typeof v === "object" && "nome" in v) return String((v as { nome?: string }).nome ?? "Sem responsável");
@@ -301,73 +300,64 @@ export default function PlanosManutencaoScreen() {
         </div>
       )}
       {aviso && <p style={{ color: "var(--aion-warning)" }}>{aviso}</p>}
-      <FilterBar>
-        <div>
-          <FieldLabel htmlFor="pm-q">Buscar</FieldLabel>
-          <input id="pm-q" value={q} onChange={(e) => setQ(e.target.value)} style={input} placeholder="Texto" />
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-em">em</FieldLabel>
-          <select id="pm-em" value={em} onChange={(e) => setEm(e.target.value)} style={input}>
+      <BbFilterBar aria-label="Filtros de planos de manutenção">
+        <BbFilterField label="Buscar" htmlFor="pm-q" span={3}>
+          <input id="pm-q" className="bb-field" value={q} onChange={(e) => setQ(e.target.value)} style={input} placeholder="Ex.: preventiva monitores" />
+        </BbFilterField>
+        <BbFilterField label="em" htmlFor="pm-em" span={2}>
+          <select id="pm-em" className="bb-field" aria-label="Campo de busca" value={em} onChange={(e) => setEm(e.target.value)} style={input}>
             <option value="descricao">Descrição</option>
             <option value="oficina">Oficina</option>
             <option value="equipamento">Equipamento</option>
             <option value="setor">Setor</option>
             <option value="responsavel">Responsável</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-tag">TAG</FieldLabel>
-          <input id="pm-tag" value={tag} onChange={(e) => setTag(e.target.value)} style={input} />
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-pat">Patrimônio</FieldLabel>
-          <input id="pm-pat" value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} style={input} />
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-serie">Nº série</FieldLabel>
-          <input id="pm-serie" value={nSerie} onChange={(e) => setNSerie(e.target.value)} style={input} />
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-modelo">Modelo</FieldLabel>
-          <input id="pm-modelo" value={modelo} onChange={(e) => setModelo(e.target.value)} style={input} />
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-oficina">Oficina</FieldLabel>
-          <input id="pm-oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={input} />
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-abr">Abrangência</FieldLabel>
-          <select id="pm-abr" value={abrangencia} onChange={(e) => setAbrangencia(e.target.value)} style={input}>
+        </BbFilterField>
+        <BbFilterField label="TAG" htmlFor="pm-tag" span={2}>
+          <input id="pm-tag" className="bb-field" aria-label="TAG" value={tag} onChange={(e) => setTag(e.target.value)} style={input} placeholder="Ex.: ZZ-0001" />
+        </BbFilterField>
+        <BbFilterField label="Patrimônio" htmlFor="pm-pat" span={2}>
+          <input id="pm-pat" className="bb-field" aria-label="Patrimônio" value={patrimonio} onChange={(e) => setPatrimonio(e.target.value)} style={input} placeholder="Ex.: 45021" />
+        </BbFilterField>
+        <BbFilterField label="Nº série" htmlFor="pm-serie" span={2}>
+          <input id="pm-serie" className="bb-field" aria-label="Número de série" value={nSerie} onChange={(e) => setNSerie(e.target.value)} style={input} placeholder="Ex.: SN-1000" />
+        </BbFilterField>
+        <BbFilterField label="Modelo" htmlFor="pm-modelo" span={3}>
+          <input id="pm-modelo" className="bb-field" aria-label="Modelo" value={modelo} onChange={(e) => setModelo(e.target.value)} style={input} placeholder="Ex.: Multiparamétrico" />
+        </BbFilterField>
+        <BbFilterField label="Oficina" htmlFor="pm-oficina" span={3}>
+          <input id="pm-oficina" className="bb-field" aria-label="Oficina" value={oficina} onChange={(e) => setOficina(e.target.value)} style={input} placeholder="Ex.: Oficina Central" />
+        </BbFilterField>
+        <BbFilterField label="Abrangência" htmlFor="pm-abr" span={2}>
+          <select id="pm-abr" className="bb-field" aria-label="Abrangência" value={abrangencia} onChange={(e) => setAbrangencia(e.target.value)} style={input}>
             <option value="">Todas</option>
             <option value="EQUIPAMENTOS">Equipamentos</option>
             <option value="SETORES">Setores</option>
             <option value="RONDA">Ronda</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-exibir">Exibir</FieldLabel>
-          <select id="pm-exibir" value={exibir} onChange={(e) => setExibir(e.target.value)} style={input}>
+        </BbFilterField>
+        <BbFilterField label="Exibir" htmlFor="pm-exibir" span={2}>
+          <select id="pm-exibir" className="bb-field" aria-label="Exibir" value={exibir} onChange={(e) => setExibir(e.target.value)} style={input}>
             <option value="">Todos</option>
             <option value="vinculados">Vinculados</option>
             <option value="nao-vinculados">Não vinculados</option>
           </select>
-        </div>
-        <div>
-          <FieldLabel htmlFor="pm-sit">Situação</FieldLabel>
-          <select id="pm-sit" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={input}>
+        </BbFilterField>
+        <BbFilterField label="Situação" htmlFor="pm-sit" span={2}>
+          <select id="pm-sit" className="bb-field" aria-label="Situação" value={situacao} onChange={(e) => setSituacao(e.target.value)} style={input}>
             <option value="">Ativos e pausados</option>
             <option value="todos">Todos</option>
             <option value="inativos">Só inativos</option>
           </select>
-        </div>
-        <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+        </BbFilterField>
+        <label className="bb-span-2" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, minHeight: "var(--bb-ctl-h)" }}>
           <input type="checkbox" checked={semResponsavel} onChange={(e) => setSemResponsavel(e.target.checked)} />
           Sem responsável
         </label>
-        <div>
-          <Btn
-            variant="secondary"
+        <BbFilterActions>
+          <button
+            type="button"
+            className="bb-btn"
             onClick={() => {
               setQ("");
               setTag("");
@@ -382,9 +372,9 @@ export default function PlanosManutencaoScreen() {
             }}
           >
             Limpar
-          </Btn>
-        </div>
-      </FilterBar>
+          </button>
+        </BbFilterActions>
+      </BbFilterBar>
       <div className="bb-chips">
         {chipsFrom({ q, tag, patrimonio, nSerie, modelo, oficina, abrangencia, exibir, situacao, semResponsavel: semResponsavel ? "sim" : "" }).map((chip) => (
           <span key={chip.key} className="bb-chip">

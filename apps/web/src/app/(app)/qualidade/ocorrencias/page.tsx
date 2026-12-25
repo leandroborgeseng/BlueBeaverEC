@@ -127,8 +127,10 @@ export default function OcorrenciasPage() {
                 ))}
               </select>
               <input aria-label="Data do ocorrido" name="dataOcorrido" type="datetime-local" required style={fieldStyle} />
-              <textarea name="descricao" required placeholder="Descrição (sem dados de paciente)" rows={3} style={fieldStyle} />
-              <textarea name="medidasImediatas" placeholder="Medidas imediatas" rows={2} style={fieldStyle} />
+              <FieldLabel htmlFor="oc-desc">Descrição</FieldLabel>
+              <textarea id="oc-desc" name="descricao" required aria-label="Descrição" placeholder="Relato sem dados de paciente" rows={3} style={fieldStyle} />
+              <FieldLabel htmlFor="oc-medidas">Medidas imediatas</FieldLabel>
+              <textarea id="oc-medidas" name="medidasImediatas" aria-label="Medidas imediatas" placeholder="Ex.: equipamento isolado e sinalizado" rows={2} style={fieldStyle} />
               <select aria-label="Equipamento" name="equipamentoId" style={fieldStyle} defaultValue="">
                 <option value="">Equipamento</option>
                 {equips.map((eq) => (
@@ -274,8 +276,10 @@ export default function OcorrenciasPage() {
                     }}
                     style={{ display: "grid", gap: 8, marginTop: 8 }}
                   >
-                    <input name="descricao" required placeholder="Ação" style={fieldStyle} />
-                    <input name="responsavelNome" placeholder="Responsável" style={fieldStyle} />
+                    <FieldLabel htmlFor="acao-desc">Ação</FieldLabel>
+                    <input id="acao-desc" name="descricao" required aria-label="Ação" placeholder="Ex.: treinar equipe do setor" style={fieldStyle} />
+                    <FieldLabel htmlFor="acao-resp">Responsável</FieldLabel>
+                    <input id="acao-resp" name="responsavelNome" aria-label="Responsável" placeholder="Ex.: João Silva" style={fieldStyle} />
                     <BbDate name="prazo" style={fieldStyle} />
                     <Btn type="submit" variant="secondary">
                       Incluir ação

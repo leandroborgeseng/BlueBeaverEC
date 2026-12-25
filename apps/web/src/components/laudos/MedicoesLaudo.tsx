@@ -320,7 +320,7 @@ export function MedicoesLaudo({
             <strong>Memória de cálculo</strong>
             <button type="button" className="bb-btn" onClick={() => setMemoriaId(null)}>Fechar</button>
           </div>
-          <pre style={{ margin: "8px 0 0", fontSize: 11, whiteSpace: "pre-wrap" }}>
+          <pre style={{ margin: "8px 0 0", fontSize: 12, whiteSpace: "pre-wrap" }}>
             {JSON.stringify(aoVivo.find((x) => chave(x.p) === memoriaId)?.r.memoria ?? {}, null, 2)}
           </pre>
         </div>

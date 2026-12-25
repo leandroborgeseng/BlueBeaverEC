@@ -105,8 +105,10 @@ export default function AlertasPage() {
                   </option>
                 ))}
               </select>
-              <input name="titulo" required placeholder="Título" style={fieldStyle} />
-              <input name="origem" required placeholder="Origem (fabricante, circular…)" style={fieldStyle} />
+              <FieldLabel htmlFor="alerta-titulo">Título</FieldLabel>
+              <input id="alerta-titulo" name="titulo" required aria-label="Título" placeholder="Ex.: Alerta de segurança elétrica" style={fieldStyle} />
+              <FieldLabel htmlFor="alerta-origem">Origem</FieldLabel>
+              <input id="alerta-origem" name="origem" required aria-label="Origem" placeholder="Ex.: fabricante, circular Anvisa" style={fieldStyle} />
               <BbDate name="prazo" style={fieldStyle} />
               <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
               <select aria-label="Equipamentos" name="equipamentoIds" multiple size={4} style={fieldStyle}>

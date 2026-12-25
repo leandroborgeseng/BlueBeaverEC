@@ -198,7 +198,7 @@ export default function OsAreaPage() {
         </div>
         <div>
           <FieldLabel>Destaque</FieldLabel>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, height: 38, fontSize: 13 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, height: "var(--bb-ctl-h)", fontSize: 13 }}>
             <input type="checkbox" checked={atrasada} onChange={(e) => setAtrasada(e.target.checked)} />
             Só atrasadas
           </label>

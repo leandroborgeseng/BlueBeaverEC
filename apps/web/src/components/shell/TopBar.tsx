@@ -294,12 +294,13 @@ export function TopBar({
               style={{
                 border: "none",
                 background: "transparent",
-                fontSize: 13.5,
+                fontSize: 14,
                 fontWeight: 600,
                 color: "oklch(0.32 0.015 255)",
                 maxWidth: 320,
                 cursor: "pointer",
               }}
+              aria-label="Estabelecimento"
             >
               {estabelecimentos.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -308,7 +309,7 @@ export function TopBar({
               ))}
             </select>
           ) : (
-            <span style={{ fontSize: 13.5, fontWeight: 600 }}>{estabelecimentoNome ?? "Estabelecimento"}</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{estabelecimentoNome ?? "Estabelecimento"}</span>
           )}
         </div>
       </div>

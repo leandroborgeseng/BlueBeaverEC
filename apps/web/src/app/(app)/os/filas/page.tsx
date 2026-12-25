@@ -47,7 +47,7 @@ export default function OsFilasHubPage() {
               }}
             >
               <strong style={{ display: "block", fontSize: 16, marginBottom: 8 }}>{card.title}</strong>
-              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.45, color: "oklch(0.45 0.02 250)" }}>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: "oklch(0.45 0.02 250)" }}>
                 {card.body}
               </p>
               <span

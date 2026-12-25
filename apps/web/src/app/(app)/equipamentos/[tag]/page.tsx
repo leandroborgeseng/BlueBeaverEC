@@ -784,7 +784,7 @@ export default function EquipamentoPagina() {
                     <option value="NOTA_FISCAL">Nota fiscal</option>
                     <option value="OUTRO">Outro</option>
                   </select>
-                  <input name="descricao" placeholder="Descrição" style={fieldStyle} />
+                  <input name="descricao" aria-label="Descrição do documento" placeholder="Ex.: manual do fabricante" style={fieldStyle} />
                 </div>
                 <input name="arquivo" type="file" accept="image/*,.pdf" />
                 <Btn type="submit">Enviar</Btn>
@@ -858,7 +858,7 @@ export default function EquipamentoPagina() {
                   </select>
                   <input name="responsavelNome" placeholder="Ou nome livre" style={fieldStyle} />
                 </div>
-                <input name="motivo" required minLength={3} placeholder="Motivo" style={fieldStyle} />
+                <input name="motivo" required minLength={3} aria-label="Motivo" placeholder="Ex.: transferência entre setores" style={fieldStyle} />
                 <Btn type="submit">Registrar</Btn>
               </form>
             </Surface>

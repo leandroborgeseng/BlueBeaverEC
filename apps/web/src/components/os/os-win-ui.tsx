@@ -126,15 +126,16 @@ export function WinForm({
   );
 
   const caixa = workspace ? { ...dialog, ...dialogWs, width: width ?? dialog.width } : { ...dialog, width: width ?? dialog.width };
+  const cls = workspace ? "bb-screen bb-eq-window" : undefined;
   if (onSubmit) {
     return (
-      <form className={workspace ? "bb-screen" : undefined} onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
+      <form className={cls} onSubmit={onSubmit} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
         {inner}
       </form>
     );
   }
   return (
-    <div className={workspace ? "bb-screen" : undefined} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
+    <div className={cls} style={caixa} onMouseDown={(e) => e.stopPropagation()}>
       {inner}
     </div>
   );
@@ -379,6 +380,7 @@ const dialogWs: CSSProperties = {
 };
 
 export const lab: CSSProperties = { width: 168, textAlign: "right", fontSize: 12, flexShrink: 0 };
+/** Espelho inline de `.bb-field` (U-POL-1/2). Preferir `className="bb-field"`. */
 export const fld: CSSProperties = {
   height: "var(--bb-ctl-h)",
   border: "1px solid var(--bb-border-control)",

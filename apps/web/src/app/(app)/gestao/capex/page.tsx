@@ -176,7 +176,7 @@ export default function CapexPage() {
             <form onSubmit={(e) => void createCapex(e)} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 2fr auto", gap: 10, alignItems: "end" }}>
               <div>
                 <FieldLabel>Descrição</FieldLabel>
-                <input name="descricao" placeholder="Descrição" required style={fieldStyle} />
+                <input name="descricao" aria-label="Descrição" placeholder="Ex.: substituição de monitores" required style={fieldStyle} />
               </div>
               <div>
                 <FieldLabel>Valor</FieldLabel>
