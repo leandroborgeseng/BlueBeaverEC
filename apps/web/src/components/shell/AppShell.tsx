@@ -11,7 +11,9 @@ import {
   perfilVaiParaMobile,
   type SessionMe,
 } from "@/lib/session";
+import { resolverDestinoMobile, rotaDesktopLiberada } from "@/lib/destino-mobile";
 import { Loading } from "@/components/ui/aion-ui";
+import { AvisoDesktopMobile } from "@/components/ws/AvisoDesktopMobile";
 import { SideRail } from "./SideRail";
 import { TopBar } from "./TopBar";
 import { FloatingWindowLayer } from "./FloatingWindow";
@@ -27,6 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<SessionMe | null>(null);
+  const [avisoDesktop, setAvisoDesktop] = useState(false);
 
   useEffect(() => {
     if (!getToken()) {
@@ -46,10 +49,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!me) return;
-    if (pathname.startsWith("/mobile")) return;
-    if (perfilVaiParaMobile(me.perfil) && preferMobileShell()) {
-      router.replace("/mobile");
+    if (pathname.startsWith("/mobile")) {
+      setAvisoDesktop(false);
+      return;
     }
+    if (!(perfilVaiParaMobile(me.perfil) && preferMobileShell())) {
+      setAvisoDesktop(false);
+      return;
+    }
+    if (rotaDesktopLiberada(pathname)) {
+      setAvisoDesktop(false);
+      return;
+    }
+    const search = window.location.search;
+    const dest = resolverDestinoMobile(pathname, search);
+    if (dest.tipo === "mobile") {
+      setAvisoDesktop(false);
+      router.replace(dest.href);
+      return;
+    }
+    setAvisoDesktop(true);
   }, [me, pathname, router]);
 
   useEffect(() => {
@@ -110,6 +129,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
         <Loading text="Carregando sessão…" />
       </div>
+    );
+  }
+
+  if (avisoDesktop) {
+    return (
+      <SessionProvider value={me}>
+        <AvisoDesktopMobile pathname={pathname} />
+      </SessionProvider>
     );
   }
 

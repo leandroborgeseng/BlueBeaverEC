@@ -711,13 +711,12 @@ export function OsEditor({
       </div>
 
       <div
+        data-bb-footer=""
+        className="bb-win-footer"
         style={{
           display: "flex",
           alignItems: "center",
           gap: 8,
-          padding: "8px 12px",
-          borderTop: "1px solid #e8e8e8",
-          background: "#fafafa",
           flexWrap: "wrap",
         }}
       >
@@ -733,7 +732,19 @@ export function OsEditor({
         <button type="button" style={ghostBtn} onClick={() => setEtiquetaAberta(true)}>
           Etiqueta
         </button>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div className="bb-footer-risk" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {!encerrada && (
+            <button type="button" style={ghostBtn} onClick={() => setStatusModal("cancelar")}>
+              Cancelar OS
+            </button>
+          )}
+          {encerrada && (
+            <button type="button" style={ghostBtn} onClick={() => setStatusModal("reabrir")}>
+              Reabrir
+            </button>
+          )}
+        </div>
+        <div className="bb-footer-actions" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <button type="button" style={ghostBtn} onClick={() => setImpressaoAberta(true)}>
             Imprimir
           </button>
@@ -754,26 +765,16 @@ export function OsEditor({
               Fechar OS
             </button>
           )}
-          {!encerrada && (
-            <button type="button" style={ghostBtn} onClick={() => setStatusModal("cancelar")}>
-              Cancelar OS
-            </button>
-          )}
-          {encerrada && (
-            <button type="button" style={ghostBtn} onClick={() => setStatusModal("reabrir")}>
-              Reabrir
-            </button>
-          )}
           <button type="button" style={ghostBtn} onClick={onDone}>
             Cancelar
           </button>
           {!locked && (
-            <button type="button" style={ghostBtn} disabled={busy} onClick={() => void salvar(true)}>
+            <button type="button" style={ghostBtn} data-bb-save="" disabled={busy} onClick={() => void salvar(true)}>
               Salvar e Fechar
             </button>
           )}
           {!locked && (
-            <button type="button" style={solidOrange} disabled={busy} onClick={() => void salvar(false)}>
+            <button type="button" style={solidOrange} data-bb-save="" disabled={busy} onClick={() => void salvar(false)}>
               {busy ? "Salvando…" : "Salvar"}
             </button>
           )}

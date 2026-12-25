@@ -21,6 +21,7 @@ import {
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbMultiSelect } from "@/components/ws/BbMultiSelect";
 
 type Treino = {
   id: string;
@@ -54,6 +55,8 @@ export default function TreinamentosPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [erroOpcoes, setErroOpcoes] = useState<string | null>(null);
   const [erroColabs, setErroColabs] = useState(false);
+  const [participanteIds, setParticipanteIds] = useState<string[]>([]);
+  const [equipamentoIds, setEquipamentoIds] = useState<string[]>([]);
 
   async function loadLista() {
     try {
@@ -105,8 +108,8 @@ export default function TreinamentosPage() {
   async function criar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const ids = fd.getAll("colaboradorIds").map(String);
-    const eqIds = fd.getAll("equipamentoIds").map(String);
+    const ids = participanteIds.length ? participanteIds : fd.getAll("colaboradorIds").map(String);
+    const eqIds = equipamentoIds.length ? equipamentoIds : fd.getAll("equipamentoIds").map(String);
     const f = fd.get("arquivo") as File | null;
     await api("/qualidade/treinamentos", {
       method: "POST",
@@ -124,6 +127,8 @@ export default function TreinamentosPage() {
       }),
     });
     e.currentTarget.reset();
+    setParticipanteIds([]);
+    setEquipamentoIds([]);
     await load();
   }
 
@@ -185,21 +190,29 @@ export default function TreinamentosPage() {
                 ))}
               </select>
               <FieldLabel>Participantes</FieldLabel>
-              <select aria-label="Participantes" name="colaboradorIds" multiple size={4} style={fieldStyle}>
-                {colabs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome} ({c.matricula})
-                  </option>
-                ))}
-              </select>
+              <BbMultiSelect
+                ariaLabel="Participantes"
+                name="colaboradorIds"
+                label="participantes"
+                value={participanteIds}
+                onChange={setParticipanteIds}
+                options={colabs.map((c) => ({
+                  value: c.id,
+                  label: `${c.nome}${c.matricula ? ` (${c.matricula})` : ""}}`,
+                }))}
+              />
               <FieldLabel>Equipamentos</FieldLabel>
-              <select aria-label="Equipamentos" name="equipamentoIds" multiple size={3} style={fieldStyle}>
-                {equips.map((eq) => (
-                  <option key={eq.id} value={eq.id}>
-                    {eq.tag} · {eq.nome}
-                  </option>
-                ))}
-              </select>
+              <BbMultiSelect
+                ariaLabel="Equipamentos"
+                name="equipamentoIds"
+                label="equipamentos"
+                value={equipamentoIds}
+                onChange={setEquipamentoIds}
+                options={equips.map((eq) => ({
+                  value: eq.id,
+                  label: `${eq.tag ?? ""} · ${eq.nome}`.trim(),
+                }))}
+              />
               <input aria-label="Arquivo do treinamento" type="file" name="arquivo" accept="application/pdf,image/*" />
               <Btn type="submit">Registrar treinamento</Btn>
             </form>

@@ -252,7 +252,7 @@ export default function ContratosPage() {
           </Btn>
         }
       />
-      {msg && <Err>{msg}</Err>}
+      {msg && <Err id="contratos-erro">{msg}</Err>}
 
       {alertas && (alertas.slaEstourados.length > 0 || alertas.reajuste.length > 0) && (
         <div style={{ marginBottom: 14 }}>
@@ -477,7 +477,7 @@ export default function ContratosPage() {
           </tbody>
         </DataTable>
       )}
-      {!loading && filtered.length === 0 && <Empty text="Nenhum contrato encontrado." />}
+      {!loading && !msg && filtered.length === 0 && <Empty text="Nenhum contrato encontrado." />}
 
       <FormDialog
         open={Boolean(edit)}

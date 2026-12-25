@@ -735,14 +735,26 @@ export function LaudoEditor({
           </div>
 
           {!locked && !viewMode && (
-            <Btn type="button" onClick={() => void salvar()}>
-              Salvar rascunho
-            </Btn>
+            <div data-bb-footer="" className="bb-win-footer">
+              <div className="bb-footer-actions">
+                <span data-bb-save="">
+                  <Btn type="button" onClick={() => void salvar()}>
+                    Salvar rascunho
+                  </Btn>
+                </span>
+              </div>
+            </div>
           )}
           {!locked && viewMode && !congelado && (
-            <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
-              Salvar rascunho
-            </Btn>
+            <div data-bb-footer="" className="bb-win-footer">
+              <div className="bb-footer-actions">
+                <span data-bb-save="">
+                  <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
+                    Salvar rascunho
+                  </Btn>
+                </span>
+              </div>
+            </div>
           )}
 
           {viewMode && laudo && (
@@ -1083,14 +1095,18 @@ export function LaudoEditor({
             </div>
           )}
           {!locked && !viewMode && (
-            <Btn type="button" onClick={() => void salvar()}>
-              Salvar rascunho
-            </Btn>
+            <span data-bb-save="">
+              <Btn type="button" onClick={() => void salvar()}>
+                Salvar rascunho
+              </Btn>
+            </span>
           )}
           {!locked && viewMode && !(viewMode && laudo && laudo.statusDocumento === "FINAL") && (
-            <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
-              Salvar rascunho
-            </Btn>
+            <span data-bb-save="">
+              <Btn type="button" onClick={() => void salvarRascunhoExistente()}>
+                Salvar rascunho
+              </Btn>
+            </span>
           )}
         </div>
       )}

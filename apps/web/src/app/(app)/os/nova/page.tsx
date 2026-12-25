@@ -29,11 +29,18 @@ export default function NovaOsPage() {
   const [pecas, setPecas] = useState<EstoqueItem[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [tagInvalida, setTagInvalida] = useState(false);
   const [pecaCodigo, setPecaCodigo] = useState("");
   const [pecaQtd, setPecaQtd] = useState(1);
   const [busy, setBusy] = useState(false);
   const [tagInicial, setTagInicial] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
+  const ERRO_ID = "os-nova-erro";
+  const TAG_ID = "os-nova-tag";
+
+  function focarTag() {
+    requestAnimationFrame(() => document.getElementById(TAG_ID)?.focus());
+  }
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tag");
@@ -91,10 +98,19 @@ export default function NovaOsPage() {
     e.preventDefault();
     if (busy) return;
     setErro(null);
+    setTagInvalida(false);
+    const form = e.currentTarget;
+    const tag = tagInicial.trim();
+    if (!tag) {
+      setErro("Informe a TAG do equipamento.");
+      setTagInvalida(true);
+      focarTag();
+      return;
+    }
     setBusy(true);
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(form);
     const body: Record<string, unknown> = {
-      equipamentoTag: String(fd.get("equipamentoTag")),
+      equipamentoTag: tag,
       tipo: String(fd.get("tipo")),
       prioridade: String(fd.get("prioridade")),
       oficina: String(fd.get("oficina") || "") || undefined,
@@ -116,7 +132,9 @@ export default function NovaOsPage() {
       router.push("/os");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível abrir a OS. Tente de novo.");
+      setTagInvalida(true);
       setBusy(false);
+      focarTag();
     }
   }
 
@@ -131,14 +149,19 @@ export default function NovaOsPage() {
         <p style={{ margin: "0 0 12px", fontSize: 13, color: "var(--bb-text-muted)" }}>
           Duplicidade não bloqueia · peça reserva estoque até fechar/cancelar
         </p>
-        <form ref={formRef} onSubmit={(e) => void onSubmit(e)} className="bb-form-grid">
+        <form ref={formRef} noValidate onSubmit={(e) => void onSubmit(e)} className="bb-form-grid">
           <div className="bb-field-stack bb-span-6">
             <FieldLabel required>TAG do equipamento</FieldLabel>
             <EquipLookup
+              codeId={TAG_ID}
               codigo={tagInicial}
               required
+              ariaInvalid={tagInvalida}
+              ariaDescribedBy={tagInvalida && erro ? ERRO_ID : undefined}
               onCodigo={(codigo, item) => {
                 setTagInicial(codigo);
+                setTagInvalida(false);
+                setErro(null);
                 if (item) void onTagBlur(item.codigo);
               }}
             />
@@ -211,7 +234,7 @@ export default function NovaOsPage() {
           </div>
           {erro && (
             <div className="bb-span-12">
-              <Err>{erro}</Err>
+              <Err id={ERRO_ID}>{erro}</Err>
             </div>
           )}
           <div className="bb-form-actions">

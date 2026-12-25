@@ -7,11 +7,11 @@ import type { AuthUser } from "./current-user.decorator";
 import type { Request, Response } from "express";
 
 class LoginDto {
-  @IsEmail()
+  @IsEmail({}, { message: "Informe um e-mail válido." })
   email!: string;
 
-  @IsString()
-  @MinLength(4)
+  @IsString({ message: "Informe sua senha." })
+  @MinLength(4, { message: "Informe sua senha." })
   senha!: string;
 
   @IsOptional()

@@ -118,6 +118,7 @@ export default function OsRapidaPage() {
         {erro && <Err>{erro}</Err>}
         <form
           ref={formRef}
+          noValidate
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             void submit(false);

@@ -298,6 +298,7 @@ export function Btn({
   style,
   size = "md",
   title,
+  id,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -308,6 +309,7 @@ export function Btn({
   style?: CSSProperties;
   size?: "md" | "sm";
   title?: string;
+  id?: string;
 }) {
   const base: CSSProperties = {
     display: "inline-flex",
@@ -345,13 +347,13 @@ export function Btn({
   const s = { ...base, ...variants[variant] };
   if (href) {
     return (
-      <Link href={href} style={s}>
+      <Link href={href} id={id} style={s}>
         {children}
       </Link>
     );
   }
   return (
-    <button type={type} onClick={onClick} disabled={disabled} title={title} style={s}>
+    <button id={id} type={type} onClick={onClick} disabled={disabled} title={title} style={s}>
       {children}
     </button>
   );
@@ -469,9 +471,11 @@ export function Loading({ text = "Carregando…" }: { text?: string }) {
   );
 }
 
-export function Err({ children }: { children: ReactNode }) {
+export function Err({ children, id }: { children: ReactNode; id?: string }) {
   return (
     <div
+      id={id}
+      role="alert"
       style={{
         marginBottom: 12,
         padding: "10px 12px",

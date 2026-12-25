@@ -22,6 +22,7 @@ import {
 import { QualidadeTabs, fileToDataUrl, fmtData } from "../tabs";
 import { TelaWs } from "@/components/ws/tela";
 import { BbDate } from "@/components/ws/BbDate";
+import { BbMultiSelect } from "@/components/ws/BbMultiSelect";
 
 type Alerta = {
   id: string;
@@ -45,6 +46,7 @@ export default function AlertasPage() {
   const [items, setItems] = useState<Alerta[]>([]);
   const [sel, setSel] = useState<Alerta | null>(null);
   const [equips, setEquips] = useState<Opt[]>([]);
+  const [equipamentoIds, setEquipamentoIds] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
 
   async function load() {
@@ -76,10 +78,11 @@ export default function AlertasPage() {
         prazo: String(fd.get("prazo") || "") || undefined,
         protocoloComunicacaoExterna: String(fd.get("protocolo") || "") || undefined,
         observacao: String(fd.get("observacao") || "") || undefined,
-        equipamentoIds: fd.getAll("equipamentoIds").map(String),
+        equipamentoIds: equipamentoIds.length ? equipamentoIds : fd.getAll("equipamentoIds").map(String),
       }),
     });
     e.currentTarget.reset();
+    setEquipamentoIds([]);
     await load();
   }
 
@@ -111,13 +114,18 @@ export default function AlertasPage() {
               <input id="alerta-origem" name="origem" required aria-label="Origem" placeholder="Ex.: fabricante, circular Anvisa" style={fieldStyle} />
               <BbDate name="prazo" style={fieldStyle} />
               <textarea name="protocolo" placeholder="Protocolo de comunicação externa (se houver)" rows={2} style={fieldStyle} />
-              <select aria-label="Equipamentos" name="equipamentoIds" multiple size={4} style={fieldStyle}>
-                {equips.map((eq) => (
-                  <option key={eq.id} value={eq.id}>
-                    {eq.tag} · {eq.nome}
-                  </option>
-                ))}
-              </select>
+              <FieldLabel>Equipamentos</FieldLabel>
+              <BbMultiSelect
+                ariaLabel="Equipamentos"
+                name="equipamentoIds"
+                label="equipamentos"
+                value={equipamentoIds}
+                onChange={setEquipamentoIds}
+                options={equips.map((eq) => ({
+                  value: eq.id,
+                  label: `${eq.tag ?? ""} · ${eq.nome}`.trim(),
+                }))}
+              />
               <Btn type="submit">Registrar alerta</Btn>
             </form>
           )}

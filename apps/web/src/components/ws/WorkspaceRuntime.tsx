@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { closeRestoringFocus } from "@/components/shell/window-focus";
 import { useSession } from "@/lib/session";
 import { useWorkspaceStore } from "@/store/windows";
 import {
@@ -162,8 +163,12 @@ export function WorkspaceRuntime() {
       }
       if (action === "fechar") {
         e.preventDefault();
-        if (st.activeWindowId) st.requestClose(st.activeWindowId);
-        else if (st.activeTabId) st.requestCloseTab(st.activeTabId);
+        if (st.activeWindowId) {
+          const win = st.windows.find((w) => w.id === st.activeWindowId);
+          closeRestoringFocus(win, () => st.requestClose(st.activeWindowId!));
+        } else if (st.activeTabId) {
+          st.requestCloseTab(st.activeTabId);
+        }
         return;
       }
       if (action === "salvar" || action === "salvar-fechar") {
@@ -203,6 +208,11 @@ export function WorkspaceRuntime() {
         if (action === "minimizar") st.minimize(st.activeWindowId);
         else if (action === "maximizar") st.toggleMaximize(st.activeWindowId);
         else st.applySnap(st.activeWindowId, action === "encaixar-esquerda" ? "left" : "right");
+        return;
+      }
+      if (action === "atalhos") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("bb-open-panel", { detail: "atalhos" }));
         return;
       }
       if (action === "proxima" || action === "anterior") {

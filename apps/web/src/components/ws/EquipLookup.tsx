@@ -30,12 +30,19 @@ export function EquipLookup({
   onCodigo,
   required,
   disabled,
+  codeId,
+  ariaInvalid,
+  ariaDescribedBy,
 }: {
   name?: string;
   codigo: string;
   onCodigo: (codigo: string, item: EquipEscolha | null) => void;
   required?: boolean;
   disabled?: boolean;
+  /** id do input de código (foco / aria em formulários) */
+  codeId?: string;
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
 }) {
   const listId = useId();
   const [descricao, setDescricao] = useState("");
@@ -182,12 +189,15 @@ export function EquipLookup({
     <div className="bb-lookup-wrap">
     <div className={`bb-lookup${ocupado ? " is-busy" : ""}${required ? " is-required" : ""}`} aria-busy={ocupado}>
       <input
+        id={codeId}
         name={name}
         className="bb-lookup-code"
         aria-label="Código do equipamento"
         aria-autocomplete="list"
         aria-controls={listId}
         aria-expanded={aberto}
+        aria-invalid={ariaInvalid ? "true" : undefined}
+        aria-describedby={ariaDescribedBy}
         value={codigo}
         required={required}
         aria-required={required || undefined}

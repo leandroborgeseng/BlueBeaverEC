@@ -32,6 +32,7 @@ import {
 import { Badge, Btn, DataTable, Empty, Err, FieldLabel, PageHeader, Panel, fieldStyle, td, th } from "@/components/ui/aion-ui";
 import { BbDate } from "@/components/ws/BbDate";
 import { useRecordMode } from "@/components/ws/RecordModeContext";
+import { BbMultiSelect } from "@/components/ws/BbMultiSelect";
 import { ErroCarga, GradeSkeleton } from "@/components/ws/tela";
 
 type Opt = { id: string; nome: string };
@@ -479,9 +480,14 @@ export function PlanoForm({
                   {FILTROS_RONDA_SETOR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 {form.rondaSetores === "SELECIONADOS" && (
-                  <select aria-label="Setores selecionados da ronda" multiple value={rondaSetores} onChange={(e) => setRondaSetores([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
-                    {setores.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
-                  </select>
+                  <BbMultiSelect
+                    ariaLabel="Setores selecionados da ronda"
+                    label="setores"
+                    value={rondaSetores}
+                    onChange={setRondaSetores}
+                    disabled={!editavel}
+                    options={setores.map((s) => ({ value: s.id, label: s.nome }))}
+                  />
                 )}
               </div>
               <div>
@@ -491,9 +497,14 @@ export function PlanoForm({
                 </select>
                 {form.rondaEquipamentos === "SELECIONADOS" && (
                   <>
-                    <select aria-label="Equipamentos selecionados da ronda" multiple value={rondaEqs} onChange={(e) => setRondaEqs([...e.target.selectedOptions].map((o) => o.value))} style={{ ...fieldStyle, minHeight: 80 }}>
-                      {equips.map((s) => <option key={s.id} value={s.id}>{s.tag} · {s.nome}</option>)}
-                    </select>
+                    <BbMultiSelect
+                      ariaLabel="Equipamentos selecionados da ronda"
+                      label="equipamentos"
+                      value={rondaEqs}
+                      onChange={setRondaEqs}
+                      disabled={!editavel}
+                      options={equips.map((s) => ({ value: s.id, label: `${s.tag} · ${s.nome}` }))}
+                    />
                     <EquipLookup
                       name="rondaEquipamento"
                       codigo={rondaTag}
@@ -812,14 +823,16 @@ export function PlanoForm({
         </DataTable>
       )}
 
-      <div style={{ position: "sticky", bottom: 0, display: "flex", gap: 8, padding: "12px 0", background: "var(--aion-bg)" }}>
-        {!locked && (
-          <Btn disabled={!editavel || (planoId !== "novo" && carga !== "ready")} onClick={() => void salvar(false)}>Salvar</Btn>
-        )}
-        {!locked && (
-          <Btn disabled={!editavel || (planoId !== "novo" && carga !== "ready")} variant="secondary" onClick={() => void salvar(true)}>Salvar e fechar</Btn>
-        )}
-        <Btn variant="ghost" href="/gestao/planos-manutencao">Cancelar</Btn>
+      <div data-bb-footer="" className="bb-win-footer" style={{ position: "sticky", bottom: 0, background: "var(--aion-bg)" }}>
+        <div className="bb-footer-actions">
+          <Btn variant="ghost" href="/gestao/planos-manutencao">Cancelar</Btn>
+          {!locked && (
+            <Btn data-bb-save="" disabled={!editavel || (planoId !== "novo" && carga !== "ready")} variant="secondary" onClick={() => void salvar(true)}>Salvar e fechar</Btn>
+          )}
+          {!locked && (
+            <Btn data-bb-save="" disabled={!editavel || (planoId !== "novo" && carga !== "ready")} onClick={() => void salvar(false)}>Salvar</Btn>
+          )}
+        </div>
       </div>
     </div>
   );

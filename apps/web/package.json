@@ -7,7 +7,7 @@
     "build": "pnpm --filter @aion/shared build && next build",
     "start": "node scripts/start-prod.mjs",
     "lint": "next lint",
-    "test": "node --test scripts/*.test.mjs && TSX_TSCONFIG_PATH=./tsconfig.test.json node --import tsx --test scripts/digitacao-janela.test.tsx scripts/hotfix-b1-abas.test.tsx scripts/bb-date.test.tsx scripts/bb-filter-bar.test.tsx scripts/consultar-modal.test.tsx scripts/conflito-dialogo.test.tsx scripts/plano-payload.test.ts scripts/sessao-desfazer.test.tsx scripts/lookup-lupa.test.tsx scripts/consultar-modo-n01.test.tsx scripts/plano-carga-n06.test.tsx scripts/treinamentos-colaboradores.test.tsx scripts/estado-dados-n04.test.tsx"
+    "test": "node --test scripts/*.test.mjs && TSX_TSCONFIG_PATH=./tsconfig.test.json node --import tsx --test scripts/digitacao-janela.test.tsx scripts/hotfix-b1-abas.test.tsx scripts/bb-date.test.tsx scripts/bb-filter-bar.test.tsx scripts/consultar-modal.test.tsx scripts/conflito-dialogo.test.tsx scripts/plano-payload.test.ts scripts/sessao-desfazer.test.tsx scripts/lookup-lupa.test.tsx scripts/consultar-modo-n01.test.tsx scripts/plano-carga-n06.test.tsx scripts/treinamentos-colaboradores.test.tsx scripts/estado-dados-n04.test.tsx scripts/ux-onda2-n09.test.ts scripts/ux-onda2-n17.test.tsx scripts/ux-onda2-n18.test.ts scripts/ux-onda2-n08-n38.test.tsx scripts/ux-onda2-foco.test.tsx scripts/ux-onda2-qa-ciclo1.test.tsx scripts/ux-onda2-os-nova-n09.test.tsx"
   },
   "dependencies": {
     "@aion/shared": "workspace:*",
