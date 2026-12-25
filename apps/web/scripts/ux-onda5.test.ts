@@ -36,6 +36,21 @@ test("N26: microcopy de negócio sem jargão técnico nas telas citadas", () => 
   assert.doesNotMatch(ind, /Limitações do histórico HEF/);
   assert.match(ind, /Como calculamos/);
   assert.doesNotMatch(ind, /Snapshot de situação/);
+  assert.match(ind, /Exportar CSV/);
+  assert.doesNotMatch(ind, />\s*JSON\s*</);
+  assert.doesNotMatch(ind, /exportar\(\"json\"\)/);
+
+  const indSvc = fs.readFileSync(
+    path.resolve(rootDir, "../api/src/indicadores/indicadores.service.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(indSvc, /Snapshot de situação do parque não é uptime/);
+  assert.doesNotMatch(
+    indSvc,
+    /nota:\s*"MTTR\/MTBF\/disponibilidade só saem com paradas registradas\. Snapshot/,
+  );
+  assert.match(indSvc, /situação atual do parque retrata o momento/);
+  assert.doesNotMatch(indSvc, /nota:.*\buptime\b/i);
 
   const capex = read("src/app/(app)/gestao/capex/page.tsx");
   assert.match(capex, /Fim de suporte \(EoS\)/);
@@ -123,6 +138,12 @@ test("N40: padding inferior do app de campo", () => {
 test("N42: estado único de permissão com saída útil", () => {
   const portal = read("src/app/(app)/portal/os/[numero]/page.tsx");
   assert.match(portal, /Voltar para minhas OS|Voltar ao início/);
+  assert.match(portal, /href=\"\/portal\/abrir-solicitacao\"/);
+  assert.match(portal, /href=\"\/portal\/os-abertas\"/);
+  assert.doesNotMatch(portal, /href=\"\/portal\"/);
+  assert.doesNotMatch(portal, /href=\"\/portal\/os\"/);
+  assert.ok(fs.existsSync(path.join(rootDir, "src/app/(app)/portal/abrir-solicitacao/page.tsx")));
+  assert.ok(fs.existsSync(path.join(rootDir, "src/app/(app)/portal/os-abertas/page.tsx")));
 
   const sol = read("src/app/mobile/solicitar/page.tsx");
   assert.match(sol, /Sem permissão/);
@@ -161,6 +182,12 @@ test("N43: vocabulário único no app de campo", () => {
   const qr = read("src/app/mobile/qr/qr-inner.tsx");
   assert.match(qr, /Ler QR/);
   assert.match(qr, /Digitar TAG|Buscar pela TAG/);
+
+  const home = read("src/app/mobile/page.tsx");
+  assert.match(home, /title=\"Abrir chamado\"/);
+  assert.match(home, /title=\"Ler QR\"/);
+  assert.doesNotMatch(home, /Abrir ordem de serviço/);
+  assert.doesNotMatch(home, /Identificar equipamento/);
 });
 
 test("N44: login pede E-mail e N10 permanece intocado", () => {

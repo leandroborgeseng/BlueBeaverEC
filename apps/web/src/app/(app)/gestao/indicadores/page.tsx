@@ -295,14 +295,9 @@ export default function IndicadoresPage() {
         title="Indicadores do gestor"
         subtitle={`${painel?.estabelecimento.nome ?? ""} · atualizado em ${atualizado}`}
         actions={
-          <>
-            <Btn variant="secondary" size="sm" onClick={() => void exportar("csv")} disabled={!painel}>
-              Exportar CSV
-            </Btn>
-            <Btn variant="ghost" size="sm" onClick={() => void exportar("json")} disabled={!painel}>
-              JSON
-            </Btn>
-          </>
+          <Btn variant="secondary" size="sm" onClick={() => void exportar("csv")} disabled={!painel}>
+            Exportar CSV
+          </Btn>
         }
       />
       {erro && <Err>{erro}</Err>}

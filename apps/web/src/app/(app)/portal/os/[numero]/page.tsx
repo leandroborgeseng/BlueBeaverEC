@@ -105,10 +105,10 @@ export default function PortalOsDetalhePage() {
               : "Não foi possível carregar o detalhe. Tente novamente ou volte à lista."}
           </p>
           <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
-            <Link href="/portal" style={{ fontSize: 13, fontWeight: 700 }}>
+            <Link href="/portal/abrir-solicitacao" style={{ fontSize: 13, fontWeight: 700 }}>
               Voltar ao início
             </Link>
-            <Link href="/portal/os" style={{ fontSize: 13, fontWeight: 700 }}>
+            <Link href="/portal/os-abertas" style={{ fontSize: 13, fontWeight: 700 }}>
               Voltar para minhas OS
             </Link>
           </div>

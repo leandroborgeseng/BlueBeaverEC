@@ -714,7 +714,7 @@ export class IndicadoresService {
         parqueEmOperacao: snapshot,
         horasParadaRegistradas: Number((downtimeMs / 36e5).toFixed(2)),
         equipamentosComParadaRegistrada: eqsComSinal.size,
-        nota: "MTTR/MTBF/disponibilidade só saem com paradas registradas. Snapshot de situação do parque não é uptime.",
+        nota: "Indicadores de tempo de reparo, tempo entre falhas e disponibilidade dependem de paradas registradas. A situação atual do parque retrata o momento e não mede o tempo de disponibilidade histórica.",
       },
       custos: incluirCustos
         ? {
