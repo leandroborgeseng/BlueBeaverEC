@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { filesToAnexos, labelStatusOS } from "@/lib/os-ui";
-import { TelaWs } from "@/components/ws/tela";
+import { ErroCarga, EstadoDados, TelaWs, estadoDe } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -52,24 +52,41 @@ export default function AbrirSolicitacaoPage() {
   const [equipLabel, setEquipLabel] = useState("");
   const [anexos, setAnexos] = useState<Array<{ dataUrl: string; nomeArquivo: string }>>([]);
   const [parado, setParado] = useState(false);
+  const [setoresErro, setSetoresErro] = useState<string | null>(null);
+  const [setoresCarregando, setSetoresCarregando] = useState(true);
+  const [minhasErro, setMinhasErro] = useState<string | null>(null);
+  const [minhasCarregando, setMinhasCarregando] = useState(true);
 
-  async function reload() {
+  async function carregarSetores() {
     const daSessao = me?.setores ?? [];
     const soSolicitante = me?.perfil === "SOLICITANTE";
-    const [s, list] = await Promise.all([
-      daSessao.length
-        ? Promise.resolve(daSessao)
-        : soSolicitante
-          ? Promise.resolve([] as Setor[])
-          : api<Setor[]>("/setores").catch(() => [] as Setor[]),
-      api<Solicitacao[]>("/solicitacoes"),
-    ]);
-    setSetores(s);
-    setMinhas(list.slice(0, 8));
+    setSetoresErro(null);
+    setSetoresCarregando(true);
+    try {
+      setSetores(daSessao.length ? daSessao : soSolicitante ? [] : await api<Setor[]>("/setores"));
+    } catch (e) {
+      setSetoresErro(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setSetoresCarregando(false);
+    }
+  }
+
+  async function reload() {
+    setMinhasErro(null);
+    if (minhas.length === 0) setMinhasCarregando(true);
+    try {
+      const list = await api<Solicitacao[]>("/solicitacoes");
+      setMinhas(list.slice(0, 8));
+    } catch (e) {
+      setMinhasErro(e instanceof Error ? e.message : "Erro");
+    } finally {
+      setMinhasCarregando(false);
+    }
   }
 
   useEffect(() => {
-    void reload().catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+    void carregarSetores();
+    void reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);
 
@@ -152,7 +169,10 @@ export default function AbrirSolicitacaoPage() {
                 </option>
               ))}
             </select>
-            {setores.length === 0 && (
+            {setoresErro && (
+              <ErroCarga texto={`Não foi possível carregar os setores. (${setoresErro})`} onRetry={() => void carregarSetores()} />
+            )}
+            {!setoresCarregando && !setoresErro && setores.length === 0 && (
               <div style={{ marginTop: 8, fontSize: 12, color: "oklch(0.5 0.14 25)" }}>
                 Seu usuário não está vinculado a um setor. Peça à engenharia clínica.
               </div>
@@ -274,6 +294,14 @@ export default function AbrirSolicitacaoPage() {
       </Surface>
 
       <h2 style={{ marginTop: 28, fontSize: 16 }}>Meus pedidos</h2>
+      <EstadoDados
+        estado={estadoDe(minhasCarregando, minhasErro, minhas.length === 0)}
+        erro={minhasErro}
+        onRetry={() => void reload()}
+        textoErro="Não foi possível carregar seus pedidos."
+        textoVazio="Você ainda não abriu nenhum pedido."
+        linhas={3}
+      >
       <div style={{ display: "grid", gap: 8 }}>
         {minhas.map((s) => (
           <Surface key={s.id} style={{ padding: 12, fontSize: 13 }}>
@@ -296,6 +324,7 @@ export default function AbrirSolicitacaoPage() {
           </Surface>
         ))}
       </div>
+      </EstadoDados>
     </div>
     </TelaWs>
   );

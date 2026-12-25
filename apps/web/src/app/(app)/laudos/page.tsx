@@ -112,7 +112,7 @@ export default function LaudosPage() {
             </Btn>
             <Btn
               onClick={() =>
-                open({ kind: "laudo", title: "Novo Laudo", payload: { tipo: tipo || "PREVENTIVA" } })
+                open({ kind: "laudo", title: "Novo Laudo", payload: { tipo: tipo || "PREVENTIVA" }, mode: "alterar" })
               }
             >
               + Novo laudo

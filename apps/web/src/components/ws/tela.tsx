@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { chipsFrom } from "@/store/workspace-logic.mjs";
+import { EstadoVazio } from "@/components/ui/aion-ui";
 
 /** Moldura de tela de menu: toolbar do workspace e o conteúdo que já existia. */
 export function TelaWs({
@@ -100,4 +101,49 @@ export function ErroCarga({ texto, onRetry }: { texto: string; onRetry: () => vo
       </button>
     </div>
   );
+}
+
+export type EstadoCarga = "loading" | "error" | "empty" | "ready";
+
+/** Contadores só mostram número depois que a API respondeu; antes disso (ou em erro) é "—", nunca 0. */
+export function contagemOuTraco(estado: EstadoCarga | "ok", n: number): number | "—" {
+  return estado === "ready" || estado === "ok" || estado === "empty" ? n : "—";
+}
+
+export function estadoDe(carregando: boolean, erro: unknown, vazio: boolean): EstadoCarga {
+  if (erro) return "error";
+  if (carregando) return "loading";
+  return vazio ? "empty" : "ready";
+}
+
+/**
+ * "Nenhum registro" só aparece quando a API respondeu com sucesso e sem itens.
+ * Em erro nunca mostra vazio/zero: mostra alerta com "Tentar de novo".
+ */
+export function EstadoDados({
+  estado,
+  erro,
+  onRetry,
+  textoVazio = "Nenhum registro encontrado.",
+  textoErro = "Não foi possível carregar os dados.",
+  linhas,
+  acaoVazio,
+  children,
+}: {
+  estado: EstadoCarga;
+  erro?: string | null;
+  onRetry: () => void;
+  textoVazio?: string;
+  textoErro?: string;
+  linhas?: number;
+  acaoVazio?: ReactNode;
+  children?: ReactNode;
+}) {
+  if (estado === "loading") return <GradeSkeleton linhas={linhas} />;
+  if (estado === "error") {
+    const detalhe = erro && erro !== textoErro ? ` (${erro})` : "";
+    return <ErroCarga texto={`${textoErro}${detalhe}`} onRetry={onRetry} />;
+  }
+  if (estado === "empty") return <EstadoVazio texto={textoVazio} acao={acaoVazio} />;
+  return <>{children}</>;
 }

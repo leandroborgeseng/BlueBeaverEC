@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { resolverTituloDocumentoOficial, type CertificadoCfg } from "@aion/shared";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { TelaWs } from "@/components/ws/tela";
+import { EstadoDados, TelaWs, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
   DataTable,
-  Empty,
   Err,
   FieldLabel,
   FilterBar,
@@ -29,12 +29,29 @@ interface Cert {
   revisaoNumero?: number | null;
   resultado?: string | null;
   temAnexoOriginal?: boolean;
+  tipoDocumento?: string | null;
+  procedimentoSnapshot?: { certificadoCfg?: CertificadoCfg | null } | null;
   equipamento: { tag: string; nome: string; setor: { nome: string } };
+}
+
+function documentoOficial(c: Cert): { titulo: string; filenamePrefix: string } | null {
+  try {
+    return resolverTituloDocumentoOficial(c.tipoDocumento ?? null, c.tipo, c.procedimentoSnapshot?.certificadoCfg ?? null);
+  } catch {
+    return null;
+  }
+}
+
+function nomeArquivoOficial(c: Cert): string {
+  const prefixo = documentoOficial(c)?.filenamePrefix ?? "documento";
+  return `${prefixo}-${c.numero}${c.revisaoNumero ? `-rev${c.revisaoNumero}` : ""}.pdf`;
 }
 
 export default function CertificadosPage() {
   const [items, setItems] = useState<Cert[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [carga, setCarga] = useState<"loading" | "error" | "ok">("loading");
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [qStatus, setQStatus] = useState("Todos");
   const [qTipo, setQTipo] = useState("Todos");
@@ -55,10 +72,21 @@ export default function CertificadosPage() {
     if (qTag.trim()) qs.set("tag", qTag.trim());
     if (qTipo !== "Todos") qs.set("tipo", qTipo);
     setItems(await api<Cert[]>(`/certificados?${qs.toString()}`));
+    setCarga("ok");
+    setErroCarga(null);
+  }
+
+  function carregar() {
+    setCarga("loading");
+    setErroCarga(null);
+    void load().catch((e) => {
+      setErroCarga(e instanceof Error ? e.message : null);
+      setCarga("error");
+    });
   }
 
   useEffect(() => {
-    void load().catch((e) => setErro(e.message));
+    carregar();
   }, []);
 
   useEffect(() => {
@@ -80,6 +108,7 @@ export default function CertificadosPage() {
 
   const vencidos = items.filter((c) => c.statusCertificado === "VENCIDO").length;
   const aVencer = items.filter((c) => c.statusCertificado === "A_VENCER").length;
+  const estado: EstadoCarga = carga === "loading" ? "loading" : carga === "error" ? "error" : filtered.length ? "ready" : "empty";
 
   function fecharPreview() {
     if (preview?.url) URL.revokeObjectURL(preview.url);
@@ -105,7 +134,7 @@ export default function CertificadosPage() {
   }
 
   return (
-    <TelaWs titulo="Validade de calibração e TSE" onAtualizar={() => void load().catch(() => undefined)}>
+    <TelaWs titulo="Validade de calibração e TSE" onAtualizar={carregar}>
 
     <div>
       <PageHeader
@@ -113,9 +142,9 @@ export default function CertificadosPage() {
         subtitle={
           <span>
             Certificados emitidos com selo de situação e revisão.{" "}
-            <strong style={{ color: vencidos ? "oklch(0.5 0.17 25)" : undefined }}>{vencidos} vencidos</strong>
+            <strong style={{ color: vencidos ? "oklch(0.5 0.17 25)" : undefined }}>{contagemOuTraco(carga, vencidos)} vencidos</strong>
             {" · "}
-            <strong style={{ color: aVencer ? "oklch(0.55 0.12 75)" : undefined }}>{aVencer} a vencer</strong>
+            <strong style={{ color: aVencer ? "oklch(0.55 0.12 75)" : undefined }}>{contagemOuTraco(carga, aVencer)} a vencer</strong>
           </span>
         }
       />
@@ -162,12 +191,19 @@ export default function CertificadosPage() {
           </select>
         </div>
         <div style={{ alignSelf: "end" }}>
-          <Btn variant="primary" onClick={() => void load().catch((e) => setErro(e.message))}>Procurar</Btn>
+          <Btn variant="primary" onClick={carregar}>Procurar</Btn>
         </div>
       </FilterBar>
 
-      <ResultCount n={filtered.length} />
+      {carga === "ok" ? <ResultCount n={filtered.length} /> : null}
 
+      <EstadoDados
+        estado={estado}
+        erro={erroCarga}
+        onRetry={carregar}
+        textoErro="Não foi possível carregar os certificados."
+        textoVazio="Nenhum relatório de serviço neste filtro."
+      >
       <DataTable>
         <thead>
           <tr>
@@ -215,7 +251,7 @@ export default function CertificadosPage() {
                       void downloadApi(
                         `/laudos/${c.id}/certificado.pdf?calculos=1`,
                         { method: "GET" },
-                        `certificado-${c.numero}.pdf`,
+                        nomeArquivoOficial(c),
                       ).catch((err) => setErro(err instanceof Error ? err.message : "Erro ao baixar PDF"))
                     }
                   >
@@ -230,7 +266,7 @@ export default function CertificadosPage() {
           ))}
         </tbody>
       </DataTable>
-      {filtered.length === 0 && <Empty text="Nenhum relatório de serviço neste filtro." />}
+      </EstadoDados>
 
       {preview && (
         <div
@@ -274,7 +310,7 @@ export default function CertificadosPage() {
             >
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>
-                  {preview.cert.numero} · {preview.cert.tipo}
+                  {documentoOficial(preview.cert)?.titulo ?? preview.cert.tipo} · {preview.cert.numero}
                 </div>
                 <div style={{ fontSize: 12, color: "oklch(0.5 0.02 250)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {preview.cert.equipamento.tag} — {preview.cert.equipamento.nome}
@@ -286,10 +322,17 @@ export default function CertificadosPage() {
                   variant="secondary"
                   style={{ padding: "6px 12px", fontSize: 12 }}
                   onClick={() =>
-                    void downloadApi(
-                      `/certificados/${preview.cert.id}/documento.pdf`,
-                      { method: "GET" },
-                      `${preview.cert.equipamento.tag}-${preview.cert.tipo}.pdf`,
+                    void (preview.cert.temAnexoOriginal
+                      ? downloadApi(
+                          `/certificados/${preview.cert.id}/documento.pdf`,
+                          { method: "GET" },
+                          `${preview.cert.equipamento.tag}-${preview.cert.tipo}.pdf`,
+                        )
+                      : downloadApi(
+                          `/laudos/${preview.cert.id}/certificado.pdf?calculos=1`,
+                          { method: "GET" },
+                          nomeArquivoOficial(preview.cert),
+                        )
                     ).catch((err) => setErro(err instanceof Error ? err.message : "Erro"))
                   }
                 >

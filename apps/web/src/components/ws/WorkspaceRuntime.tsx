@@ -9,6 +9,7 @@ import {
   cycleActive,
   cycleRegion,
   focusBarIndex,
+  isRecordKind,
   matchShortcut,
   restoreSession,
   sessionKey,
@@ -169,6 +170,8 @@ export function WorkspaceRuntime() {
         e.preventDefault();
         const id = st.activeWindowId || st.activeTabId;
         if (!id) return;
+        const winAtiva = st.windows.find((w) => w.id === id);
+        if (winAtiva && isRecordKind(winAtiva.kind) && winAtiva.mode === "consultar") return;
         if (action === "salvar") {
           window.dispatchEvent(new CustomEvent("bb-ws-save", { detail: { id, closeAfter: false } }));
         } else if (inField) {
