@@ -10,6 +10,7 @@ import { useListF2 } from "@/components/ws/useListF2";
 import { chipsFrom, gridMove, matchShortcut } from "@/store/workspace-logic.mjs";
 import { BbDate } from "@/components/ws/BbDate";
 import { BbFilterActions, BbFilterBar, BbFilterField } from "@/components/ws/BbFilterBar";
+import { EstadoDados, estadoDe } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
@@ -82,6 +83,8 @@ export default function PlanosManutencaoScreen() {
   const [items, setItems] = useState<PlanoLinha[]>([]);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(true);
+  const [carregouOk, setCarregouOk] = useState(false);
+  const [erroLista, setErroLista] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<PlanoDetalhe | null>(null);
@@ -109,12 +112,17 @@ export default function PlanosManutencaoScreen() {
   useEffect(() => {
     const t = setTimeout(() => {
       setCarregando(true);
+      setErroLista(null);
       api<{ items: PlanoLinha[] }>(`/planos-manutencao?${params}`)
         .then((r) => {
           setItems(r.items);
-          setErro("");
+          setCarregouOk(true);
         })
-        .catch((e: Error) => setErro(e.message))
+        .catch((e: Error) => {
+          setItems([]);
+          setCarregouOk(false);
+          setErroLista(e.message);
+        })
         .finally(() => setCarregando(false));
     }, 200);
     return () => clearTimeout(t);
@@ -156,6 +164,7 @@ export default function PlanosManutencaoScreen() {
     return [...map.entries()];
   }, [items]);
 
+  const estadoLista = estadoDe(!carregouOk, erroLista, items.length === 0);
   const selecionado = items.find((p) => p.id === sel) ?? null;
   const abrirPlano = useCallback(
     (plano: PlanoLinha, mode: "consultar" | "alterar") => {
@@ -288,17 +297,7 @@ export default function PlanosManutencaoScreen() {
           </div>
         }
       />
-      {erro && (
-        <div role="alert">
-          <Err>Não foi possível carregar Planos de Manutenção. {erro}</Err>
-          <button type="button" className="bb-btn" onClick={() => setReload((n) => n + 1)}>Tentar de novo</button>
-        </div>
-      )}
-      {carregando && items.length === 0 && (
-        <div aria-busy="true">
-          {Array.from({ length: 8 }, (_, i) => <div key={i} className="bb-skel" style={{ margin: "6px 0" }} />)}
-        </div>
-      )}
+      {erro && <Err>{erro}</Err>}
       {aviso && <p style={{ color: "var(--aion-warning)" }}>{aviso}</p>}
       <BbFilterBar aria-label="Filtros de planos de manutenção">
         <BbFilterField label="Buscar" htmlFor="pm-q" span={3}>
@@ -421,8 +420,16 @@ export default function PlanosManutencaoScreen() {
             }
           }}
         >
-          {grupos.length === 0 && <Empty text="Nenhum plano com esses filtros." />}
-          {grupos.map(([oficinaNome, planos]) => (
+          {estadoLista !== "ready" && (
+            <EstadoDados
+              estado={estadoLista}
+              erro={erroLista}
+              onRetry={() => setReload((n) => n + 1)}
+              textoErro="Não foi possível carregar Planos de Manutenção."
+              textoVazio="Nenhum plano com esses filtros."
+            />
+          )}
+          {estadoLista === "ready" && grupos.map(([oficinaNome, planos]) => (
             <details key={oficinaNome} open style={{ marginBottom: 8 }}>
               <summary style={{ fontWeight: 700, cursor: "pointer" }}>{oficinaNome}</summary>
               <DataTable>

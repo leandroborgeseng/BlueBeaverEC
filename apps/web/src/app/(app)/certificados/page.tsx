@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { resolverTituloDocumentoOficial, type CertificadoCfg } from "@aion/shared";
 import { api, downloadApi, fetchBlob } from "@/lib/api";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
-import { TelaWs } from "@/components/ws/tela";
+import { EstadoDados, TelaWs, contagemOuTraco, type EstadoCarga } from "@/components/ws/tela";
 import {
   Badge,
   Btn,
   DataTable,
-  Empty,
   Err,
   FieldLabel,
   FilterBar,
@@ -51,6 +50,8 @@ function nomeArquivoOficial(c: Cert): string {
 export default function CertificadosPage() {
   const [items, setItems] = useState<Cert[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [carga, setCarga] = useState<"loading" | "error" | "ok">("loading");
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [qStatus, setQStatus] = useState("Todos");
   const [qTipo, setQTipo] = useState("Todos");
@@ -71,10 +72,21 @@ export default function CertificadosPage() {
     if (qTag.trim()) qs.set("tag", qTag.trim());
     if (qTipo !== "Todos") qs.set("tipo", qTipo);
     setItems(await api<Cert[]>(`/certificados?${qs.toString()}`));
+    setCarga("ok");
+    setErroCarga(null);
+  }
+
+  function carregar() {
+    setCarga("loading");
+    setErroCarga(null);
+    void load().catch((e) => {
+      setErroCarga(e instanceof Error ? e.message : null);
+      setCarga("error");
+    });
   }
 
   useEffect(() => {
-    void load().catch((e) => setErro(e.message));
+    carregar();
   }, []);
 
   useEffect(() => {
@@ -96,6 +108,7 @@ export default function CertificadosPage() {
 
   const vencidos = items.filter((c) => c.statusCertificado === "VENCIDO").length;
   const aVencer = items.filter((c) => c.statusCertificado === "A_VENCER").length;
+  const estado: EstadoCarga = carga === "loading" ? "loading" : carga === "error" ? "error" : filtered.length ? "ready" : "empty";
 
   function fecharPreview() {
     if (preview?.url) URL.revokeObjectURL(preview.url);
@@ -121,7 +134,7 @@ export default function CertificadosPage() {
   }
 
   return (
-    <TelaWs titulo="Validade de calibração e TSE" onAtualizar={() => void load().catch(() => undefined)}>
+    <TelaWs titulo="Validade de calibração e TSE" onAtualizar={carregar}>
 
     <div>
       <PageHeader
@@ -129,9 +142,9 @@ export default function CertificadosPage() {
         subtitle={
           <span>
             Certificados emitidos com selo de situação e revisão.{" "}
-            <strong style={{ color: vencidos ? "oklch(0.5 0.17 25)" : undefined }}>{vencidos} vencidos</strong>
+            <strong style={{ color: vencidos ? "oklch(0.5 0.17 25)" : undefined }}>{contagemOuTraco(carga, vencidos)} vencidos</strong>
             {" · "}
-            <strong style={{ color: aVencer ? "oklch(0.55 0.12 75)" : undefined }}>{aVencer} a vencer</strong>
+            <strong style={{ color: aVencer ? "oklch(0.55 0.12 75)" : undefined }}>{contagemOuTraco(carga, aVencer)} a vencer</strong>
           </span>
         }
       />
@@ -178,12 +191,19 @@ export default function CertificadosPage() {
           </select>
         </div>
         <div style={{ alignSelf: "end" }}>
-          <Btn variant="primary" onClick={() => void load().catch((e) => setErro(e.message))}>Procurar</Btn>
+          <Btn variant="primary" onClick={carregar}>Procurar</Btn>
         </div>
       </FilterBar>
 
-      <ResultCount n={filtered.length} />
+      {carga === "ok" ? <ResultCount n={filtered.length} /> : null}
 
+      <EstadoDados
+        estado={estado}
+        erro={erroCarga}
+        onRetry={carregar}
+        textoErro="Não foi possível carregar os certificados."
+        textoVazio="Nenhum relatório de serviço neste filtro."
+      >
       <DataTable>
         <thead>
           <tr>
@@ -246,7 +266,7 @@ export default function CertificadosPage() {
           ))}
         </tbody>
       </DataTable>
-      {filtered.length === 0 && <Empty text="Nenhum relatório de serviço neste filtro." />}
+      </EstadoDados>
 
       {preview && (
         <div

@@ -2,11 +2,11 @@
 
 import { formatarDataCivil } from "@aion/shared";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { SlaChip } from "@/components/os/SlaChip";
 import { Badge, EstadoVazio, KpiCard, PageHeader, Panel } from "@/components/ui/aion-ui";
-import { ErroCarga, GradeSkeleton, TelaWs } from "@/components/ws/tela";
+import { ErroCarga, GradeSkeleton, TelaWs, type EstadoCarga } from "@/components/ws/tela";
 
 interface Kpis {
   equipamentosAtivos: number;
@@ -68,6 +68,7 @@ export default function DashboardPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [padroes, setPadroes] = useState<PadroesAlertas | null>(null);
+  const [padroesErro, setPadroesErro] = useState<string | null>(null);
 
   async function load() {
     setCarregando(true);
@@ -90,7 +91,10 @@ export default function DashboardPage() {
         >("/dashboard/contratos-vencendo?dias=30"),
         api<OsSlaRow[]>("/dashboard/os-atrasadas"),
         api<OsSlaRow[]>("/dashboard/os-sla"),
-        api<PadroesAlertas>("/dashboard/padroes-alertas").catch(() => null),
+        api<PadroesAlertas>("/dashboard/padroes-alertas").then(
+          (v) => ({ ok: true as const, v }),
+          (e: unknown) => ({ ok: false as const, e: e instanceof Error ? e.message : "Erro" }),
+        ),
       ]);
       setKpis(k);
       setOsSituacao(s);
@@ -99,7 +103,8 @@ export default function DashboardPage() {
       setContratos(c);
       setAtrasadas(a);
       setSlaAbertas(sla);
-      setPadroes(p);
+      setPadroes(p.ok ? p.v : null);
+      setPadroesErro(p.ok ? null : p.e);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro");
     } finally {
@@ -111,6 +116,9 @@ export default function DashboardPage() {
     void load();
   }, []);
 
+  const estado: EstadoCarga = erro ? "error" : carregando || !kpis ? "loading" : "ready";
+  const pronto = estado === "ready";
+  const valor = <T,>(v: T | undefined) => (pronto && v != null ? v : "—");
   const maxBar = Math.max(1, ...osSituacao.map((x) => x.total));
   const maxEquip = Math.max(1, ...equipStatus.map((x) => x.total));
   const totalEquip = equipStatus.reduce((s, x) => s + x.total, 0);
@@ -134,39 +142,46 @@ export default function DashboardPage() {
           </>
         }
       />
-      {erro && <ErroCarga texto={`Não foi possível carregar o início. ${erro}`} onRetry={() => void load()} />}
-      {carregando && !kpis && <GradeSkeleton />}
+      {erro && <ErroCarga texto={`Não foi possível carregar o início. (${erro})`} onRetry={() => void load()} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, marginBottom: 22 }}>
         <KpiCard
           label="Equipamentos ativos"
-          value={kpis?.equipamentosAtivos ?? "—"}
+          value={valor(kpis?.equipamentosAtivos)}
           hint={
-            kpis?.parqueEmOperacaoPct != null
-              ? `${kpis.parqueEmOperacaoPct}% do parque (snapshot, não é uptime)`
-              : "parque vazio — não é 100%"
+            !pronto
+              ? ""
+              : kpis?.parqueEmOperacaoPct != null
+                ? `${kpis.parqueEmOperacaoPct}% do parque (snapshot, não é uptime)`
+                : "parque vazio — não é 100%"
           }
           tone="info"
         />
         <KpiCard
           label="OS abertas"
-          value={kpis?.osAbertas ?? "—"}
+          value={valor(kpis?.osAbertas)}
           hint={
-            (kpis?.osSlaEstourado ?? atrasadas.length) > 0
+            !pronto
+              ? ""
+              : (kpis?.osSlaEstourado ?? atrasadas.length) > 0
               ? `${kpis?.osSlaEstourado ?? atrasadas.length} com SLA estourado · ${kpis?.osSemResponsavel ?? 0} sem responsável`
               : `${kpis?.osSemResponsavel ?? 0} sem responsável`
           }
-          tone={(kpis?.osSlaEstourado ?? atrasadas.length) > 0 ? "danger" : "neutral"}
+          tone={pronto && (kpis?.osSlaEstourado ?? atrasadas.length) > 0 ? "danger" : "neutral"}
         />
         <KpiCard
           label="MTTR"
           value={
-            kpis?.mttrStatus === "medido" && kpis.mttrMedioHoras != null
-              ? `${kpis.mttrMedioHoras.toFixed(1)} h`
-              : "dados insuficientes"
+            !pronto
+              ? "—"
+              : kpis?.mttrStatus === "medido" && kpis.mttrMedioHoras != null
+                ? `${kpis.mttrMedioHoras.toFixed(1)} h`
+                : "dados insuficientes"
           }
           hint={
-            kpis?.mttrStatus === "medido"
+            !pronto
+              ? ""
+              : kpis?.mttrStatus === "medido"
               ? "paradas registradas encerradas"
               : kpis?.mttrMotivo ?? "duração da OS não é MTTR"
           }
@@ -174,21 +189,21 @@ export default function DashboardPage() {
         />
         <KpiCard
           label="Equipamentos parados"
-          value={kpis?.equipamentosParados ?? "—"}
+          value={valor(kpis?.equipamentosParados)}
           hint={
-            kpis?.duracaoMediaOsHoras != null
+            !pronto
+              ? ""
+              : kpis?.duracaoMediaOsHoras != null
               ? `duração média das OS concluídas: ${kpis.duracaoMediaOsHoras.toFixed(1)} h (não é MTTR)`
               : "condição de uso PARADO"
           }
-          tone={(kpis?.equipamentosParados ?? 0) > 0 ? "danger" : "neutral"}
+          tone={pronto && (kpis?.equipamentosParados ?? 0) > 0 ? "danger" : "neutral"}
         />
       </div>
 
       <div style={{ marginBottom: 16 }}>
         <Panel title="Equipamentos por situação">
-          {equipStatus.length === 0 ? (
-            <EstadoVazio texto="Nenhum registro no momento." />
-          ) : (
+          <Bloco estado={estado} vazio={equipStatus.length === 0} textoVazio="Nenhum registro no momento.">
             <div style={{ display: "grid", gap: 10 }}>
               {equipStatus.map((row) => (
                 <div key={row.situacao} style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -213,15 +228,13 @@ export default function DashboardPage() {
                 Total: {totalEquip} equipamento(s)
               </div>
             </div>
-          )}
+          </Bloco>
         </Panel>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 16, marginBottom: 16 }}>
         <Panel title="Ordens de Serviço por situação">
-          {osSituacao.length === 0 ? (
-            <EstadoVazio texto="Nenhum registro no momento." />
-          ) : (
+          <Bloco estado={estado} vazio={osSituacao.length === 0} textoVazio="Nenhum registro no momento.">
             <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 160, paddingTop: 8 }}>
               {osSituacao.map((row) => (
                 <div key={row.situacao} style={{ flex: 1, textAlign: "center" }}>
@@ -241,12 +254,10 @@ export default function DashboardPage() {
                 </div>
               ))}
             </div>
-          )}
+          </Bloco>
         </Panel>
         <Panel title="SLA das OS abertas">
-          {slaAbertas.length === 0 ? (
-            <EstadoVazio texto="Nenhuma OS aberta." />
-          ) : (
+          <Bloco estado={estado} vazio={slaAbertas.length === 0} textoVazio="Nenhuma OS aberta.">
             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {slaAbertas.slice(0, 8).map((os) => (
                 <li
@@ -269,7 +280,7 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-          )}
+          </Bloco>
         </Panel>
       </div>
 
@@ -282,9 +293,7 @@ export default function DashboardPage() {
             </Link>
           }
         >
-          {recentes.length === 0 ? (
-            <EstadoVazio texto="Nenhum registro no momento." />
-          ) : (
+          <Bloco estado={estado} vazio={recentes.length === 0} textoVazio="Nenhum registro no momento.">
             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {recentes.map((os) => (
                 <li
@@ -311,12 +320,10 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-          )}
+          </Bloco>
         </Panel>
         <Panel title="Contratos a vencer">
-          {contratos.length === 0 ? (
-            <EstadoVazio texto="Nenhum contrato nos próximos 30 dias." />
-          ) : (
+          <Bloco estado={estado} vazio={contratos.length === 0} textoVazio="Nenhum contrato nos próximos 30 dias.">
             <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
               {contratos.map((c) => (
                 <li
@@ -336,11 +343,15 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-          )}
+          </Bloco>
         </Panel>
         <Panel title="Certificados de padrões">
-          {!padroes || padroes.itens.length === 0 ? (
-            <EstadoVazio texto={`Nenhum certificado de padrão vencido ou a vencer nos próximos ${padroes?.diasAlerta ?? 60} dias.`} />
+          {pronto && padroesErro ? (
+            <ErroCarga texto={`Não foi possível carregar os certificados de padrões. (${padroesErro})`} onRetry={() => void load()} />
+          ) : !pronto || !padroes || padroes.itens.length === 0 ? (
+            <Bloco estado={estado} vazio textoVazio={`Nenhum certificado de padrão vencido ou a vencer nos próximos ${padroes?.diasAlerta ?? 60} dias.`}>
+              {null}
+            </Bloco>
           ) : (
             <>
               <div style={{ fontSize: 12, marginBottom: 8 }} data-testid="padroes-resumo">
@@ -372,6 +383,23 @@ export default function DashboardPage() {
       </div>
     </TelaWs>
   );
+}
+
+/** Vazio só depois de resposta OK; em erro o painel fica com "—" (o alerta fica no topo). */
+function Bloco({
+  estado,
+  vazio,
+  textoVazio,
+  children,
+}: {
+  estado: EstadoCarga;
+  vazio: boolean;
+  textoVazio: string;
+  children: ReactNode;
+}) {
+  if (estado === "loading") return <GradeSkeleton linhas={3} />;
+  if (estado === "error") return <span aria-hidden="true">—</span>;
+  return vazio ? <EstadoVazio texto={textoVazio} /> : <>{children}</>;
 }
 
 function prettyStatus(s: string) {

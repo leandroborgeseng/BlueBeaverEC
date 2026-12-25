@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { TelaWs } from "@/components/ws/tela";
+import { EstadoDados, TelaWs, contagemOuTraco, estadoDe } from "@/components/ws/tela";
 import {
   Badge,
   DataTable,
-  Empty,
-  Err,
   PageHeader,
   td,
   th,
@@ -27,15 +25,25 @@ interface InventarioRow {
 export default function InventarioPage() {
   const [items, setItems] = useState<InventarioRow[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
+    setCarregando(true);
+    setErro(null);
     api<InventarioRow[]>("/portal/inventario-setor")
       .then(setItems)
-      .catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+      .catch((e) => setErro(e instanceof Error ? e.message : "Erro"))
+      .finally(() => setCarregando(false));
   }, []);
 
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+
+  const estado = estadoDe(carregando, erro, items.length === 0);
+
   return (
-    <TelaWs titulo="Inventário do Setor">
+    <TelaWs titulo="Inventário do Setor" onAtualizar={carregar}>
 
     <div>
       <PageHeader
@@ -43,12 +51,17 @@ export default function InventarioPage() {
         subtitle="Equipamentos vinculados ao(s) seu(s) setor(es)"
       />
 
-      {erro && <Err>{erro}</Err>}
-
       <div style={{ fontSize: 13, fontWeight: 600, color: "oklch(0.5 0.02 250)", margin: "0 0 10px" }}>
-        {items.length} equipamento(s)
+        {contagemOuTraco(estado, items.length)} equipamento(s)
       </div>
 
+      <EstadoDados
+        estado={estado}
+        erro={erro}
+        onRetry={carregar}
+        textoErro="Não foi possível carregar o inventário do setor."
+        textoVazio="Nenhum equipamento no inventário."
+      >
       <DataTable>
         <thead>
           <tr>
@@ -81,15 +94,9 @@ export default function InventarioPage() {
               </td>
             </tr>
           ))}
-          {items.length === 0 && (
-            <tr>
-              <td colSpan={7}>
-                <Empty text="Nenhum equipamento no inventário." />
-              </td>
-            </tr>
-          )}
         </tbody>
       </DataTable>
+      </EstadoDados>
     </div>
     </TelaWs>
   );
